@@ -259,12 +259,9 @@
     border-color:rgba(74,222,128,.65);background:rgba(20,83,45,.38)}
   #va-btn-loot.active{background:rgba(22,163,74,.75);border-color:#fff}
   #va-btn-loot.cooling{opacity:.45}
-  /* 漁り時間中だけ出す「次のラウンドへ」（PCのEnter相当） */
-  #va-btn-next{left:50%;bottom:18px;transform:translateX(-50%);width:auto;height:54px;
-    border-radius:99px;padding:0 26px;font-size:16px;display:none;
-    border-color:rgba(74,222,128,.75);background:rgba(20,83,45,.6)}
-  #va-btn-next.show{display:block}
-  #va-btn-next.active{background:rgba(22,163,74,.85);border-color:#fff}
+  #va-btn-reload{right:196px;bottom:20px;width:62px;height:62px;font-size:12px;line-height:1.35;
+    border-color:rgba(251,191,36,.65);background:rgba(120,53,15,.38)}
+  #va-btn-reload.active{background:rgba(217,119,6,.75);border-color:#fff}
   /* 縦画面ブロック: 戦闘画面全体を覆ってプレイ不可にする */
   .va-portrait{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;
     justify-content:center;gap:12px;background:rgba(2,6,23,.93);border-radius:14px;text-align:center;padding:20px}
@@ -289,7 +286,7 @@
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
     <div>
       <div style="font-weight:700;font-size:17px">学習するAIと対戦</div>
-      <div style="font-size:12px;color:var(--muted)">WASD/矢印で移動、マウスで照準、クリック/Spaceで射撃、右クリック長押し：スコープ、Shiftでローリング、Fで近接、Eで収納・死体を漁る、1/2/3で弾切り替え、Esc：ポーズ。全員倒すと12秒の漁り時間になり、Enterで即次のラウンドへ進める。画面をクリックしてから操作。スマホは横画面で、左スティック移動・右ドラッグで照準回転・ボタンで射撃/ロール/近接/スコープ/弾切り替え/調べる</div>
+      <div style="font-size:12px;color:var(--muted)">WASD/矢印で移動、マウスで照準、クリック/Spaceで射撃（フルオート武器は長押し）、右クリック長押し：スコープ、Shiftでローリング、Fで近接、Rでリロード、Eで収納・死体を漁る／開いた脱出口から脱出、1/2/3で弾切り替え、Esc：ポーズ。脱出口は敵を半数以上倒す（無限ウェーブは5体）か90秒経過で開き、脱出すると拠点に戻る。画面をクリックしてから操作。スマホは横画面で、左スティック移動・右ドラッグで照準回転・ボタンで射撃/ロール/近接/スコープ/弾切り替え/リロード/調べる（脱出も調べるボタン）</div>
     </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
       <button id="va-pause" style="border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:99px;padding:7px 12px;font:inherit;cursor:pointer">ポーズ</button>
@@ -304,27 +301,27 @@
     <span style="font-weight:700;color:#38bdf8">あなた</span>
     <span style="color:var(--muted)">vs</span>
     <span style="font-weight:700;color:#fb7185">敵（性格6種からランダム）</span>
-    <span style="color:var(--muted)">視野は照準方向150度だけ（周囲95pxは気配）。視野外と障害物の裏は黒く、音は黄色い方向表示で分かる。右クリック長押しでスコープ（約1.8倍・視野90度・移動0.6倍・ブレ半分）。敵はあなたの動き・攻撃・フェイント・ローリングを学習する（全敵で共有）。静止や草むらでは気づかれにくいが、速い動きや発砲で位置がばれる。狙撃・暗殺・接近型は草むらに潜伏しやすい。敵の数は拠点で1体／3体／5体／無限ウェーブから選べる（初期値3体）。地域も拠点の作戦ボードで草原（障害物12・草むら8）／廃墟（障害物18・草むら3、遮蔽の多い近距離戦）／森林（障害物6・草むら14、潜伏しやすい）／工場跡（壁の区画・草むらなし、室内戦寄り）から選べて地形が変わる。マップの棚・木箱・金庫・ロッカー（草原6・廃墟10・森林6・工場跡10か所）や倒した敵の死体は、近づいてEキー（スマホは「調べる」ボタン）で1.5秒かけて漁れる（移動や被弾で中断）。中身は弾薬と金銭で、地域で傾向が変わる（草原=通常弾と少額／廃墟=金銭多め／森林=高火力弾多め／工場跡=高貫通弾多め）。敵の防具Lvが自分より高ければ漁るときに交換できる。金銭はラウンドをまたいで保持し、拠点の商店で弾を買える（買った弾は次の出撃の配分に上乗せ）。各敵の性格と防具はランダムで、学習は全敵で共有する。無限ウェーブは同時に最大3体で、倒すたびに補充される。20秒ダメージがなければ最も近い敵が探しに来る。武器・防具Lv0〜3・弾配分は拠点で自由に選べる（敵の装備はランダムで、自分の防具レベルと耐久だけ表示される）。貫通力が防具に足りないとダメージは50%（1段階下）/20%（2段階以上下）に減り、貫通しない命中8発で防具が1段階壊れる。弾は通常弾（貫通1・最大120発）／高貫通弾（貫通3）／高火力弾（威力1.6倍・貫通1か2）の3種類で、特殊弾は合計16発まで。敵は通常弾の試し撃ちであなたの防具を推定して切り替えてくる。敵同士は味方で同士討ちはしない。近接・背後奇襲は防具を無視する。</span>
+    <span style="color:var(--muted)">視野は照準方向150度だけ（周囲95pxは気配）。視野外と障害物の裏は黒く、音は黄色い方向表示で分かる。右クリック長押しでスコープ（約1.8倍・視野90度・移動0.6倍・ブレ半分）。敵はあなたの動き・攻撃・フェイント・ローリングを学習する（全敵で共有）。静止や草むらでは気づかれにくいが、速い動きや発砲で位置がばれる。狙撃・暗殺・接近型は草むらに潜伏しやすい。敵の数は拠点で1体／3体／5体／無限ウェーブから選べる（初期値3体）。地域も拠点の作戦ボードで草原（障害物12・草むら8）／廃墟（障害物18・草むら3、遮蔽の多い近距離戦）／森林（障害物6・草むら14、潜伏しやすい）／工場跡（壁の区画・草むらなし、室内戦寄り）から選べて地形が変わる。マップの棚・木箱・金庫・ロッカー（草原6・廃墟10・森林6・工場跡10か所）や倒した敵の死体は、近づいてEキー（スマホは「調べる」ボタン）で1.5秒かけて漁れる（移動や被弾で中断）。中身は弾薬と金銭で、地域で傾向が変わる（草原=通常弾と少額／廃墟=金銭多め／森林=高火力弾多め／工場跡=高貫通弾多め）。敵の防具Lvが自分より高ければ漁るときに交換できる。金銭はラウンドをまたいで保持し、拠点の商店で弾を買える（買った弾は次の出撃の配分に上乗せ）。各敵の性格と防具はランダムで、学習は全敵で共有する。無限ウェーブは同時に最大3体で、倒すたびに補充される。20秒ダメージがなければ最も近い敵が探しに来る。武器・防具Lv0〜3・弾配分は拠点で自由に選べる（敵の装備はランダムで、自分の防具レベルと耐久だけ表示される）。貫通力が防具に足りないとダメージは50%（1段階下）/20%（2段階以上下）に減り、貫通しない命中8発で防具が1段階壊れる。弾は通常弾（貫通1・最大120発）／高貫通弾（貫通3）／高火力弾（威力1.6倍・貫通1か2）の3種類で、特殊弾は合計16発まで。敵は通常弾の試し撃ちであなたの防具を推定して切り替えてくる。敵同士は味方で同士討ちはしない。近接・背後奇襲は防具を無視する。武器は実銃寄りの発射レートとマガジン制で、撃ち切るとリロードが要る（Rキー／空マガジンで自動、リロード中は射撃不可・移動0.7倍）。弾の種類を切り替えるとマガジンも入れ替わり、残弾は種類ごとに保持される。敵も性格に対応した武器（慎重=AR／フェイント=SMG／連射=LMG／狙撃=スナイパー／接近=ショットガン／暗殺=サプレッサーピストル）を持ち、バースト射撃とリロードの隙がある。マップの端寄りに脱出口が2か所あり、敵を半数以上倒す（無限ウェーブは5体撃破）か90秒経過で開く（全員倒せば即開放）。開いた脱出口でEキーを押すと脱出成功で拠点に戻り、金銭と漁った物を持ち帰れる。全員倒しても即クリアにはならず、自由に漁ってから脱出する。倒れたら敗北で拠点に戻る。</span>
   </div>
   <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:12px">
     <div style="font-weight:700;font-size:14px">弾を選択</div>
-    <div style="font-size:11px;color:var(--muted)">キー1/2/3でも切り替え。所持数は拠点で配分し、ラウンドごとにその配分で補充（商店で買った弾と漁った弾はその場で上乗せ）</div>
+    <div style="font-size:11px;color:var(--muted)">キー1/2/3でも切り替え（マガジンも入れ替わり残弾は種類ごとに保持）。Rキーでリロード。所持数は拠点で配分し、出撃ごとにその配分で補充（商店で買った弾は予備に上乗せ、漁った弾はその場で予備に加わる）</div>
   </div>
   <div id="va-ammo" class="va-ammo" role="group" aria-label="弾を選択">
     <button id="va-ammo-0" class="va-ammo-card selected" type="button" aria-pressed="true">
       <div class="aname">通常弾 <span style="color:var(--muted);font-weight:400">[1]</span></div>
       <div class="afeat">貫通力1。試し撃ちと主力</div>
-      <div class="acount">残り <b id="va-ammo-count-0">120</b> 発</div>
+      <div class="acount">マガジン／予備 <b id="va-ammo-count-0">120</b></div>
     </button>
     <button id="va-ammo-1" class="va-ammo-card" type="button" aria-pressed="false">
       <div class="aname">高貫通弾 <span style="color:var(--muted);font-weight:400">[2]</span></div>
       <div class="afeat">貫通力3・通常と同威力。高防具用</div>
-      <div class="acount">残り <b id="va-ammo-count-1">8</b> 発</div>
+      <div class="acount">マガジン／予備 <b id="va-ammo-count-1">8</b></div>
     </button>
     <button id="va-ammo-2" class="va-ammo-card" type="button" aria-pressed="false">
       <div class="aname">高火力弾 <span style="color:var(--muted);font-weight:400">[3]</span></div>
       <div class="afeat">威力1.6倍・貫通力<span id="va-ammo-pen-2">1か2</span>。薄い防具用</div>
-      <div class="acount">残り <b id="va-ammo-count-2">8</b> 発</div>
+      <div class="acount">マガジン／予備 <b id="va-ammo-count-2">8</b></div>
     </button>
   </div>
   <div class="va-stage">
@@ -424,7 +421,7 @@
             <div id="va-prep-frame" class="va-prep-frame"></div>
           </section>
         </div>
-        <div class="va-base-controls">操作：WASD移動 / マウス照準 / クリック射撃 / 右クリック長押し：スコープ / Shiftローリング / F近接 / E：収納・死体を漁る（1.5秒、移動・被弾で中断） / 1・2・3で弾切り替え / Esc：ポーズ / 全員倒すと12秒の漁り時間（Enterで即次ラウンド）。スマホ（横画面のみ）：左スティック移動 / 右ドラッグ照準 / 各ボタン（調べるボタンで漁る）。</div>
+        <div class="va-base-controls">操作：WASD移動 / マウス照準 / クリック射撃（フルオートは長押し、ピストルはセミオート） / 右クリック長押し：スコープ / Shiftローリング / F近接 / R：リロード / E：収納・死体を漁る（1.5秒、移動・被弾で中断）／開いた脱出口で脱出 / 1・2・3で弾切り替え / Esc：ポーズ。脱出口は半数撃破（ウェーブは5体）か90秒で開放。スマホ（横画面のみ）：左スティック移動 / 右ドラッグ照準 / 各ボタン（リロード・調べるボタンあり）。</div>
         <div class="va-prep-footer">
           <div id="va-prep-summary" class="va-prep-summary"></div>
           <div class="va-prep-actions">
@@ -435,7 +432,7 @@
       </div>
       <div id="va-pause-panel" hidden>
         <div id="va-overlay-title" class="va-overlay-title">ポーズ中</div>
-        <div class="va-overlay-sub">WASD移動 / マウス照準（視野150度・視野外は黒） / クリック射撃 / 右クリック長押し：スコープ（約1.8倍・視野90度・移動0.6倍・ブレ半分） / Shiftローリング / F近接 / E：収納・死体を漁る / 1・2・3で弾切り替え / Esc：ポーズ解除<br>通常弾で試し撃ちして敵の防具を推定し、高ければ高貫通弾、薄ければ高火力弾へ</div>
+        <div class="va-overlay-sub">WASD移動 / マウス照準（視野150度・視野外は黒） / クリック射撃 / 右クリック長押し：スコープ（約1.8倍・視野90度・移動0.6倍・ブレ半分） / Shiftローリング / F近接 / R：リロード / E：収納・死体を漁る／開いた脱出口で脱出 / 1・2・3で弾切り替え / Esc：ポーズ解除<br>通常弾で試し撃ちして敵の防具を推定し、高ければ高貫通弾、薄ければ高火力弾へ</div>
         <button id="va-resume" class="va-start-btn" type="button">▶ 再開</button>
         <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
           <button id="va-pause-gear" class="va-overlay-restart" type="button">装備変更</button>
@@ -456,8 +453,8 @@
       <button id="va-btn-roll" class="va-touch-btn" type="button">ロール</button>
       <button id="va-btn-fire" class="va-touch-btn" type="button">射撃</button>
       <button id="va-btn-ammo" class="va-touch-btn" type="button" aria-label="弾を切り替え">弾<br>通常 120</button>
-      <button id="va-btn-loot" class="va-touch-btn" type="button" aria-label="収納や死体を調べる">調べる</button>
-      <button id="va-btn-next" class="va-touch-btn" type="button" aria-label="漁りを終えて次のラウンドへ">次のラウンドへ ▶</button>
+      <button id="va-btn-loot" class="va-touch-btn" type="button" aria-label="収納や死体を調べる、脱出口で脱出する">調べる</button>
+      <button id="va-btn-reload" class="va-touch-btn" type="button" aria-label="リロード">リロード</button>
     </div>
     <div id="va-portrait" class="va-portrait" hidden>
       <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
@@ -520,22 +517,29 @@
   var DIR_NAMES=['右','右下','下','左下','左','左上','上','右上','停止'];
   var FEINT_NAMES=['急反転','急旋回','停止→再始動','接近↔後退'];
   var TACTIC_NAMES=['距離維持','接近','後退','左回り','右回り','停止して誘う'];
+  // 敵の性格と武器: 慎重=AR／フェイント=SMG／連射=LMG／狙撃=スナイパー／
+  // 接近=ショットガン／暗殺=サプレッサーピストル。威力・発射レート・ブレ・
+  // 銃声・マガジン・リロードは武器側（WEAPONS）で決まり、敵もバースト射撃の
+  // 合間とリロード中は撃てない（攻める隙になる）。
   var PERSONALITIES=[
-    {name:'慎重型',habit:'撃つ直前に止まる癖',desired:195,fireInterval:0.85,preShot:1,dashMode:0,strafeSpeed:95,bulletSpeedBonus:0,damage:10},
-    {name:'フェイント型',habit:'反転しながらも視線は敵を捉え続ける癖',desired:165,fireInterval:0.98,preShot:2,dashMode:0,strafeSpeed:95,bulletSpeedBonus:0,damage:10},
-    {name:'連射型',habit:'速く撃ち続ける癖',desired:175,fireInterval:0.5,preShot:0,dashMode:0,strafeSpeed:130,bulletSpeedBonus:-30,damage:7},
-    {name:'狙撃型',habit:'草むらで待ち伏せして撃つ癖',desired:285,fireInterval:1.8,preShot:3,dashMode:2,strafeSpeed:45,bulletSpeedBonus:90,damage:16},
-    {name:'接近型',habit:'草むらで待ち伏せして詰める癖',desired:105,fireInterval:0.82,preShot:0,dashMode:1,strafeSpeed:110,bulletSpeedBonus:0,damage:10},
-    {name:'暗殺型',habit:'草むらに潜んで背後から奇襲する癖',desired:150,fireInterval:1.1,preShot:0,dashMode:1,strafeSpeed:150,bulletSpeedBonus:0,damage:9}
+    {name:'慎重型',habit:'撃つ直前に止まる癖',desired:195,weapon:0,preShot:1,dashMode:0,strafeSpeed:95,pauseMult:1.25},
+    {name:'フェイント型',habit:'反転しながらも視線は敵を捉え続ける癖',desired:165,weapon:1,preShot:2,dashMode:0,strafeSpeed:95,pauseMult:0.9},
+    {name:'連射型',habit:'速く撃ち続ける癖',desired:175,weapon:2,preShot:0,dashMode:0,strafeSpeed:130,pauseMult:0.75},
+    {name:'狙撃型',habit:'草むらで待ち伏せして撃つ癖',desired:285,weapon:3,preShot:3,dashMode:2,strafeSpeed:45,pauseMult:1},
+    {name:'接近型',habit:'草むらで待ち伏せして詰める癖',desired:105,weapon:4,preShot:0,dashMode:1,strafeSpeed:110,pauseMult:1},
+    {name:'暗殺型',habit:'草むらに潜んで背後から奇襲する癖',desired:150,weapon:5,preShot:0,dashMode:1,strafeSpeed:150,pauseMult:1}
   ];
-  // プレイヤー用武器。威力/発射間隔/散弾数/ブレ倍率/銃声音level/弾速/マズルフラッシュ発見度
+  // 武器。実銃寄りの発射レート・マガジン・リロード時間で、プレイヤーと敵で共通。
+  // 威力/発射間隔/マガジン/リロード/散弾数/ブレ倍率/銃声音level/弾速/フラッシュ。
+  // burst・burstPause は敵AIのバースト射撃（何発撃って何秒止まるか）、
+  // enemyInterval は敵がセミオートを引く間隔（ピストルのみ）。
   var WEAPONS=[
-    {name:'アサルトライフル',feature:'バランス型',damage:10,interval:0.85,pellets:1,spread:0.8,sound:9,bulletSpeed:380,flash:0.6},
-    {name:'SMG',feature:'速射・ブレ大',damage:9,interval:0.50,pellets:1,spread:1.3,sound:8,bulletSpeed:360,flash:0.6},
-    {name:'LMG',feature:'超速射・銃声大',damage:7,interval:0.32,pellets:1,spread:1.8,sound:11,bulletSpeed:330,flash:0.6},
-    {name:'スナイパーライフル',feature:'高威力・遅い',damage:17,interval:3.00,pellets:1,spread:0.8,sound:12,bulletSpeed:520,flash:0.6},
-    {name:'ショットガン',feature:'散弾5発・近距離安定',damage:5,interval:1.00,pellets:5,spread:1.0,sound:10,bulletSpeed:360,flash:0.6},
-    {name:'サプレッサー付きピストル',feature:'銃声・フラッシュ小',damage:9,interval:0.80,pellets:1,spread:1.0,sound:2,bulletSpeed:360,flash:0.15}
+    {name:'アサルトライフル',feature:'フルオート・バランス型',damage:6,interval:0.10,rpmLabel:'600発/分',mag:30,reload:2.2,pellets:1,spread:1.0,sound:9,bulletSpeed:620,flash:0.6,burst:[3,5],burstPause:[0.55,0.95]},
+    {name:'SMG',feature:'フルオート・速射・ブレ大',damage:5,interval:0.075,rpmLabel:'800発/分',mag:32,reload:2.0,pellets:1,spread:1.6,sound:8,bulletSpeed:520,flash:0.55,burst:[5,8],burstPause:[0.6,1.0]},
+    {name:'LMG',feature:'フルオート・大容量・銃声大',damage:6,interval:0.092,rpmLabel:'650発/分',mag:75,reload:4.5,pellets:1,spread:1.4,sound:11,bulletSpeed:600,flash:0.7,burst:[8,12],burstPause:[0.8,1.3]},
+    {name:'スナイパーライフル',feature:'ボルトアクション・高威力',damage:45,interval:1.8,rpmLabel:'ボルト 1.8秒間隔',mag:5,reload:3.5,pellets:1,spread:0.35,sound:12,bulletSpeed:900,flash:0.8,burst:[1,1],burstPause:[0,0]},
+    {name:'ショットガン',feature:'ポンプ・散弾8発・近距離安定',damage:4,interval:0.9,rpmLabel:'ポンプ 0.9秒間隔',mag:6,reload:3.0,pellets:8,spread:1.0,sound:10,bulletSpeed:480,flash:0.65,burst:[1,1],burstPause:[0,0]},
+    {name:'サプレッサー付きピストル',feature:'セミオート・銃声小',damage:7,interval:0.25,rpmLabel:'セミオート 0.25秒',mag:12,reload:1.6,pellets:1,spread:1.1,sound:2,bulletSpeed:500,flash:0.15,semi:true,enemyInterval:0.38,burst:[1,1],burstPause:[0,0]}
   ];
   // 装備・弾システム（実験で採用した条件B）。
   // プレイヤーの武器・防具Lv0〜3・弾配分は準備フェーズで自由に選び、
@@ -555,10 +559,10 @@
   var ARMOR_DESCS=['全弾フル','貫通0を半減','貫通1を半減','貫通2を半減'];
   // 敵の数: 1体（従来）／3体／5体／無限ウェーブ（同時最大3体・倒すたび補充）。
   var ENEMY_MODES=[
-    {id:'1',label:'1体',count:1,desc:'従来の1対1'},
-    {id:'3',label:'3体',count:3,desc:'全員倒せば勝利'},
-    {id:'5',label:'5体',count:5,desc:'全員倒せば勝利'},
-    {id:'wave',label:'無限ウェーブ',count:3,desc:'同時最大3体・補充あり'}
+    {id:'1',label:'1体',count:1,desc:'倒すか90秒で脱出口開放'},
+    {id:'3',label:'3体',count:3,desc:'2体倒すか90秒で脱出口開放'},
+    {id:'5',label:'5体',count:5,desc:'3体倒すか90秒で脱出口開放'},
+    {id:'wave',label:'無限ウェーブ',count:3,desc:'同時最大3体・5体撃破か90秒で脱出口開放'}
   ];
   function enemyModeInfo(id){
     for(var i=0;i<ENEMY_MODES.length;i++)if(ENEMY_MODES[i].id===id)return ENEMY_MODES[i];
@@ -752,7 +756,10 @@
       containersRemaining:containers.filter(function(c){return !c.searched;}).length,
       containersTotal:containers.length,
       corpsesRemaining:corpses.filter(function(c){return !c.looted;}).length,
-      lootPhaseSecondsLeft:Math.round(Math.max(0,lootPhaseTimer)*10)/10
+      escapes:escapeStats.escapes,
+      exitUnlocked:escapeUnlocked,
+      exitCondition:escapeUnlocked?'開放中':escapeConditionText(),
+      exits:exits.map(function(ex){return {x:Math.round(ex.x),y:Math.round(ex.y)};})
     };
   }
   // 近くで漁れるもの（未調査の収納・未漁りの死体）のうち一番近いもの
@@ -827,6 +834,7 @@
     setStatus(target.label.replace(/を(調べる|漁る)$/,'')
       +'を漁った：'+(parts.length?parts.join('、'):'何もなかった')
       +'。所持金 '+money+'金。');
+    if(A.mags[playerAmmoType]<=0&&A.ammo[playerAmmoType]>0)startReload(A,false);
   }
   function updateLoot(dt){
     if(!searching)return;
@@ -968,6 +976,25 @@
       ctx.fillStyle='#4ade80';ctx.fillRect(bx,by+2,bw*ratio,9);
       return;
     }
+    var ex=nearExit();
+    if(ex){
+      var exText=escapeUnlocked
+        ?(touchUiVisible?'調べるボタン':'E')+'：脱出して拠点に戻る'
+        :'脱出口（ロック中）：'+escapeConditionText();
+      ctx.font='bold 14px sans-serif';
+      var exW=ctx.measureText(exText).width+22;
+      var exX=px-exW/2,exY=py-92*zoom;
+      ctx.fillStyle='rgba(0,0,0,.68)';
+      ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(exX,exY,exW,28,8);else ctx.rect(exX,exY,exW,28);
+      ctx.fill();
+      ctx.strokeStyle=escapeUnlocked?'rgba(74,222,128,.95)':'rgba(248,113,113,.85)';
+      ctx.lineWidth=1.5;ctx.stroke();
+      ctx.fillStyle=escapeUnlocked?'#bbf7d0':'#fecaca';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(exText,px,exY+14);
+      return;
+    }
     var target=nearestLootTarget();
     if(!target)return;
     var text=(touchUiVisible?'調べるボタン':'E')+'：'+target.label;
@@ -994,6 +1021,58 @@
     return type===2?agent.highFirePen:AMMO_TYPES[type].penetration;
   }
   function fmtDamage(v){return String(Math.round(v*10)/10);}
+  // ---- マガジンとリロード ----
+  // ammo[] は予備弾、mags[] は種類ごとのマガジン残弾。弾の種類を切り替えても
+  // マガジンの残弾は種類ごとに保持される。リロードは予備からマガジンへ移す
+  // （撃ち残しはそのまま保持）。リロード中は射撃不可・移動0.7倍で、
+  // ローリングと弾切り替えで中断する。敵も同じ仕組みで、リロード音が聞こえる。
+  function agentWeapon(agent){
+    return agent.side===0?WEAPONS[loadout.weapon]
+      :WEAPONS[PERSONALITIES[agent.personality].weapon];
+  }
+  function totalAmmo(agent,type){return agent.mags[type]+agent.ammo[type];}
+  function capMags(agent){
+    var mag=agentWeapon(agent).mag;
+    for(var t=0;t<3;t++){
+      if(agent.mags[t]>mag){agent.ammo[t]+=agent.mags[t]-mag;agent.mags[t]=mag;}
+    }
+  }
+  function cancelReload(agent){agent.reloading=0;}
+  function startReload(agent,manual){
+    if(agent.reloading>0||agent.hp<=0)return false;
+    var type=agent.side===0?playerAmmoType:agent.currentAmmo;
+    var weapon=agentWeapon(agent);
+    if(agent.mags[type]>=weapon.mag){
+      if(manual&&agent===A)setStatus('マガジンは満タンだ（'+agent.mags[type]+'/'+weapon.mag+'発）。');
+      return false;
+    }
+    if(agent.ammo[type]<=0){
+      if(manual&&agent===A)setStatus(AMMO_TYPES[type].name+'の予備弾がない。収納や死体を漁ろう。');
+      return false;
+    }
+    agent.reloading=weapon.reload;
+    agent.reloadDuration=weapon.reload;
+    agent.reloadType=type;
+    agent.reloads++;
+    if(agent===A){
+      setStatus('リロード中…（'+weapon.name+'・'+weapon.reload.toFixed(1)+'秒。移動0.7倍、ローリングで中断）');
+      aliveEnemies().forEach(function(en,i){hearSound(en,A.x,A.y,0.8,A.color,i>0);});
+    }else{
+      hearSound(A,agent.x,agent.y,0.8,agent.color);
+    }
+    return true;
+  }
+  function updateReload(agent,dt){
+    if(agent.reloading<=0)return;
+    agent.reloading-=dt;
+    if(agent.reloading>0)return;
+    agent.reloading=0;
+    var type=agent.reloadType,weapon=agentWeapon(agent);
+    var take=Math.min(weapon.mag-agent.mags[type],agent.ammo[type]);
+    agent.mags[type]+=take;
+    agent.ammo[type]-=take;
+    if(agent===A)addFloater(A.x,A.y-52,'リロード完了 '+agent.mags[type]+'/'+weapon.mag,'#fde68a',0.9);
+  }
   var seed=1234567;
   function rand(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
   function gauss(){var u=0,v=0;while(!u)u=rand();while(!v)v=rand();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
@@ -1259,6 +1338,8 @@
     this.meleeCooldown=0;this.meleeWindup=-1;this.meleeSwings=0;this.meleeHits=0;this.meleeFlash=0;this.backstabs=0;
     // 装備・弾の累積統計（マッチ全体）。ラウンドごとの状態は resetPosition で引く。
     this.ammoUsed=[0,0,0];this.ammoHits=[0,0,0];this.ammoDamage=[0,0,0];
+    this.mags=[0,0,0];this.reloading=0;this.reloadDuration=0;this.reloadType=0;
+    this.reloads=0;this.burstLeft=0;this.bloom=0; // リロード回数は累積（敵は共有脳）
     this.ammoSwitches=0;this.armorAssigned=[0,0,0,0];this.armorLevelDowns=0;
     this.facing=side===0?[1,0]:[-1,0];
     this.visible=false;this.detect=0;this.lastSeenX=1200;this.lastSeenY=800;
@@ -1290,7 +1371,8 @@
     this.vx=0;this.vy=0;this.r=17;this.maxHp=this.personality===5?95:100;this.hp=this.maxHp;
     this.alive=true;this.meleeWindup=-1;this.meleeCooldown=0;this.meleeFlash=0;this.meleeTarget=null;
     this.invuln=0;this.dashCooldown=0;this.detect=0;
-    this.fireTimer=this.config.fireInterval;
+    this.fireTimer=this.side===0?0:0.8;
+    this.reloading=0;this.burstLeft=0;this.bloom=0;
     this.dodgeTimer=0;this.dodgeCooldown=0;this.dodgeVx=0;this.dodgeVy=0;
     this.grassTimer=0;
     this.rollTimer=0;this.rollVx=0;this.rollVy=0;
@@ -1312,13 +1394,21 @@
       this.armorLevel=Math.floor(rand()*4);
       this.ammo=AMMO_TYPES.map(function(t){return t.count;});
     }
+    // マガジンへ装填する（残りが予備弾）。特殊弾は配分がマガジン容量未満なら
+    // 全弾がマガジンに入り、予備は0になる。
+    var weapon=agentWeapon(this);
+    this.mags=[0,0,0];
+    for(var mt=0;mt<3;mt++){
+      var load=Math.min(weapon.mag,this.ammo[mt]);
+      this.mags[mt]=load;this.ammo[mt]-=load;
+    }
     this.armorLevelInitial=this.armorLevel;
     if(countEquipment)this.armorAssigned[this.armorLevel]++;
     this.armorNonPenHits=0; // 自分の防具が受けた貫通しない命中（8発で1段階低下）
     this.highFirePen=1+Math.floor(rand()*2);
-    // 配分で0発の種類があるので、残弾のある最初の種類から始める
+    // 配分で0発の種類があるので、残弾（マガジン+予備）のある最初の種類から始める
     this.currentAmmo=0;
-    while(this.currentAmmo<2&&this.ammo[this.currentAmmo]<=0)this.currentAmmo++;
+    while(this.currentAmmo<2&&totalAmmo(this,this.currentAmmo)<=0)this.currentAmmo++;
     this.prevAmmoType=-1;
     // 相手防具の推定は全敵で共有する。ウェーブ補充の新敵は推定を引き継ぐ。
     if(!preserveEstimate){
@@ -1341,7 +1431,7 @@
       ammoUsed:[0,0,0],ammoHits:[0,0,0],ammoDamage:[0,0,0],ammoSwitches:0,
       armorAssigned:[0,0,0,0],armorLevelDowns:0,
       switches:0,lastSwitchTime:-100,shotsAtLastSwitch:0,
-      estArmorLow:0,estArmorHigh:3,ownNonPenHits:0,heardCount:0
+      estArmorLow:0,estArmorHigh:3,ownNonPenHits:0,heardCount:0,reloads:0
     };
   }
   var brain=freshBrain();
@@ -1357,7 +1447,7 @@
     ag.armorAssigned=brain.armorAssigned;
     ['epsilon','totalReward','wins','shots','hits','meleeSwings','meleeHits','backstabs',
      'ammoSwitches','armorLevelDowns','switches','lastSwitchTime','shotsAtLastSwitch',
-     'estArmorLow','estArmorHigh','ownNonPenHits','heardCount'].forEach(function(key){
+     'estArmorLow','estArmorHigh','ownNonPenHits','heardCount','reloads'].forEach(function(key){
       Object.defineProperty(ag,key,{
         get:function(){return brain[key];},
         set:function(v){brain[key]=v;},
@@ -1440,12 +1530,13 @@
   // 停滞防止: どちらにもダメージが入らない時間が20秒続いたら、
   // AIは草むら待ち伏せをやめてプレイヤーの位置へ索敵に来る。
   var stallTimer=0;
-  // 漁り時間: 敵を全員倒したら即次ラウンドには行かず、12秒間その場で
-  // 収納・死体を漁れる。Enter（スマホは「次のラウンドへ」ボタン）で
-  // 即次のラウンドへ進み、時間切れでも自動で進む。無限ウェーブは
-  // 補充が続くので漁り時間には入らない。
-  var LOOT_PHASE_SECONDS=12;
-  var lootPhaseTimer=0; // 残り秒数。0以下なら漁り時間ではない
+  // 脱出口: マップの端寄りに2か所、ランダム配置。最初はロック状態で、
+  // 敵を半数以上倒す（無限ウェーブは5体撃破）か90秒経過で開く。
+  // 全員倒しても即クリアにはならず、自由に漁ってからEキーで脱出して
+  // 拠点（準備画面）に戻る。倒れたら敗北で拠点に戻る。
+  var ESCAPE_TIME_SECONDS=90;
+  var exits=[],escapeUnlocked=false,escapeNeedKills=2,allCleared=false;
+  var escapeStats={escapes:0}; // 脱出成功回数（累積）
   var playerWeapon=loadout.weapon; // 準備フェーズで選んだ武器
   var playerAmmoType=0; // 選択中の弾（0:通常 1:高貫通 2:高火力）。毎ラウンド配分のある最初の種類に戻る
   var prepOpen=false,prepMode='initial'; // 準備フェーズ表示中か／initial・restart・change
@@ -1501,14 +1592,19 @@
     A.resetPosition(true);
     createEnemies(true); // 敵の数設定どおりに再出現（性格・防具はランダム）
     spawnContainers(); // 収納はラウンドごとに中身を抽選し直す
-    corpses=[];searching=null;lootPhaseTimer=0; // 金銭と商店の購入分（bonusAmmo）は保持する
+    corpses=[];searching=null;
+    // 脱出口は出撃ごとにランダム配置し直してロックする
+    exits=spawnExits();escapeUnlocked=false;allCleared=false;
+    escapeNeedKills=loadout.enemyMode==='wave'?5
+      :Math.ceil(enemyModeInfo(loadout.enemyMode).count/2);
+    // 金銭と商店の購入分（bonusAmmo）は保持する
     // 弾の選択は毎ラウンド配分のある最初の種類に戻す（通常弾があれば試し撃ちから）
     playerAmmoType=A.currentAmmo;
     floaters=[];
     if(winner){
-      setStatus((winner==='player'?'あなたの勝ち':'敵の勝ち')
-        +'（撃破 '+killsBefore+'体）。学習と装備は保持したまま第'+rounds+'ラウンドへ。あなたの装備は'
-        +loadoutSummary(loadout)+'、高火力弾の貫通力は'+A.highFirePen+'。装備や敵の数を変えるなら「装備変更」から。');
+      setStatus((winner==='player'?'脱出成功':'敗北')
+        +'（撃破 '+killsBefore+'体）。第'+rounds+'ラウンドへ。あなたの装備は'
+        +loadoutSummary(loadout)+'、高火力弾の貫通力は'+A.highFirePen+'。');
     }
     A.facing=[1,0];
     A.visible=true;A.detect=1.2;
@@ -1728,6 +1824,10 @@
   // プレイヤー1.1秒／AI2.0秒、音は暗殺型だけ静か。方向の学習は従来通り。
   var ROLL_DIST=128,ROLL_TIME=0.28,ROLL_SPEED=ROLL_DIST/ROLL_TIME;
   function startRoll(self,opp,dx,dy){
+    if(self.reloading>0){
+      cancelReload(self);
+      if(self===A)setStatus('ローリングでリロードが中断した。Rキーでやり直そう。');
+    }
     if(self.dashCooldown>0||self.rollTimer>0)return;
     var u=norm(dx,dy);
     if(!len(u[0],u[1]))return;
@@ -1795,23 +1895,24 @@
   // 特殊弾が切れたら、推定防具に対する期待ダメージの高い方を選ぶ
   // （同点なら通常弾を優先して高火力弾を温存する）。全弾切れは -1。
   function chooseAmmo(self){
-    if(self.estArmorLow<=1&&self.estArmorHigh>=2&&self.ammo[0]>0)return 0;
+    if(self.estArmorLow<=1&&self.estArmorHigh>=2&&totalAmmo(self,0)>0)return 0;
     if(self.estArmorHigh<=1){
-      if(self.ammo[2]>0)return 2;
-      if(self.ammo[0]>0)return 0;
-      return self.ammo[1]>0?1:-1;
+      if(totalAmmo(self,2)>0)return 2;
+      if(totalAmmo(self,0)>0)return 0;
+      return totalAmmo(self,1)>0?1:-1;
     }
-    if(self.ammo[1]>0)return 1;
-    var base=self.config.damage;
-    var normalExpected=self.ammo[0]>0?base*armorDamageFactor(1,self.estArmorLow):-1;
-    var highExpected=self.ammo[2]>0?base*1.6*armorDamageFactor(self.highFirePen,self.estArmorLow):-1;
+    if(totalAmmo(self,1)>0)return 1;
+    var base=agentWeapon(self).damage;
+    var normalExpected=totalAmmo(self,0)>0?base*armorDamageFactor(1,self.estArmorLow):-1;
+    var highExpected=totalAmmo(self,2)>0?base*1.6*armorDamageFactor(self.highFirePen,self.estArmorLow):-1;
     if(normalExpected<0&&highExpected<0)return -1;
     return highExpected>normalExpected?2:0;
   }
-  function shoot(self,opp,bullets){
+  function shoot(self,opp,bullets,ammoType){
+    var weapon=agentWeapon(self);
     var pp=perceivedPos(self,opp);
     var dist=len(pp[0]-self.x,pp[1]-self.y);
-    var bulletSpeed=300+self.learner.level()*16+self.config.bulletSpeedBonus;
+    var bulletSpeed=weapon.bulletSpeed+self.learner.level()*6;
     var ev=self.learner.expectedVelocity(opp,now);
     var tx=pp[0]+ev[0]*((dist/bulletSpeed)*0.9);
     var ty=pp[1]+ev[1]*((dist/bulletSpeed)*0.9);
@@ -1826,25 +1927,26 @@
     // 近距離では照準が追いつかずブレる。詰めても必中にならない。
     var closeFactor=Math.max(0,Math.min(1,(200-dist)/200));
     var trackingSpread=Math.pow(closeFactor,1.4)*0.60;
-    angle+=(rand()*2-1)*((1-self.learner.confidence())*0.34+trackingSpread);
+    angle+=(rand()*2-1)*((1-self.learner.confidence())*0.34+trackingSpread)*weapon.spread;
     if(isStealthed(opp,self))angle+=(rand()*2-1)*0.5;
     var bucket=dist<130?0:(dist<230?1:2);
-    var ammoType=chooseAmmo(self);
-    if(ammoType<0)return; // 全弾切れ（通常弾120発のため通常起きない）
-    self.ammo[ammoType]--;
     if(self.prevAmmoType>=0&&self.prevAmmoType!==ammoType)self.ammoSwitches++;
     self.prevAmmoType=ammoType;
     self.currentAmmo=ammoType;
     self.ammoUsed[ammoType]++;
-    bullets.push({x:self.x+Math.cos(angle)*22,y:self.y+Math.sin(angle)*22,
-                  vx:Math.cos(angle)*bulletSpeed,vy:Math.sin(angle)*bulletSpeed,r:5,shooter:self,
-                  damage:self.config.damage*AMMO_TYPES[ammoType].damageMult,
-                  penetration:ammoPenetration(self,ammoType),ammoType:ammoType,
-                  traveled:0,bucket:bucket});
-    self.shots++;
-    self.shotsByDist[bucket]++;
-    hearSound(opp,self.x,self.y,9,self.color);
-    muzzleFlash(self,opp);
+    for(var pi=0;pi<weapon.pellets;pi++){
+      var pelletAngle=angle+(weapon.pellets>1?(rand()*2-1)*0.14:0);
+      bullets.push({x:self.x+Math.cos(pelletAngle)*22,y:self.y+Math.sin(pelletAngle)*22,
+                    vx:Math.cos(pelletAngle)*bulletSpeed,vy:Math.sin(pelletAngle)*bulletSpeed,r:5,shooter:self,
+                    damage:weapon.damage*AMMO_TYPES[ammoType].damageMult,
+                    pellet:weapon.pellets>1,
+                    penetration:ammoPenetration(self,ammoType),ammoType:ammoType,
+                    traveled:0,bucket:bucket});
+      self.shots++;
+      self.shotsByDist[bucket]++;
+    }
+    hearSound(opp,self.x,self.y,weapon.sound,self.color);
+    muzzleFlash(self,opp,weapon.flash);
     opp.learner.recordAttack(dist,self,now);
   }
   function moveAgent(self,opp,incoming,dt){
@@ -1853,6 +1955,7 @@
     self.dodgeCooldown=Math.max(0,self.dodgeCooldown-dt);
     self.dodgeTimer=Math.max(0,self.dodgeTimer-dt);
     self.fireTimer-=dt;
+    updateReload(self,dt);
     self.tacticTimer-=dt;
     if(self.tacticTimer<=0){
       decideTactic(self,opp,incoming);
@@ -1923,10 +2026,10 @@
 
     if(self.tactic===5){
       vx=0;vy=0;
-    }else if((self.config.preShot===1&&self.fireTimer<0.22)||
+    }else if((self.config.preShot===1&&self.burstLeft<=0&&self.fireTimer<0.22)||
        (self.config.preShot===3&&self.fireTimer<0.55)){
       vx=0;vy=0;
-    }else if(self.config.preShot===2&&self.fireTimer<0.28){
+    }else if(self.config.preShot===2&&self.burstLeft<=0&&self.fireTimer<0.28){
       var u=norm(vx,vy);vx=-u[0]*205;vy=-u[1]*205;
     }else{
       var sp=len(vx,vy);
@@ -2007,6 +2110,7 @@
     }
     if(self.dodgeTimer>0){vx+=self.dodgeVx;vy+=self.dodgeVy;}
     if(self.meleeWindup>=0){vx=0;vy=0;}
+    if(self.reloading>0){vx*=0.7;vy*=0.7;} // リロード中は移動0.7倍
     // 視線追跡: 視認中・気づきかけ中は移動方向ではなく相手を視界の中心に捉え続ける。
     // フェイント型の反転や横移動で視界が振れないよう、向きは移動から切り離す。
     // 旋回には上限があり、フェイント型は速く捉え直せる（14 rad/秒、その他7 rad/秒）。
@@ -2059,7 +2163,7 @@
       var target=null,targetDist=1e18;
       if(b.traveled>=armDist){
         targets.forEach(function(t){
-          if(!t.alive||t.hp<=0||t.invuln>0)return;
+          if(!t.alive||t.hp<=0||t.invuln>0.05||(t.invuln>0&&!isPellet))return;
           var d=len(b.x-t.x,b.y-t.y);
           if(d<b.r+t.r&&d<targetDist){target=t;targetDist=d;}
         });
@@ -2071,7 +2175,7 @@
         var factor=armorDamageFactor(penetration,target.armorLevel);
         var actual=(b.damage||10)*factor;
         target.hp=Math.max(0,target.hp-actual);
-        target.invuln=isPellet?0.05:0.55;
+        target.invuln=isPellet?0.05:0.15; // 連射で溶けない程度に短め
         shooter.hits++;
         if(b.bucket!==undefined)shooter.hitsByDist[b.bucket]++;
         if(b.ammoType!==undefined){
@@ -2135,7 +2239,8 @@
       alive.forEach(function(en){
         en.personality=(en.personality+3)%6;
         en.config=PERSONALITIES[en.personality];
-        en.fireTimer=en.config.fireInterval;
+        cancelReload(en);capMags(en);en.burstLeft=0;
+        en.fireTimer=Math.max(en.fireTimer,0.5);
       });
       brain.shotsAtLastSwitch=brain.learner.attack.shots;
       brain.lastSwitchTime=now;
@@ -2164,7 +2269,9 @@
         opp=A;dist=len(A.x-self.x,A.y-self.y);
       }
       if(opp&&dist<72&&self.meleeCooldown<=0&&self.tactic===1&&self.visible&&
+         self.reloading<=0&&
          !lineBlocked(self.x,self.y,opp.x,opp.y)){
+        if(self===A)cancelReload(A);
         self.meleeWindup=0.30;
         self.meleeCooldown=2.0;
         self.meleeTarget=opp;
@@ -2235,23 +2342,29 @@
   var scopeBtn=document.getElementById('va-btn-scope');
   var ammoBtn=document.getElementById('va-btn-ammo');
   var lootBtn=document.getElementById('va-btn-loot');
-  var nextBtn=document.getElementById('va-btn-next');
-  // プレイヤーの弾切り替え。残弾0の弾には切り替えられない。
+  var reloadBtn=document.getElementById('va-btn-reload');
+  var fireHeldPrev=false; // セミオートの引き金判定用
+  // プレイヤーの弾切り替え。マガジンも入れ替わり、残弾は種類ごとに保持される。
+  // 合計（マガジン+予備）0の弾には切り替えられない。切り替えでリロードは中断し、
+  // 入れ替えたマガジンが空なら自動でリロードする。
   function selectAmmo(type,announce){
     if(type===playerAmmoType)return;
-    if(A.ammo[type]<=0){
+    if(totalAmmo(A,type)<=0){
       if(announce)setStatus(AMMO_TYPES[type].name+'は残弾がない。');
       return;
     }
+    cancelReload(A);
     playerAmmoType=type;
     A.currentAmmo=type;
     A.ammoSwitches++;
-    if(announce)setStatus('弾を'+AMMO_TYPES[type].name+'（貫通力'+ammoPenetration(A,type)+'・残り'+A.ammo[type]+'発）に切り替えた。');
+    if(announce)setStatus('弾を'+AMMO_TYPES[type].name+'（貫通力'+ammoPenetration(A,type)
+      +'・マガジン'+A.mags[type]+'発／予備'+A.ammo[type]+'発）に切り替えた。');
+    if(A.mags[type]<=0&&A.ammo[type]>0)startReload(A,false);
   }
   function cycleAmmo(){
     for(var step=1;step<=3;step++){
       var next=(playerAmmoType+step)%3;
-      if(A.ammo[next]>0){selectAmmo(next,true);return;}
+      if(totalAmmo(A,next)>0){selectAmmo(next,true);return;}
     }
     setStatus('弾が残っていない。近接で戦おう。');
   }
@@ -2281,6 +2394,8 @@
     rollBtn.classList.remove('active');
     meleeBtn.classList.remove('active');
     ammoBtn.classList.remove('active');
+    reloadBtn.classList.remove('active');
+    lootBtn.classList.remove('active');
     rollQueuedUntil=0;meleeQueued=false;
   }
   // 画面座標のマウス位置を、カメラを足してワールド座標の照準に変換する。
@@ -2300,7 +2415,8 @@
     if(prepOpen)return; // 準備フェーズ中は戦闘操作を受け付けない（スライダー操作を優先）
     keys[e.key.toLowerCase()]=true;
     if(e.key==='1'||e.key==='2'||e.key==='3')selectAmmo(Number(e.key)-1,true);
-    if((e.key==='e'||e.key==='E')&&!e.repeat)startSearch(); // 収納・死体を漁る
+    if((e.key==='e'||e.key==='E')&&!e.repeat)interact(); // 漁る／脱出口で脱出
+    if((e.key==='r'||e.key==='R')&&!e.repeat)startReload(A,true); // リロード
     if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault();
   });
   root.addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false;});
@@ -2447,10 +2563,10 @@
     cycleAmmo(); // 残弾のある弾を順に切り替える
   });
   bindTouchButton(lootBtn,function(){
-    startSearch(); // 近くの収納・死体を漁る（1.5秒、移動・被弾で中断）
+    interact(); // 近くの収納・死体を漁る／開いた脱出口で脱出
   });
-  bindTouchButton(nextBtn,function(){
-    if(lootPhaseTimer>0)endLootPhase(); // 漁り時間を終えて即次のラウンドへ
+  bindTouchButton(reloadBtn,function(){
+    startReload(A,true); // リロード
   });
   refreshTouchUI();
 
@@ -2467,6 +2583,8 @@
     A.invuln=Math.max(0,A.invuln-dt);
     A.dashCooldown=Math.max(0,A.dashCooldown-dt);
     A.fireTimer-=dt;
+    updateReload(A,dt);
+    A.bloom=Math.max(0,A.bloom-dt*0.09); // 連射のブレ（リコイル）は時間で収まる
     A.trail=A.trail.filter(function(t){t.life-=dt;return t.life>0;});
     var vx=0,vy=0,speedFactor=1;
     if(keys['a']||keys['arrowleft'])vx-=1;
@@ -2487,7 +2605,7 @@
     }
     if(!stepRoll(A,dt)){
       if(A.meleeWindup>=0){vx=0;vy=0;}
-      else{var spd=205*(1-0.4*scopeAmount())*speedFactor;vx=move[0]*spd;vy=move[1]*spd;} // スコープ中は移動0.6倍
+      else{var spd=205*(1-0.4*scopeAmount())*(A.reloading>0?0.7:1)*speedFactor;vx=move[0]*spd;vy=move[1]*spd;} // スコープ中0.6倍・リロード中0.7倍
       A.vx=vx;A.vy=vy;
       A.x+=vx*dt;A.y+=vy*dt;
       clampActor(A);
@@ -2497,26 +2615,30 @@
       keys['f']=false;
       meleeQueued=false;
     }
-    if((mouseDown||touchFiring||keys[' '])&&A.fireTimer<=0&&A.meleeWindup<0){
-      // 選択中の弾が切れていたら、残弾のある弾（通常弾優先）へ自動で切り替える
-      if(A.ammo[playerAmmoType]<=0){
+    var weapon=WEAPONS[playerWeapon];
+    var fireHeld=mouseDown||touchFiring||keys[' '];
+    // セミオート（ピストル）は引き直しが必要。フルオートは長押しで連射。
+    var trigger=fireHeld&&(!weapon.semi||!fireHeldPrev);
+    if(trigger&&A.fireTimer<=0&&A.meleeWindup<0&&A.reloading<=0&&A.mags[playerAmmoType]<=0){
+      if(A.ammo[playerAmmoType]>0){
+        startReload(A,false); // 空マガジンで撃とうとしたら自動リロード
+      }else{
+        // 選択中の弾が尽きたら、残弾のある弾（通常弾優先）へ自動で切り替える
         var fallback=-1;
-        [0,1,2].forEach(function(t){if(fallback<0&&A.ammo[t]>0)fallback=t;});
+        [0,1,2].forEach(function(t){if(fallback<0&&totalAmmo(A,t)>0)fallback=t;});
         if(fallback<0){
           setStatus('弾が残っていない。近接で戦おう。');
           A.fireTimer=0.4;
         }else{
-          playerAmmoType=fallback;
-          A.currentAmmo=fallback;
-          A.ammoSwitches++;
-          setStatus('弾切れのため'+AMMO_TYPES[fallback].name+'に切り替えた（残り'+A.ammo[fallback]+'発）。');
+          selectAmmo(fallback,false);
+          setStatus('弾切れのため'+AMMO_TYPES[fallback].name+'に切り替えた（マガジン'
+            +A.mags[fallback]+'発／予備'+A.ammo[fallback]+'発）。');
         }
       }
     }
-    if((mouseDown||touchFiring||keys[' '])&&A.fireTimer<=0&&A.meleeWindup<0&&A.ammo[playerAmmoType]>0){
-      var weapon=WEAPONS[playerWeapon];
+    if(trigger&&A.fireTimer<=0&&A.meleeWindup<0&&A.reloading<=0&&A.mags[playerAmmoType]>0){
       var ammoType=playerAmmoType;
-      A.ammo[ammoType]--; // 散弾も1回の射撃で1発消費
+      A.mags[ammoType]--; // 散弾も1回の射撃で1発消費
       A.ammoUsed[ammoType]++;
       var nearEn=nearestEnemy();
       var dist=nearEn?len(nearEn.x-A.x,nearEn.y-A.y):999;
@@ -2526,12 +2648,13 @@
       // ショットガンの0.3倍もそのまま相対的に効く。
       // スコープ中はさらに半分になる（ズームに合わせて滑らかに効く）。
       var spreadMult=weapon.pellets>1?0.3:weapon.spread;
-      angle+=(rand()*2-1)*Math.pow(closeFactor,1.4)*0.60*spreadMult*0.5*(1-0.5*scopeAmount());
+      angle+=(rand()*2-1)*(Math.pow(closeFactor,1.4)*0.60*spreadMult*0.5
+        +A.bloom*weapon.spread)*(1-0.5*scopeAmount());
       var bucket=dist<130?0:(dist<230?1:2);
       var scoped=scopeAmount()>0.5;
       for(var pi=0;pi<weapon.pellets;pi++){
         // 散弾は±0.12radに散らす
-        var pelletAngle=angle+(weapon.pellets>1?(rand()*2-1)*0.12:0);
+        var pelletAngle=angle+(weapon.pellets>1?(rand()*2-1)*0.14:0);
         bulletsA.push({x:A.x+Math.cos(pelletAngle)*22,y:A.y+Math.sin(pelletAngle)*22,
           vx:Math.cos(pelletAngle)*weapon.bulletSpeed,vy:Math.sin(pelletAngle)*weapon.bulletSpeed,
           r:5,shooter:A,damage:weapon.damage*AMMO_TYPES[ammoType].damageMult,pellet:weapon.pellets>1,
@@ -2543,35 +2666,94 @@
         if(scoped)pStats.scope.shots++;else pStats.normal.shots++;
       }
       A.fireTimer=weapon.interval;
+      A.bloom=Math.min(0.05,A.bloom+0.004); // 連射するほどブレが増える
+      if(A.mags[ammoType]<=0&&A.ammo[ammoType]>0)startReload(A,false); // 空で自動リロード
       brain.learner.recordAttack(dist,A,now); // 共有学習に1回だけ記録
       aliveEnemies().forEach(function(en,i){
         hearSound(en,A.x,A.y,weapon.sound,A.color,i>0);
         muzzleFlash(A,en,weapon.flash);
       });
     }
+    fireHeldPrev=fireHeld;
   }
 
-  // 漁り時間の開始と終了。全員倒した直後に12秒の漁り時間へ入り、
-  // Enter／「次のラウンドへ」ボタン／時間切れで勝ちとして次ラウンドへ。
-  function startLootPhase(){
-    lootPhaseTimer=LOOT_PHASE_SECONDS;
-    A.finishTactic(50);
-    bulletsA=[];bulletsB=[]; // 飛んでいる弾で漁り中に倒れないよう消す
-    setStatus('全員撃破！漁り時間 '+LOOT_PHASE_SECONDS+'秒。収納や死体を'
-      +(touchUiVisible?'「調べる」ボタン':'Eキー')+'で漁ろう（金銭と防具交換は次ラウンドへ持ち越せる）。'
-      +(touchUiVisible?'「次のラウンドへ」ボタン':'Enter')+'で即次のラウンドへ進める。');
+  // ---- 脱出口 ----
+  // 端寄りのランダムな位置に2か所。障害物・収納・出現地点と重ならず、
+  // 互いに離れた場所を選ぶ。
+  function spawnExits(){
+    var placed=[],tries=0;
+    while(placed.length<2&&tries<400){
+      tries++;
+      var side=Math.floor(rand()*4),along=140+rand()*(side<2?WORLD_W-280:WORLD_H-280);
+      var inset=95+rand()*85,x,y;
+      if(side===0){x=along;y=inset;}
+      else if(side===1){x=along;y=WORLD_H-inset;}
+      else if(side===2){x=inset;y=along;}
+      else{x=WORLD_W-inset;y=along;}
+      if(pointInObstacle(x,y,75))continue;
+      if(len(x-300,y-800)<520)continue; // プレイヤー出現地点の近くは避ける
+      if(containers.some(function(c){return len(c.x-x,c.y-y)<130;}))continue;
+      if(placed.some(function(e){return len(e.x-x,e.y-y)<750;}))continue;
+      placed.push({x:x,y:y});
+    }
+    while(placed.length<2)placed.push({x:placed.length?2250:150,y:placed.length?1450:150});
+    return placed;
   }
-  function endLootPhase(expired){
-    // Enter／ボタン側は残り時間があるときだけ呼ぶ。時間切れ（expired）だけ
-    // 残り0でも進める。二重に呼ばれても勝ちが二重に数えられないようにする。
-    if(lootPhaseTimer<=0&&!expired)return;
-    lootPhaseTimer=0;
-    resetRound('player');
+  function escapeConditionText(){
+    var remainKills=Math.max(0,escapeNeedKills-killsThisRound);
+    var remainTime=Math.max(0,Math.ceil(ESCAPE_TIME_SECONDS-(now-roundStartTime)));
+    return 'あと'+remainKills+'体倒すか'+remainTime+'秒経過で開放';
+  }
+  function unlockEscape(message){
+    if(escapeUnlocked)return;
+    escapeUnlocked=true;
+    addFloater(A.x,A.y-64,'脱出口が開いた！','#4ade80',1.8);
+    setStatus(message||('脱出口が開放された！ミニマップの緑の印と方向表示を頼りに脱出口へ向かい、'
+      +(touchUiVisible?'「調べる」ボタン':'Eキー')+'で脱出しよう。漁ってからでもよい。'));
+  }
+  function nearExit(){
+    var best=null,bestD=102;
+    exits.forEach(function(ex){
+      var d=len(ex.x-A.x,ex.y-A.y);
+      if(d<bestD){bestD=d;best=ex;}
+    });
+    return best;
+  }
+  // ラウンド終了で拠点（準備画面）へ戻る。脱出成功なら勝ち、倒れたら敗北。
+  // 金銭・漁った物・学習・装備は保持し、出撃ゲートから次のラウンドへ。
+  function endRoundToBase(result,message){
+    if(result==='player')A.wins++;else brain.wins++;
+    pStats.completedRounds++;
+    pStats.roundTimeSum+=Math.max(0,now-roundStartTime);
+    if(firstDamageBy==='player')pStats.firstStrikeRounds++;
+    rounds++;
+    searching=null;bulletsA=[];bulletsB=[];
+    aliveEnemies().forEach(function(en){en.finishTactic(result==='player'?-50:50);});
+    A.finishTactic(result==='player'?50:-50);
+    openPrep('return',message);
+    setStatus(message);
+  }
+  function escapeSuccess(){
+    escapeStats.escapes++;
+    endRoundToBase('player','脱出成功！（撃破 '+killsThisRound+'体・脱出 '+escapeStats.escapes
+      +'回目）金銭 '+money+'金と漁った物を持ち帰った。拠点で装備を整えて次の出撃へ。');
+  }
+  // Eキー／調べるボタン: 脱出口のそばなら脱出（ロック中は条件表示）、
+  // それ以外は収納・死体を漁る。
+  function interact(){
+    if(!started||!running||prepOpen||portraitBlocked)return;
+    var ex=nearExit();
+    if(ex){
+      if(escapeUnlocked)escapeSuccess();
+      else setStatus('脱出口はまだロック中。'+escapeConditionText()+'。');
+      return;
+    }
+    startSearch();
   }
 
-  // 死亡処理とラウンド終了判定。ラウンドが仕切り直されたら true。
-  // 1体・3体・5体は全員倒せば12秒の漁り時間を挟んでプレイヤーの勝ち。
-  // 無限ウェーブは倒すたび補充し、プレイヤーが倒れるまで続く。
+  // 死亡処理と脱出口の開放判定。ラウンドが終わって拠点へ戻ったら true。
+  // 全員倒しても即クリアにはならず、脱出口が開いて自由に漁ってから脱出する。
+  // 無限ウェーブは倒すたび補充し、脱出するか倒れるまで続く。
   function handleDeathsAndRoundEnd(){
     var playerDead=A.hp<=0;
     var dead=enemies.filter(function(en){return en.alive&&en.hp<=0;});
@@ -2588,18 +2770,17 @@
         armorLevel:en.armorLevel,armorNonPenHits:en.armorNonPenHits,
         looted:false,
         contents:{
-          ammo:[Math.min(40,Math.ceil(en.ammo[0]*0.3)),
-                Math.min(4,Math.ceil(en.ammo[1]/2)),
-                Math.min(4,Math.ceil(en.ammo[2]/2))],
+          ammo:[Math.min(40,Math.ceil(totalAmmo(en,0)*0.3)),
+                Math.min(4,Math.ceil(totalAmmo(en,1)/2)),
+                Math.min(4,Math.ceil(totalAmmo(en,2)/2))],
           money:randInt(8,20)*10+en.armorLevel*40
         }
       });
     });
     if(dead.length)enemies=enemies.filter(function(en){return en.alive;});
     if(playerDead){
-      aliveEnemies().forEach(function(en){en.finishTactic(50);});
-      A.finishTactic(-50);
-      resetRound('enemy');
+      endRoundToBase('enemy','倒れてしまった…（撃破 '+killsThisRound+'体）拠点に戻った。'
+        +'所持金 '+money+'金と学習は保持している。装備を整えて再出撃しよう。');
       return true;
     }
     if(loadout.enemyMode==='wave'){
@@ -2609,28 +2790,37 @@
         spawned=true;
       }
       if(dead.length&&spawned){
-        setStatus('敵を撃破（このラウンド '+killsThisRound+'体目）。新たな敵が出現した。');
+        if(!escapeUnlocked&&killsThisRound>=escapeNeedKills)unlockEscape();
+        else setStatus('敵を撃破（このラウンド '+killsThisRound+'体目）。新たな敵が出現した。'
+          +(escapeUnlocked?'脱出口は開放中。':'脱出口は'+escapeConditionText()+'。'));
       }
       refreshRepresentative();
       return false;
     }
     if(aliveEnemies().length===0){
-      // 全員撃破: 即次ラウンドではなく12秒の漁り時間へ（Enterで即進める）
-      if(lootPhaseTimer<=0)startLootPhase();
+      // 全員撃破でも即クリアにはしない。脱出口が開き、自由に漁ってから脱出する。
+      if(!allCleared){
+        allCleared=true;
+        bulletsA=[];bulletsB=[]; // 飛んでいる弾で漁り中に倒れないよう消す
+        unlockEscape('全員撃破！脱出口が開放された。時間制限はないので、収納や死体を自由に漁ってから、'
+          +'ミニマップの緑の印の脱出口で'+(touchUiVisible?'「調べる」ボタン':'Eキー')+'を押して脱出しよう。');
+      }
       return false;
     }
     if(dead.length){
-      setStatus('敵を撃破（'+killsThisRound+'体目）。残り '+aliveEnemies().length+'体。');
+      if(!escapeUnlocked&&killsThisRound>=escapeNeedKills)unlockEscape();
+      else setStatus('敵を撃破（'+killsThisRound+'体目）。残り '+aliveEnemies().length+'体。'
+        +(escapeUnlocked?'脱出口は開放中。':'脱出口は'+escapeConditionText()+'。'));
     }
     refreshRepresentative();
     return false;
   }
   function update(dt){
     now+=dt;
-    // 漁り時間のカウントダウン（ポーズ・縦画面中はupdate自体が止まる）
-    if(lootPhaseTimer>0){
-      lootPhaseTimer-=dt;
-      if(lootPhaseTimer<=0){lootPhaseTimer=0;endLootPhase(true);return;}
+    // 脱出口は90秒経過でも開く（ポーズ・縦画面中はupdate自体が止まる）
+    if(started&&!escapeUnlocked&&now-roundStartTime>=ESCAPE_TIME_SECONDS){
+      unlockEscape('90秒が経過し、脱出口が開放された！ミニマップの緑の印と方向表示を頼りに脱出口へ向かい、'
+        +(touchUiVisible?'「調べる」ボタン':'Eキー')+'で脱出しよう。漁ってからでもよい。');
     }
     updateCamera();updateAim();
     maybeSwitchAttack();
@@ -2713,12 +2903,37 @@
     updateMelee(dt);
     if(handleDeathsAndRoundEnd())return;
     aliveEnemies().forEach(function(en){
-      if(en.fireTimer<=0&&en.meleeWindup<0){
-        if(en.visible&&!lineBlocked(en.x,en.y,A.x,A.y)){
-          shoot(en,A,bulletsB);
-          en.fireTimer=en.config.fireInterval;
-        }else en.fireTimer=0.12;
+      var weapon=agentWeapon(en);
+      // 見えていない間にマガジンが減っていたら、遮蔽の陰でリロードしておく
+      if(!en.visible&&en.reloading<=0){
+        var wantType=chooseAmmo(en);
+        if(wantType>=0&&en.mags[wantType]<=weapon.mag*0.4&&en.ammo[wantType]>0){
+          en.currentAmmo=wantType;
+          startReload(en,false);
+        }
       }
+      if(en.fireTimer>0||en.meleeWindup>=0||en.reloading>0)return;
+      var ammoType=chooseAmmo(en);
+      if(ammoType<0){en.fireTimer=0.5;return;} // 全弾切れ
+      en.currentAmmo=ammoType;
+      if(en.mags[ammoType]<=0){
+        if(!startReload(en,false))en.fireTimer=0.4;
+        return;
+      }
+      if(en.visible&&!lineBlocked(en.x,en.y,A.x,A.y)){
+        shoot(en,A,bulletsB,ammoType);
+        en.mags[ammoType]--;
+        if(en.burstLeft<=0)en.burstLeft=randInt(weapon.burst[0],weapon.burst[1]);
+        en.burstLeft--;
+        // バースト中は武器の発射レート、撃ち終わったら間を置く
+        en.fireTimer=en.burstLeft>0
+          ?(weapon.enemyInterval||weapon.interval)
+          :(weapon.burstPause[1]>0
+            ?(weapon.burstPause[0]+rand()*(weapon.burstPause[1]-weapon.burstPause[0]))
+              *en.config.pauseMult
+            :weapon.interval);
+        if(en.mags[ammoType]<=0&&en.ammo[ammoType]>0)startReload(en,false);
+      }else en.fireTimer=0.12;
     });
 
     sampleTimer-=dt;
@@ -2864,6 +3079,78 @@
     ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(ag.x-28,ag.y-ag.r-16,56,6);
     ctx.fillStyle=ag.hp>35?'#22c55e':'#ef4444';
     ctx.fillRect(ag.x-28,ag.y-ag.r-16,56*ag.hp/(ag.maxHp||100),6);
+    if(ag.side===1&&ag.reloading>0){
+      // リロード中は撃てない。バーが見えたら攻める隙。
+      var rr=clamp(1-ag.reloading/ag.reloadDuration,0,1);
+      ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(ag.x-30,ag.y-ag.r-46,60,13);
+      ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(ag.x-28,ag.y-ag.r-42,56,5);
+      ctx.fillStyle='#fbbf24';ctx.fillRect(ag.x-28,ag.y-ag.r-42,56*rr,5);
+      ctx.fillStyle='#fde68a';ctx.font='bold 10px sans-serif';ctx.textAlign='center';
+      ctx.fillText('リロード中',ag.x,ag.y-ag.r-48);
+    }
+  }
+  // 脱出口の描画（ワールド座標）。開くと緑に光り、ロック中は赤灰色で条件表示。
+  function drawExits(){
+    exits.forEach(function(ex){
+      var open=escapeUnlocked;
+      var pulse=0.5+0.5*Math.sin(now*4);
+      ctx.save();
+      if(open){
+        // 光の柱と広がる輪
+        var grad=ctx.createRadialGradient(ex.x,ex.y,10,ex.x,ex.y,120);
+        grad.addColorStop(0,'rgba(74,222,128,'+(0.35+0.2*pulse).toFixed(2)+')');
+        grad.addColorStop(1,'rgba(74,222,128,0)');
+        ctx.fillStyle=grad;
+        ctx.beginPath();ctx.arc(ex.x,ex.y,120,0,Math.PI*2);ctx.fill();
+        ctx.beginPath();ctx.arc(ex.x,ex.y,62+8*pulse,0,Math.PI*2);
+        ctx.strokeStyle='rgba(74,222,128,.8)';ctx.lineWidth=3;ctx.stroke();
+      }
+      // 脱出パッド
+      ctx.fillStyle=open?'rgba(20,83,45,.9)':'rgba(51,41,41,.9)';
+      ctx.strokeStyle=open?'#4ade80':'#b91c1c';
+      ctx.lineWidth=3;
+      ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(ex.x-56,ex.y-56,112,112,12);
+      else ctx.rect(ex.x-56,ex.y-56,112,112);
+      ctx.fill();ctx.stroke();
+      ctx.strokeStyle=open?'rgba(187,247,208,.75)':'rgba(254,202,202,.5)';
+      ctx.lineWidth=2;
+      ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(ex.x-44,ex.y-44,88,88,9);
+      else ctx.rect(ex.x-44,ex.y-44,88,88);
+      ctx.stroke();
+      // ゲートの柱
+      ctx.fillStyle=open?'#22c55e':'#7f1d1d';
+      ctx.fillRect(ex.x-56,ex.y-72,10,28);
+      ctx.fillRect(ex.x+46,ex.y-72,10,28);
+      ctx.fillRect(ex.x-56,ex.y-74,112,9);
+      // 矢印（上向き=脱出）
+      ctx.fillStyle=open?'#bbf7d0':'rgba(254,202,202,.75)';
+      ctx.beginPath();
+      ctx.moveTo(ex.x,ex.y-30);
+      ctx.lineTo(ex.x+20,ex.y-4);
+      ctx.lineTo(ex.x+8,ex.y-4);
+      ctx.lineTo(ex.x+8,ex.y+22);
+      ctx.lineTo(ex.x-8,ex.y+22);
+      ctx.lineTo(ex.x-8,ex.y-4);
+      ctx.lineTo(ex.x-20,ex.y-4);
+      ctx.closePath();ctx.fill();
+      if(!open){
+        // 南京錠
+        ctx.strokeStyle='#fca5a5';ctx.lineWidth=3;
+        ctx.beginPath();ctx.arc(ex.x,ex.y+30,8,Math.PI,0);ctx.stroke();
+        ctx.fillStyle='#991b1b';ctx.fillRect(ex.x-11,ex.y+30,22,17);
+        ctx.fillStyle='#fecaca';ctx.beginPath();ctx.arc(ex.x,ex.y+38,3,0,Math.PI*2);ctx.fill();
+      }
+      ctx.fillStyle=open?'#dcfce7':'#fecaca';
+      ctx.font='bold 17px sans-serif';ctx.textAlign='center';ctx.textBaseline='alphabetic';
+      ctx.fillText(open?'脱出口（開放中）':'脱出口（ロック中）',ex.x,ex.y+80);
+      if(!open){
+        ctx.font='bold 12px sans-serif';ctx.fillStyle='rgba(254,202,202,.9)';
+        ctx.fillText(escapeConditionText(),ex.x,ex.y+98);
+      }
+      ctx.restore();
+    });
   }
   // Escape from Duckov風の視野表現: プレイヤーの照準方向150度と
   // 周囲約95pxの気配範囲だけが明るく、それ以外（障害物の裏側を含む）は黒く塗る。
@@ -2993,6 +3280,7 @@
       ctx.strokeRect(r.x,r.y,r.w,r.h);
     });
     drawContainers();
+    drawExits();
     drawCorpses();
     soundRings.forEach(function(r){
       ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,Math.PI*2);
@@ -3045,7 +3333,40 @@
       ctx.fillText(f.text,(f.x-camX)*zoom,(f.y-camY)*zoom);
       ctx.globalAlpha=1;
     });
+    if(A.reloading>0){
+      var pr=clamp(1-A.reloading/A.reloadDuration,0,1);
+      var pbw=86,pbx=px-pbw/2,pby=py-(A.r+34)*zoom;
+      ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(pbx-4,pby-20,pbw+8,34);
+      ctx.fillStyle='#fde68a';ctx.font='bold 12px sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText('リロード中…',px,pby-10);
+      ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(pbx,pby, pbw,8);
+      ctx.fillStyle='#fbbf24';ctx.fillRect(pbx,pby,pbw*pr,8);
+    }
     drawLootPrompt(px,py);
+    // 開いた脱出口の方向表示（視野外・画面外でも分かる）
+    if(escapeUnlocked&&started){
+      exits.forEach(function(ex){
+        var sx=(ex.x-camX)*zoom,sy=(ex.y-camY)*zoom;
+        var off=sx<40||sx>VIEW_W-40||sy<176||sy>VIEW_H-40;
+        var mx=clamp(sx,46,VIEW_W-46),my=clamp(sy,182,VIEW_H-46);
+        var ang=Math.atan2(sy-py,sx-px);
+        var distM=Math.round(len(ex.x-A.x,ex.y-A.y)/10);
+        ctx.save();
+        ctx.translate(mx,my);
+        ctx.rotate(off?ang:0);
+        ctx.fillStyle='rgba(22,163,74,.92)';
+        ctx.strokeStyle='#bbf7d0';ctx.lineWidth=1.5;
+        ctx.beginPath();
+        if(off){ctx.moveTo(16,0);ctx.lineTo(-10,-11);ctx.lineTo(-4,0);ctx.lineTo(-10,11);}
+        else{ctx.moveTo(0,-14);ctx.lineTo(11,0);ctx.lineTo(0,14);ctx.lineTo(-11,0);}
+        ctx.closePath();ctx.fill();ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle='#bbf7d0';ctx.font='bold 12px sans-serif';
+        ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText('脱出 '+distM+'m',mx,my+24);
+      });
+    }
     if(started&&running){
       ctx.beginPath();ctx.arc(mouseScreenX,mouseScreenY,9,0,Math.PI*2);
       ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1.5;ctx.stroke();
@@ -3058,26 +3379,37 @@
       ? '無限ウェーブ / 撃破 '+killsThisRound+'体（累計 '+totalKills+'体）/ 敵 '+aliveEnemies().length+'体'
       : '敵 '+enemyModeInfo(loadout.enemyMode).label+' / 残り '+aliveEnemies().length+'体 / 撃破 '+killsThisRound+'体';
     var hudArmor='防具 Lv'+A.armorLevel+(A.armorLevel>0?'（耐久 あと'+(8-A.armorNonPenHits)+'発）':'');
-    var hudAmmo='弾 '+AMMO_TYPES.map(function(t,i){
-      return (i===playerAmmoType?'▶':'')+t.short+A.ammo[i];
+    var hudWeapon=WEAPONS[playerWeapon].name+' マガジン '+A.mags[playerAmmoType]
+      +'/'+WEAPONS[playerWeapon].mag+'（'+AMMO_TYPES[playerAmmoType].name+'）'
+      +(A.reloading>0?' リロード中…':'');
+    var hudAmmo='予備 '+AMMO_TYPES.map(function(t,i){
+      return (i===playerAmmoType?'▶':'')+t.short+' 予備'+A.ammo[i]+'（装填'+A.mags[i]+'）';
     }).join(' / ');
     var hudLoot='所持金 '+money+'金 / 収納 残り'
       +containers.filter(function(c){return !c.searched;}).length+'/'+containers.length
-      +' / 漁り '+(lootStats.containersSearched+lootStats.corpsesLooted)+'回';
+      +' / 漁り '+(lootStats.containersSearched+lootStats.corpsesLooted)+'回 / 脱出 '+escapeStats.escapes+'回';
+    var hudExit=escapeUnlocked
+      ?'脱出口：開放中！ 緑の印へ向かい '+(touchUiVisible?'調べるボタン':'Eキー')+'で脱出'
+      :'脱出口：ロック中（'+escapeConditionText()+'）';
     var hudW=Math.max(ctx.measureText(hudText).width,
       ctx.measureText(hudEnemies).width,
-      ctx.measureText(hudArmor+'　'+hudAmmo).width,
-      ctx.measureText(hudLoot).width)+22;
+      ctx.measureText(hudArmor+'　'+hudWeapon).width,
+      ctx.measureText(hudAmmo).width,
+      ctx.measureText(hudLoot).width,
+      ctx.measureText(hudExit).width)+22;
     ctx.fillStyle='rgba(0,0,0,.55)';
-    ctx.fillRect(10,10,hudW,106);
+    ctx.fillRect(10,10,hudW,154);
     ctx.fillStyle='rgba(255,255,255,.85)';
     ctx.fillText(hudText,21,33);
     ctx.fillStyle='#fda4af';
     ctx.fillText(hudEnemies,21,57);
+    ctx.fillStyle=A.mags[playerAmmoType]<=3?'#f87171':'#fde68a';
+    ctx.fillText(hudArmor+'　'+hudWeapon,21,81);
     ctx.fillStyle='#fde68a';
-    ctx.fillText(hudArmor+'　'+hudAmmo,21,81);
-    ctx.fillStyle='#fde68a';
-    ctx.fillText(hudLoot,21,105);
+    ctx.fillText(hudAmmo,21,105);
+    ctx.fillText(hudLoot,21,129);
+    ctx.fillStyle=escapeUnlocked?'#4ade80':'#fca5a5';
+    ctx.fillText(hudExit,21,153);
     // ミニマップ: 自分の位置と表示範囲だけ。AIの位置は出さない。
     // スマホ用UI表示中は右下のボタンと重なるので右上へ移す。
     var mmW=240,mmH=160,mmX=VIEW_W-mmW-14,mmY=touchUiVisible?110:VIEW_H-mmH-14;
@@ -3090,38 +3422,41 @@
     ctx.beginPath();ctx.arc(mmX+A.x*mmScale,mmY+A.y*mmScale,4,0,Math.PI*2);
     ctx.fillStyle='#38bdf8';ctx.fill();
     ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
+    exits.forEach(function(ex){
+      var exx=mmX+ex.x*mmScale,exy=mmY+ex.y*mmScale;
+      ctx.fillStyle=escapeUnlocked?'#22c55e':'rgba(185,28,28,.85)';
+      ctx.strokeStyle='#fff';ctx.lineWidth=1.5;
+      ctx.fillRect(exx-6,exy-6,12,12);ctx.strokeRect(exx-6,exy-6,12,12);
+      ctx.fillStyle='#fff';ctx.font='bold 9px sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText('脱',exx,exy+0.5);
+    });
     ctx.fillStyle='rgba(255,255,255,.75)';ctx.font='bold 13px sans-serif';
     ctx.textAlign='left';ctx.textBaseline='alphabetic';
     ctx.fillText('MAP',mmX+8,mmY+18);
-    // 漁り時間のバナー: 残り秒数とEnter（スマホはボタン）で進める案内
-    if(lootPhaseTimer>0&&started){
-      var remain=Math.max(0,lootPhaseTimer);
-      var lootTitle='全員撃破！ 漁り時間 残り '+remain.toFixed(1)+'秒';
-      var lootSub=touchUiVisible
-        ?'収納・死体を漁ろう。「次のラウンドへ」で即進める'
-        :'収納・死体をEで漁ろう。Enterで即次のラウンドへ';
+    // 全員撃破後の案内バナー（時間制限なし。漁ってから脱出）
+    if(allCleared&&started){
+      var clearTitle='全員撃破！ 脱出口が開いている';
+      var clearSub=touchUiVisible
+        ?'自由に漁ってから、緑の脱出口で調べるボタンを押して脱出しよう'
+        :'自由に漁ってから、緑の脱出口でEキーを押して脱出しよう';
       ctx.font='bold 27px sans-serif';
-      var titleW=ctx.measureText(lootTitle).width;
+      var titleW=ctx.measureText(clearTitle).width;
       ctx.font='15px sans-serif';
-      var bannerW=Math.max(titleW,ctx.measureText(lootSub).width)+48;
-      var bannerX=VIEW_W/2-bannerW/2,bannerY=14,bannerH=78;
+      var bannerW=Math.max(titleW,ctx.measureText(clearSub).width)+48;
+      var bannerX=VIEW_W/2-bannerW/2,bannerY=14,bannerH=72;
       ctx.fillStyle='rgba(6,24,16,.82)';
       ctx.beginPath();
       if(ctx.roundRect)ctx.roundRect(bannerX,bannerY,bannerW,bannerH,12);
       else ctx.rect(bannerX,bannerY,bannerW,bannerH);
       ctx.fill();
-      ctx.strokeStyle=remain<=3?'rgba(248,113,113,.9)':'rgba(74,222,128,.85)';
+      ctx.strokeStyle='rgba(74,222,128,.85)';
       ctx.lineWidth=2;ctx.stroke();
       ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.fillStyle='#fff';ctx.font='bold 27px sans-serif';
-      ctx.fillText(lootTitle,VIEW_W/2,bannerY+24);
+      ctx.fillText(clearTitle,VIEW_W/2,bannerY+24);
       ctx.fillStyle='rgba(255,255,255,.85)';ctx.font='15px sans-serif';
-      ctx.fillText(lootSub,VIEW_W/2,bannerY+52);
-      // 残り時間のバー
-      var barW=bannerW-36,barX=VIEW_W/2-barW/2,barY=bannerY+bannerH-11;
-      ctx.fillStyle='rgba(255,255,255,.22)';ctx.fillRect(barX,barY,barW,5);
-      ctx.fillStyle=remain<=3?'#f87171':'#4ade80';
-      ctx.fillRect(barX,barY,barW*remain/LOOT_PHASE_SECONDS,5);
+      ctx.fillText(clearSub,VIEW_W/2,bannerY+52);
     }
     // 開始前・一時停止中の案内とSTARTボタンは、キャンバスに重ねたHTMLオーバーレイで表示する
   }
@@ -3138,15 +3473,16 @@
     var personalities=alive.map(function(en){return en.name+'・'+en.config.name;}).join(' / ');
     var grassCount=alive.filter(function(en){return actorInGrass(en);}).length;
     var ammoSum=[0,0,0];
-    alive.forEach(function(en){en.ammo.forEach(function(v,t){ammoSum[t]+=v;});});
+    alive.forEach(function(en){[0,1,2].forEach(function(t){ammoSum[t]+=totalAmmo(en,t);});});
     var currentAmmos=alive.map(function(en){
-      return en.name+':'+AMMO_TYPES[en.currentAmmo].short;
+      return en.name+':'+agentWeapon(en).name+'・'+AMMO_TYPES[en.currentAmmo].short
+        +'装填'+en.mags[en.currentAmmo]+(en.reloading>0?'（リロード中）':'');
     }).join(' ');
     return '敵設定 '+enemyModeInfo(loadout.enemyMode).label+' / 生存 '+alive.length+'体 / 撃破 このラウンド'+killsThisRound+'体・累計'+totalKills+'体<br>'+
       '性格 '+personalities+'（攻撃変更 '+ag.switches+'回） / 学習Lv.'+l.level()+' / 観測 '+l.observations+'回（全敵で共有）<br>'+
       '距離別命中率 近 '+dr(0)+' / 中 '+dr(1)+' / 遠 '+dr(2)+' / 近接 '+ag.meleeHits+'/'+ag.meleeSwings+'命中（奇襲'+ag.backstabs+'） / 最大発見度 '+Math.round(Math.min(1,maxEnemyDetect())*100)+'% / 草むら潜伏 '+grassCount+'体 / 音で気づいた '+ag.heardCount+'回<br>'+
       '代表（最も近い敵）の戦術 '+TACTIC_NAMES[ag.tactic]+'（報酬 '+Math.round(ag.totalReward)+' / 探索率 '+ag.epsilon.toFixed(2)+'）<br>'+
-      '弾 使用中 '+currentAmmos+'（生存敵の合計残弾 通常'+ammoSum[0]+' / 高貫通'+ammoSum[1]+' / 高火力'+ammoSum[2]+'・切替'+ag.ammoSwitches+'回） / あなたの防具推定 Lv'+ag.estArmorLow+(ag.estArmorHigh>ag.estArmorLow?'〜'+ag.estArmorHigh:'')+'<br>'+
+      '武器と弾 '+currentAmmos+'（生存敵の合計残弾 通常'+ammoSum[0]+' / 高貫通'+ammoSum[1]+' / 高火力'+ammoSum[2]+'・切替'+ag.ammoSwitches+'回・リロード'+ag.reloads+'回） / あなたの防具推定 Lv'+ag.estArmorLow+(ag.estArmorHigh>ag.estArmorLow?'〜'+ag.estArmorHigh:'')+'<br>'+
       oppName+'の次方向予測 '+DIR_NAMES[l.predictedDir]+'（NN精度 '+acc+'%）<br>'+
       '攻撃予測 '+Math.round(l.nnAttackProb*100)+'% / 命中率 '+hit+'%<br>'+
       '覚えた攻撃 '+l.attackStyle()+'<br>'+
@@ -3164,9 +3500,12 @@
     document.getElementById('va-a-wins').textContent=A.wins+'勝';
     document.getElementById('va-b-wins').textContent=brain.wins+'勝';
     document.getElementById('va-a-stats').innerHTML=
-      '武器 '+WEAPONS[playerWeapon].name+' / 弾 '+AMMO_TYPES[playerAmmoType].name+'（貫通力'+ammoPenetration(A,playerAmmoType)+'）'+
+      '武器 '+WEAPONS[playerWeapon].name+'（'+WEAPONS[playerWeapon].rpmLabel+'） / 弾 '+AMMO_TYPES[playerAmmoType].name+'（貫通力'+ammoPenetration(A,playerAmmoType)+'）'+
+      ' / マガジン '+A.mags[playerAmmoType]+'/'+WEAPONS[playerWeapon].mag+(A.reloading>0?'（リロード中）':'')+
       '<br>防具 Lv'+A.armorLevel+(A.armorLevel>0?'（耐久: 貫通しない命中あと'+(8-A.armorNonPenHits)+'発で低下）':'')+
-      ' / 残弾 通常'+A.ammo[0]+'・高貫通'+A.ammo[1]+'・高火力'+A.ammo[2]+'（高火力の貫通力'+A.highFirePen+'）'+
+      ' / 予備 通常'+A.ammo[0]+'・高貫通'+A.ammo[1]+'・高火力'+A.ammo[2]+'（高火力の貫通力'+A.highFirePen+'）'+
+      ' / リロード '+A.reloads+'回 / 脱出 '+escapeStats.escapes+'回'+
+      '<br>脱出口 '+(escapeUnlocked?'開放中（緑の印へ向かって脱出）':'ロック中（'+escapeConditionText()+'）')+
       '<br>HP '+Math.ceil(A.hp)+' / 射撃 '+A.hits+'/'+A.shots+'命中 / 近接 '+A.meleeHits+'/'+A.meleeSwings+
       '<br>ローリング '+(A.rollTimer>0?'回転中':(A.dashCooldown<=0?'使用可':'充電中'))+' / 敵に見えている: '+(anyEnemyVisible()?'はい（'+aliveEnemies().filter(function(en){return en.visible;}).length+'体）':'いいえ')+'（最大発見度 '+Math.round(Math.min(1,maxEnemyDetect())*100)+'%）'+
       '<br>草むら: '+(actorInGrass(A)?'潜伏中（止まるほど見つかりにくい）':'なし')+
@@ -3178,12 +3517,13 @@
     [0,1,2].forEach(function(type){
       var card=document.getElementById('va-ammo-'+type);
       card.classList.toggle('selected',type===playerAmmoType);
-      card.classList.toggle('empty',A.ammo[type]<=0);
+      card.classList.toggle('empty',totalAmmo(A,type)<=0);
       card.setAttribute('aria-pressed',type===playerAmmoType?'true':'false');
-      document.getElementById('va-ammo-count-'+type).textContent=A.ammo[type];
+      document.getElementById('va-ammo-count-'+type).textContent=
+        A.mags[type]+'発／'+A.ammo[type]+'発';
     });
     document.getElementById('va-ammo-pen-2').textContent=A.highFirePen;
-    ammoBtn.innerHTML='弾<br>'+AMMO_TYPES[playerAmmoType].short+' '+A.ammo[playerAmmoType];
+    ammoBtn.innerHTML='弾 '+AMMO_TYPES[playerAmmoType].short+'<br>'+A.mags[playerAmmoType]+'/'+A.ammo[playerAmmoType];
   }
 
 
@@ -3229,7 +3569,10 @@
              aliveEnemies:aliveEnemies().length,
              killsThisRound:killsThisRound,totalKills:totalKills,
              enemyPersonalities:aliveEnemies().map(function(en){return en.config.name;}),
-             aiStyleSwitches:brain.switches,playerWeapon:WEAPONS[playerWeapon].name},
+             aiStyleSwitches:brain.switches,playerWeapon:WEAPONS[playerWeapon].name,
+             escapes:escapeStats.escapes,playerReloads:A.reloads,enemyReloads:brain.reloads,
+             exitUnlocked:escapeUnlocked,
+             exitCondition:escapeUnlocked?'開放中':escapeConditionText()},
       enemies:{
         mode:loadout.enemyMode,
         countSetting:enemyModeInfo(loadout.enemyMode).label,
@@ -3242,8 +3585,11 @@
             hp:Math.round(en.hp*10)/10,maxHp:en.maxHp,
             armorLevel:en.armorLevel,armorLevelInitial:en.armorLevelInitial,
             highFirePenetration:en.highFirePen,
+            weapon:agentWeapon(en).name,
             currentAmmo:AMMO_TYPES[en.currentAmmo].name,
-            ammoRemaining:{normal:en.ammo[0],highPenetration:en.ammo[1],highFire:en.ammo[2]},
+            magazine:{normal:en.mags[0],highPenetration:en.mags[1],highFire:en.mags[2]},
+            reserveAmmo:{normal:en.ammo[0],highPenetration:en.ammo[1],highFire:en.ammo[2]},
+            reloading:en.reloading>0,
             visible:en.visible,detect:Math.round(en.detect*1000)/1000,
             inGrass:actorInGrass(en)};
         })
@@ -3299,10 +3645,11 @@
           estimatedPlayerArmor:{low:brain.estArmorLow,high:brain.estArmorHigh},
           aliveEnemies:aliveEnemies().length,
           ammoRemainingTotal:{
-            normal:aliveEnemies().reduce(function(sum,en){return sum+en.ammo[0];},0),
-            highPenetration:aliveEnemies().reduce(function(sum,en){return sum+en.ammo[1];},0),
-            highFire:aliveEnemies().reduce(function(sum,en){return sum+en.ammo[2];},0)
-          }
+            normal:aliveEnemies().reduce(function(sum,en){return sum+totalAmmo(en,0);},0),
+            highPenetration:aliveEnemies().reduce(function(sum,en){return sum+totalAmmo(en,1);},0),
+            highFire:aliveEnemies().reduce(function(sum,en){return sum+totalAmmo(en,2);},0)
+          },
+          reloads:brain.reloads
         })
       },
       player:collectPlayerData()
@@ -3317,12 +3664,18 @@
       armorAssignedCounts:{lv0:ag.armorAssigned[0],lv1:ag.armorAssigned[1],
         lv2:ag.armorAssigned[2],lv3:ag.armorAssigned[3]},
       highFirePenetration:ag.highFirePen,
+      weapon:agentWeapon(ag).name,
+      magazineCapacity:agentWeapon(ag).mag,
+      reloadSeconds:agentWeapon(ag).reload,
+      fireRate:agentWeapon(ag).rpmLabel,
       currentAmmo:AMMO_TYPES[ag.currentAmmo].name,
+      reloads:ag.reloads,
       ammoSwitches:ag.ammoSwitches,
       armorLevelsBroken:ag.armorLevelDowns,
       ammo:AMMO_TYPES.map(function(t,i){
         return {type:t.name,penetration:ammoPenetration(ag,i),
-          remaining:ag.ammo[i],used:ag.ammoUsed[i],hits:ag.ammoHits[i],
+          magazine:ag.mags[i],reserve:ag.ammo[i],remaining:totalAmmo(ag,i),
+          used:ag.ammoUsed[i],hits:ag.ammoHits[i],
           damageDealt:Math.round(ag.ammoDamage[i]*10)/10};
       })
     };
@@ -3415,7 +3768,8 @@
       },
       equipment:equipmentData(A),
       resources:lootData(),
-      rounds:{wins:A.wins,losses:brain.wins,completed:pStats.completedRounds,currentRound:rounds,
+      rounds:{wins:A.wins,losses:brain.wins,escapes:escapeStats.escapes,reloads:A.reloads,
+        completed:pStats.completedRounds,currentRound:rounds,
         enemyMode:loadout.enemyMode,enemyCountSetting:enemyModeInfo(loadout.enemyMode).label,
         region:loadout.region,regionName:regionInfo(loadout.region).name,
         regionFeature:regionInfo(loadout.region).desc,
@@ -3434,11 +3788,11 @@
   }
   function ammoTableHtml(ag){
     var html='<table class="va-table" style="margin-top:8px"><thead><tr>'
-      +'<th style="width:26%">弾</th><th>貫通力</th><th>使用数</th><th>命中</th><th>与ダメージ</th><th>残弾</th></tr></thead><tbody>';
+      +'<th style="width:26%">弾</th><th>貫通力</th><th>使用数</th><th>命中</th><th>与ダメージ</th><th>マガジン／予備</th></tr></thead><tbody>';
     AMMO_TYPES.forEach(function(t,i){
       html+='<tr><th style="text-align:left;padding-left:6px">'+t.name+'</th><td>'+ammoPenetration(ag,i)
         +'</td><td>'+ag.ammoUsed[i]+'</td><td>'+ag.ammoHits[i]+'</td><td>'+fmtDamage(ag.ammoDamage[i])
-        +'</td><td>'+ag.ammo[i]+'</td></tr>';
+        +'</td><td>'+ag.mags[i]+'／'+ag.ammo[i]+'</td></tr>';
     });
     return html+'</tbody></table>';
   }
@@ -3454,6 +3808,10 @@
       +dataCard('ラウンド平均時間',avgRound,'終了したラウンドの平均')
       +dataCard('先制攻撃した割合',pct(pStats.firstStrikeRounds,pStats.completedRounds),
         pStats.firstStrikeRounds+' / '+pStats.completedRounds+'ラウンドで先にダメージを与えた')
+      +dataCard('脱出回数',escapeStats.escapes+'回',
+        '脱出口は'+(escapeUnlocked?'開放中':'ロック中（'+escapeConditionText()+'）'))
+      +dataCard('リロード回数',A.reloads+'回',WEAPONS[playerWeapon].name+'（マガジン'
+        +WEAPONS[playerWeapon].mag+'発・リロード'+WEAPONS[playerWeapon].reload.toFixed(1)+'秒）')
       +dataCard('与ダメージ合計',fmtDamage(t.dealt),'銃弾 '+fmtDamage(pStats.dealtBullet)+' / 近接 '+pStats.dealtMelee)
       +dataCard('被ダメージ合計',fmtDamage(t.taken),'与ダメージとの差 '+(t.diff>=0?'+':'')+fmtDamage(t.diff))
       +'</div>';
@@ -3563,7 +3921,10 @@
     html+='<h3>敵の数と撃破</h3><div class="va-cards">'
       +dataCard('地域',regionInfo(loadout.region).name,regionInfo(loadout.region).desc)
       +dataCard('敵の数設定',enemyModeInfo(loadout.enemyMode).label,
-        loadout.enemyMode==='wave'?'同時に最大3体・倒すたび補充':'全員倒せばラウンド勝利')
+        loadout.enemyMode==='wave'?'同時に最大3体・倒すたび補充':'半数倒すか90秒で脱出口開放')
+      +dataCard('脱出回数',escapeStats.escapes+'回',
+        '脱出口は'+(escapeUnlocked?'開放中':'ロック中（'+escapeConditionText()+'）')
+        +' / リロード あなた'+A.reloads+'回・敵'+brain.reloads+'回')
       +dataCard('生存中の敵',aliveEnemies().length+'体',
         aliveEnemies().map(function(en){return en.name+'・'+en.config.name;}).join(' / '))
       +dataCard('このラウンドの撃破',killsThisRound+'体','累計撃破 '+totalKills+'体')
@@ -3602,7 +3963,7 @@
 
     var rangeMax=Math.max.apply(null,l.attack.rangeBins.concat([1]));
     html+='<h3>攻撃データ</h3><div class="va-cards">'
-      +'<div class="va-card"><div class="k">選択した装備</div><div class="v" style="font-size:16px">'+WEAPONS[loadout.weapon].name+'</div><div class="s">'+WEAPONS[loadout.weapon].feature+' / 威力 '+WEAPONS[loadout.weapon].damage+(WEAPONS[loadout.weapon].pellets>1?'×'+WEAPONS[loadout.weapon].pellets+'発':'')+' / 発射間隔 '+WEAPONS[loadout.weapon].interval.toFixed(2)+'秒<br>防具Lv'+loadout.armor+' / 弾配分 通常'+loadout.ammo[0]+'・高貫通'+loadout.ammo[1]+'・高火力'+loadout.ammo[2]+'発</div></div>'
+      +'<div class="va-card"><div class="k">選択した装備</div><div class="v" style="font-size:16px">'+WEAPONS[loadout.weapon].name+'</div><div class="s">'+WEAPONS[loadout.weapon].feature+' / 威力 '+WEAPONS[loadout.weapon].damage+(WEAPONS[loadout.weapon].pellets>1?'×'+WEAPONS[loadout.weapon].pellets+'発':'')+' / '+WEAPONS[loadout.weapon].rpmLabel+' / マガジン'+WEAPONS[loadout.weapon].mag+'発 / リロード'+WEAPONS[loadout.weapon].reload.toFixed(1)+'秒<br>防具Lv'+loadout.armor+' / 弾配分 通常'+loadout.ammo[0]+'・高貫通'+loadout.ammo[1]+'・高火力'+loadout.ammo[2]+'発</div></div>'
       +'<div class="va-card"><div class="k">攻撃回数</div><div class="v">'+l.attack.shots+'</div><div class="s">射撃と近接の合計</div></div>'
       +'<div class="va-card"><div class="k">平均攻撃間隔</div><div class="v">'+(avg>0?avg.toFixed(2)+'秒':'—')+'</div><div class="s">ばらつき（標準偏差）'+(std>=0?std.toFixed(2)+'秒':'—')+' / '+l.attack.intervalCount+'区間</div></div>'
       +'<div class="va-card"><div class="k">判定された攻撃スタイル</div><div class="v" style="font-size:16px">'+l.attackStyle()+'</div><div class="s">よく撃つ距離: '+['近距離','中距離','遠距離'][l.preferredRange()]+'</div></div>'
@@ -3624,6 +3985,9 @@
       +'</div>'+ammoTableHtml(Object.assign({},B,{
           ammo:[0,1,2].map(function(t){
             return aliveEnemies().reduce(function(sum,en){return sum+en.ammo[t];},0);
+          }),
+          mags:[0,1,2].map(function(t){
+            return aliveEnemies().reduce(function(sum,en){return sum+en.mags[t];},0);
           })
         }));
 
@@ -3705,8 +4069,9 @@
     // ロール・近接のクールダウン中はボタンを薄くする
     rollBtn.classList.toggle('cooling',A.dashCooldown>0||A.rollTimer>0);
     meleeBtn.classList.toggle('cooling',A.meleeCooldown>0);
-    lootBtn.classList.toggle('cooling',!started||!running||!nearestLootTarget());
-    nextBtn.classList.toggle('show',lootPhaseTimer>0&&started&&running&&!prepOpen);
+    lootBtn.classList.toggle('cooling',!started||!running||(!nearestLootTarget()&&!nearExit()));
+    reloadBtn.classList.toggle('cooling',!started||!running||A.reloading>0
+      ||A.mags[playerAmmoType]>=WEAPONS[playerWeapon].mag||A.ammo[playerAmmoType]<=0);
     zoom+=(zoomTarget-zoom)*Math.min(1,dt*9);
     if(Math.abs(zoomTarget-zoom)<0.002)zoom=zoomTarget;
     if(running){
@@ -3898,7 +4263,7 @@
     var hasAmmo=prepDraft.ammo.some(function(v){return v>0;});
     sortieBtn.disabled=portraitBlocked||!hasAmmo;
   }
-  function openPrep(mode){
+  function openPrep(mode,message){
     prepMode=mode;
     prepOpen=true;
     prepWasRunning=running;
@@ -3912,9 +4277,11 @@
     prepCancel.hidden=mode!=='change';
     prepSub.textContent=mode==='change'
       ?'拠点に戻った。装備や敵の数・地域を変更して出撃ゲートから出ると、今のラウンドを仕切り直して再開する（勝敗・学習は保持）。「対戦に戻る」なら変更なしで戻れる。'
-      :(mode==='restart'
-        ?'リスタート。拠点で装備を整えて、出撃ゲートから出撃しよう。敵の性格・装備はランダム。'
-        :'拠点で装備を整え、作戦ボードで敵の数と地域を決めて、出撃ゲートから出撃しよう。敵の性格・装備はランダム。');
+      :(mode==='return'&&message
+        ?message+' 装備を整えて、出撃ゲートから次のラウンドへ出撃しよう。'
+        :(mode==='restart'
+          ?'リスタート。拠点で装備を整えて、出撃ゲートから出撃しよう。敵の性格・装備はランダム。'
+          :'拠点で装備を整え、作戦ボードで敵の数と地域を決めて、出撃ゲートから出撃しよう。敵の性格・装備はランダム。'));
     renderPrep();
     showOverlay('prep');
     pauseBtn.disabled=true; // 準備中はポーズボタンを使わない
@@ -3932,7 +4299,7 @@
     resetRound(null); // 選んだ装備でラウンド開始（AIの装備と高火力貫通は抽選）
     var appliedBonus='';
     if(bonusAmmo.some(function(v){return v>0;})){
-      // 商店で買った弾は配分に上乗せ（特殊弾16発枠の外）
+      // 商店で買った弾は予備弾に上乗せ（特殊弾16発枠の外）
       bonusAmmo.forEach(function(n,t){A.ammo[t]+=n;});
       appliedBonus=' 商店の購入分 通常+'+bonusAmmo[0]+'・高貫通+'+bonusAmmo[1]
         +'・高火力+'+bonusAmmo[2]+'発を上乗せした。';
@@ -3941,11 +4308,15 @@
     beginPlay();
     setStatus((mode==='change'
         ?'装備を変更して第'+rounds+'ラウンドを仕切り直した。'
-        :(mode==='restart'?'出撃。敵の学習はリセット済み。':'出撃。敵はまだあなたの癖を知らない。'))
+        :(mode==='restart'?'出撃。敵の学習はリセット済み。':(mode==='return'?'再出撃。敵はあなたの癖を覚えている。':'出撃。敵はまだあなたの癖を知らない。')))
       +' あなたの装備は'+loadoutSummary(loadout)+'、高火力弾の貫通力は'+A.highFirePen
       +'。敵は'+aliveEnemies().map(function(en){return en.name+'・'+en.config.name;}).join('、')
       +'。敵の防具は通常弾の試し撃ちで推定しよう。'+appliedBonus
-      +'収納や倒した敵はEキーで漁れる（所持金 '+money+'金）。');
+      +'収納や倒した敵はEキーで漁れる（所持金 '+money+'金）。'
+      +'脱出口はマップの端寄りに2か所（ミニマップの赤い印）。'
+      +(loadout.enemyMode==='wave'?'5体倒す':escapeNeedKills+'体倒す')
+      +'か90秒経過で開き、開いたらEキーで脱出して拠点に戻れる。'
+      +'Rキーでリロード（空マガジンでは自動）。');
   });
   prepCancel.addEventListener('click',function(){
     if(prepMode!=='change')return;
@@ -3995,16 +4366,6 @@
     }
   }
   pauseBtn.addEventListener('click',togglePause);
-  // 漁り時間中はEnterで即次のラウンドへ（ボタンにフォーカスがあっても
-  // そのボタンを押したことにならないよう既定動作を止める）
-  window.addEventListener('keydown',function(e){
-    if(e.key!=='Enter'||e.repeat)return;
-    var tag=e.target&&e.target.tagName;
-    if(tag==='SELECT'||tag==='INPUT'||tag==='TEXTAREA')return;
-    if(lootPhaseTimer<=0||!started||!running||prepOpen||portraitBlocked)return;
-    e.preventDefault();
-    endLootPhase();
-  });
   window.addEventListener('keydown',function(e){
     if(e.key!=='Escape'||e.repeat)return;
     var tag=e.target&&e.target.tagName;
@@ -4021,6 +4382,7 @@
   function selectWeapon(i){
     playerWeapon=i;
     loadout.weapon=i;
+    cancelReload(A);capMags(A);
     // 遅い武器の待ち時間が残っていても、新しい武器の発射間隔以上は待たせない
     if(A.fireTimer>WEAPONS[i].interval)A.fireTimer=WEAPONS[i].interval;
   }
@@ -4034,7 +4396,7 @@
     btn.setAttribute('aria-pressed','false');
     btn.innerHTML='<div class="wname">'+w.name+'</div>'
       +'<div class="wstat">'+w.feature+' / 威力 '+w.damage+(w.pellets>1?'×'+w.pellets+'発':'')
-      +' / 間隔 '+w.interval.toFixed(2)+'秒</div>';
+      +' / '+w.rpmLabel+' / マガジン'+w.mag+'発 / リロード'+w.reload.toFixed(1)+'秒</div>';
     btn.addEventListener('click',function(){
       if(!prepDraft)return;
       prepDraft.weapon=i;
@@ -4159,10 +4521,12 @@
     brain=freshBrain(); // 共有学習をリセット
     totalKills=0;
     money=0;bonusAmmo=[0,0,0];lootStats=freshLootStats();
+    escapeStats={escapes:0};escapeUnlocked=false;allCleared=false;
     corpses=[];searching=null;
     createEnemies(false);
     spawnContainers();
-    bulletsA=[];bulletsB=[];soundIndicators=[];floaters=[];now=0;sampleTimer=0;rounds=1;stallTimer=0;lootPhaseTimer=0;
+    exits=spawnExits();
+    bulletsA=[];bulletsB=[];soundIndicators=[];floaters=[];now=0;sampleTimer=0;rounds=1;stallTimer=0;
     playerAmmoType=A.currentAmmo;
     resetTouchInputs();setTouchScope(false);aimAngle=0;
     pStats=freshPlayerStats();roundStartTime=0;firstDamageBy=null;
@@ -4178,7 +4542,7 @@
   refreshTouchUI();
   openPrep('initial');
   checkOrientation();
-  setStatus('拠点で武器・防具・弾配分と敵の数（初期値3体）・地域を選んで、出撃ゲートから出撃しよう。マップの収納や倒した敵はEキーで漁れて、弾薬と金銭が手に入る。敵はまだあなたの癖を知らない。');
+  setStatus('拠点で武器・防具・弾配分と敵の数（初期値3体）・地域を選んで、出撃ゲートから出撃しよう。マップの収納や倒した敵はEキーで漁れて、弾薬と金銭が手に入る。脱出口は半数撃破か90秒で開き、Eキーで脱出して拠点に戻れる。Rキーでリロード。敵はまだあなたの癖を知らない。');
   requestAnimationFrame(frame);
 })();
 </script>
