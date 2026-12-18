@@ -2218,7 +2218,7 @@ position:relative;margin:0 auto;width:min(100%,calc((100dvh - 16px)*1.63636))}
     var mv=dirVec(topMove);
     var side=(mv[0]*perp[0]+mv[1]*perp[1]>=0)?-1:1;
     if(self.learner.attack.shots<8&&rand()<0.5)side*=-1;
-    var speedDodge=330+self.learner.attackConfidence()*150;
+    var speedDodge=280+self.learner.attackConfidence()*120;
     self.dodgeVx=perp[0]*side*speedDodge;
     self.dodgeVy=perp[1]*side*speedDodge;
     self.dodgeTimer=0.24;
@@ -2367,19 +2367,19 @@ position:relative;margin:0 auto;width:min(100%,calc((100dvh - 16px)*1.63636))}
        (self.config.preShot===3&&self.fireTimer<0.55)){
       vx=0;vy=0;
     }else if(self.config.preShot===2&&self.burstLeft<=0&&self.fireTimer<0.28){
-      var u=norm(vx,vy);vx=-u[0]*205;vy=-u[1]*205;
+      var u=norm(vx,vy);vx=-u[0]*175;vy=-u[1]*175;
     }else{
       var sp=len(vx,vy);
-      if(sp>205){vx*=205/sp;vy*=205/sp;}
+      if(sp>175){vx*=175/sp;vy*=175/sp;}
     }
     if(self.personality===5){
       var facing2=facingOf(opp,self);
       var bx=pp[0]-facing2[0]*65,by=pp[1]-facing2[1]*65;
       if(!isBehind(self,opp)||dist>95){
         var bu=norm(bx-self.x,by-self.y);
-        vx=bu[0]*215;vy=bu[1]*215;
+        vx=bu[0]*190;vy=bu[1]*190;
       }else{
-        vx=unit[0]*170;vy=unit[1]*170;
+        vx=unit[0]*150;vy=unit[1]*150;
         self.tactic=1;
       }
     }
@@ -2395,17 +2395,17 @@ position:relative;margin:0 auto;width:min(100%,calc((100dvh - 16px)*1.63636))}
         self.searchTimer=2.5;
       }
       var su=norm(self.searchX-self.x,self.searchY-self.y);
-      vx=su[0]*190;vy=su[1]*190;
+      vx=su[0]*165;vy=su[1]*165;
       if(lineBlocked(self.x,self.y,self.searchX,self.searchY)){
         var sign2=self.tactic===3?1:(self.tactic===4?-1:self.strafe);
-        vx=su[0]*130-su[1]*sign2*150;
-        vy=su[1]*130+su[0]*sign2*150;
+        vx=su[0]*115-su[1]*sign2*130;
+        vy=su[1]*115+su[0]*sign2*130;
       }
     }else if(lineBlocked(self.x,self.y,opp.x,opp.y)){
       var toward=norm(pp[0]-self.x,pp[1]-self.y);
       var sign=self.tactic===3?1:(self.tactic===4?-1:self.strafe);
-      vx=toward[0]*175-toward[1]*sign*95;
-      vy=toward[1]*175+toward[0]*sign*95;
+      vx=toward[0]*155-toward[1]*sign*85;
+      vy=toward[1]*155+toward[0]*sign*85;
     }
     // 草むら潜伏: ラウンド開始時の抽選 seekGrass が当たった狙撃型・暗殺型・接近型だけが、
     // 相手が見えていない間に草むらの中心へ移動して止まって待つ。
@@ -2430,7 +2430,7 @@ position:relative;margin:0 auto;width:min(100%,calc((100dvh - 16px)*1.63636))}
         ambushFacing=self.personality===3?[1200,800]:pp;
       }else{
         var gu=norm(bestGrass[0]-self.x,bestGrass[1]-self.y);
-        vx=gu[0]*190;vy=gu[1]*190;
+        vx=gu[0]*165;vy=gu[1]*165;
       }
       if(actorInGrass(self)){
         self.grassWait+=dt;
@@ -2442,7 +2442,7 @@ position:relative;margin:0 auto;width:min(100%,calc((100dvh - 16px)*1.63636))}
         vx=0;vy=0;
       }else{
         var awayFromOpp=norm(self.x-opp.x,self.y-opp.y);
-        vx=awayFromOpp[0]*205;vy=awayFromOpp[1]*205;
+        vx=awayFromOpp[0]*175;vy=awayFromOpp[1]*175;
       }
     }
     if(self.dodgeTimer>0){vx+=self.dodgeVx;vy+=self.dodgeVy;}
