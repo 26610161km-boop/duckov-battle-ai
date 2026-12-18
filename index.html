@@ -66,53 +66,150 @@
   .va-corner-restart{position:absolute;top:10px;right:10px;z-index:3;border:1px solid rgba(255,255,255,.35);background:rgba(15,23,42,.65);color:#fff;border-radius:99px;padding:5px 12px;font:inherit;font-size:12px;cursor:pointer}
   .va-corner-restart[hidden]{display:none}
   #va-gear-corner{right:118px}
-  /* 準備フェーズ: 戦闘画面の上に重ね、武器・防具・弾配分を選んで出撃する */
-  .va-overlay.prep{justify-content:flex-start;overflow-y:auto;background:rgba(2,6,23,.9);padding:10px 14px;text-align:left}
-  #va-prep{width:100%;max-width:720px;color:#fff}
+  /* 拠点（準備フェーズ）: 室内の壁・床・照明の中で装備を整えて出撃ゲートへ。
+     武器庫・防具棚・弾薬箱・作戦ボードの設備パネルと、中央のプレイヤーキャラ。 */
+  .va-overlay.prep{justify-content:flex-start;overflow-y:auto;padding:10px 12px;text-align:left;
+    background-color:#0b1220;
+    background-image:
+      radial-gradient(ellipse 72% 44% at 50% -8%,rgba(253,224,71,.24),rgba(253,224,71,0) 62%),
+      radial-gradient(ellipse at 50% 42%,rgba(0,0,0,0) 52%,rgba(0,0,0,.52) 100%),
+      repeating-linear-gradient(90deg,rgba(148,163,184,.14) 0 1px,transparent 1px 76px),
+      repeating-linear-gradient(0deg,rgba(148,163,184,.10) 0 1px,transparent 1px 42px),
+      repeating-linear-gradient(90deg,rgba(148,163,184,.07) 0 1px,transparent 1px 64px),
+      linear-gradient(180deg,#263650 0,#1b2940 30%,#46536b 31.5%,#141f31 33%,#101a2a 62%,#0a111f 100%);
+    background-size:100% 100%,100% 100%,100% 32%,100% 68%,100% 68%,100% 100%;
+    background-position:0 0,0 0,0 0,0 100%,0 100%,0 0;
+    background-repeat:no-repeat}
+  /* 天井の照明から落ちる光 */
+  .va-overlay.prep::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);
+    width:360px;max-width:80%;height:220px;pointer-events:none;z-index:0;
+    background:radial-gradient(ellipse at 50% 0%,rgba(253,224,71,.32),rgba(253,224,71,.09) 48%,transparent 72%);
+    clip-path:polygon(43% 0,57% 0,100% 100%,0 100%)}
+  #va-prep{position:relative;z-index:1;width:100%;max-width:740px;color:#fff}
   #va-prep[hidden],#va-pause-panel[hidden]{display:none}
   #va-pause-panel{display:flex;flex-direction:column;align-items:center;gap:14px}
-  .va-prep-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
-  .va-prep-title{font-weight:800;font-size:clamp(20px,3vw,24px);line-height:1.25}
-  .va-prep-sub{color:rgba(255,255,255,.82);font-size:11.5px;line-height:1.55;margin-top:2px}
-  .va-prep-grid{display:grid;grid-template-columns:1.12fr .88fr;gap:14px;margin-top:6px}
-  .va-prep-label{font-weight:700;font-size:13px;margin:6px 0 4px}
-  .va-prep-label:first-child{margin-top:0}
-  .va-prep-label .hint{font-weight:400;color:rgba(255,255,255,.7);font-size:11px}
-  .va-prep-weapons{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
-  #va-prep .va-prep-weapon{border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:5px 8px;min-height:0;
-    background:rgba(255,255,255,.07);color:#fff;font:inherit;text-align:left;cursor:pointer}
+  .va-base-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .va-base-sign{display:flex;align-items:baseline;gap:12px;padding:5px 18px 6px;border-radius:7px;
+    background:linear-gradient(180deg,#3b4c68,#1e293b);border:1px solid #7d8ea8;
+    box-shadow:0 4px 14px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.25)}
+  .va-base-title{font-weight:800;font-size:clamp(22px,3.4vw,28px);letter-spacing:.34em;line-height:1.15;text-indent:.1em}
+  .va-base-sign-sub{font-size:10.5px;font-weight:700;letter-spacing:.14em;color:#fcd34d;white-space:nowrap}
+  .va-base-round{font-size:11.5px;font-weight:700;color:#e2e8f0;padding:6px 12px;border-radius:6px;
+    background:rgba(15,23,42,.78);border:1px solid rgba(148,163,184,.45)}
+  .va-prep-sub{color:rgba(255,255,255,.85);font-size:11.5px;line-height:1.55;margin-top:6px}
+  .va-base-grid{display:grid;gap:9px;margin-top:8px;align-items:start;
+    grid-template-columns:1.15fr 1fr 1.02fr;
+    grid-template-areas:"weapons stage armor" "board board ammo"}
+  .va-facility{border:1px solid rgba(148,163,184,.4);border-top:3px solid var(--fac,#94a3b8);
+    border-radius:10px;padding:8px 9px 9px;background:rgba(13,22,38,.82);
+    box-shadow:0 6px 16px rgba(0,0,0,.42)}
+  .fac-weapons{--fac:#f59e0b;grid-area:weapons;
+    background-image:repeating-linear-gradient(90deg,rgba(245,158,11,.05) 0 1px,transparent 1px 34px)}
+  .fac-armor{--fac:#38bdf8;grid-area:armor;
+    background-image:repeating-linear-gradient(0deg,rgba(56,189,248,.05) 0 1px,transparent 1px 30px)}
+  .fac-ammo{--fac:#fb923c;grid-area:ammo;
+    background-image:repeating-linear-gradient(45deg,rgba(251,146,60,.045) 0 6px,transparent 6px 12px)}
+  .fac-board{--fac:#fb7185;grid-area:board;background-color:rgba(17,38,34,.86);
+    background-image:linear-gradient(rgba(167,243,208,.06) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(167,243,208,.06) 1px,transparent 1px);
+    background-size:26px 26px}
+  .va-facility-head{display:flex;align-items:baseline;gap:7px;margin-bottom:7px;flex-wrap:wrap}
+  .va-facility-head svg{width:17px;height:17px;flex:none;align-self:center;color:var(--fac)}
+  .va-facility-name{font-weight:800;font-size:15px;letter-spacing:.12em;color:#fff}
+  .va-facility-head .hint{font-size:10.5px;color:rgba(255,255,255,.68);line-height:1.4}
+  /* 中央のプレイヤーキャラと装備プレート */
+  .va-base-stage{grid-area:stage;text-align:center;padding:2px 4px 0}
+  .va-base-char{display:block;width:min(158px,100%);height:auto;margin:0 auto}
+  .va-base-plate{margin:-4px auto 0;max-width:230px;padding:6px 10px 7px;border-radius:8px;
+    background:rgba(8,15,28,.86);border:1px solid rgba(125,211,252,.5);
+    box-shadow:0 5px 14px rgba(0,0,0,.45)}
+  .va-base-weapon{font-weight:800;font-size:13.5px;line-height:1.35;color:#e0f2fe}
+  .va-base-armor-row{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:3px;
+    font-size:12px;font-weight:700;color:#fde68a}
+  .va-armor-pips{display:inline-flex;gap:3px}
+  .va-armor-pip{width:15px;height:6px;border-radius:2px;background:rgba(255,255,255,.18)}
+  .va-armor-pip.on{background:#facc15;box-shadow:0 0 6px rgba(250,204,21,.75)}
+  .va-base-ammo,.va-base-mission{font-size:11px;color:rgba(255,255,255,.82);line-height:1.5;margin-top:2px}
+  .va-base-mission{color:#fda4af;font-weight:700}
+  .va-prep-weapons{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
+  #va-prep .va-prep-weapon{display:block;
+    border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:5px 8px;min-height:0;
+    background:rgba(255,255,255,.06);color:#fff;font:inherit;text-align:left;cursor:pointer}
   .va-prep-weapon:hover{border-color:#fff}
-  .va-prep-weapon.selected{border:2px solid var(--accent);padding:4px 7px;background:rgba(37,99,235,.35)}
-  .va-prep-weapon .wname{font-weight:700;font-size:13px;line-height:1.3}
-  .va-prep-weapon .wstat{font-size:11px;color:rgba(255,255,255,.78);margin-top:1px;line-height:1.45}
-  .va-prep-armor{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-  #va-prep .va-prep-armor-btn{border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:4px;min-height:0;
-    background:rgba(255,255,255,.07);color:#fff;font:inherit;text-align:center;cursor:pointer}
+  .va-prep-weapon.selected{border:2px solid var(--fac,#f59e0b);padding:4px 7px;
+    background:rgba(245,158,11,.24);box-shadow:inset 0 0 0 1px rgba(245,158,11,.6)}
+  .va-prep-weapon .wname{font-weight:700;font-size:12.5px;line-height:1.3}
+  .va-prep-weapon .wstat{font-size:10px;color:rgba(255,255,255,.75);line-height:1.4;margin-top:1px}
+  .va-prep-armor{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+  #va-prep .va-prep-armor-btn{border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:5px 4px;min-height:0;
+    background:rgba(255,255,255,.06);color:#fff;font:inherit;text-align:center;cursor:pointer}
   .va-prep-armor-btn:hover{border-color:#fff}
-  .va-prep-armor-btn.selected{border:2px solid var(--accent);padding:3px;background:rgba(37,99,235,.35)}
+  .va-prep-armor-btn.selected{border:2px solid var(--fac,#38bdf8);padding:4px 3px;
+    background:rgba(56,189,248,.26);box-shadow:inset 0 0 0 1px rgba(56,189,248,.6)}
   .va-prep-armor-btn .alv{font-weight:800;font-size:14px}
   .va-prep-armor-btn .adesc{font-size:10px;color:rgba(255,255,255,.78);line-height:1.4;margin-top:1px}
-  .va-prep-ammo-row{border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:4px 8px;margin-bottom:4px;background:rgba(255,255,255,.05)}
-  .va-prep-ammo-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .va-prep-ammo-row{border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:4px 8px;margin-bottom:5px;
+    background:rgba(255,255,255,.05)}
+  .va-prep-ammo-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
   .va-prep-ammo-name{font-weight:700;font-size:13px}
-  .va-prep-ammo-name .afeat{font-weight:400;font-size:11px;color:rgba(255,255,255,.72)}
+  .va-prep-ammo-name .afeat{font-weight:400;font-size:10.5px;color:rgba(255,255,255,.7)}
   .va-prep-stepper{display:flex;align-items:center;gap:6px;flex:none}
   #va-prep .va-prep-step{width:36px;height:32px;min-height:32px;border:1px solid rgba(255,255,255,.45);border-radius:99px;
     background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:17px;font-weight:800;cursor:pointer;padding:0}
   .va-prep-step:disabled{opacity:.3;cursor:not-allowed}
   .va-prep-count{min-width:46px;text-align:center;font-weight:800;font-size:15px}
   .va-prep-count small{font-size:11px;font-weight:400;color:rgba(255,255,255,.72)}
-  .va-prep-ammo-row input[type=range]{width:100%;margin:0;accent-color:var(--accent);height:18px}
-  .va-prep-frame{font-size:12px;color:#facc15;font-weight:700}
+  .va-prep-ammo-row input[type=range]{width:100%;margin:0;accent-color:#fb923c;height:18px}
+  .va-prep-frame{font-size:11.5px;color:#facc15;font-weight:700;line-height:1.5}
+  .va-board-groups{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+  .va-board-label{font-weight:700;font-size:12px;margin:0 0 4px}
+  .va-board-label:first-of-type{margin-top:0}
+  .va-board-label .hint{font-weight:400;font-size:10.5px;color:rgba(255,255,255,.68)}
+  .va-board-note{font-size:10px;color:rgba(255,255,255,.62);line-height:1.5;margin-top:6px}
+  .va-prep-enemies{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
+  #va-prep .va-prep-enemy-btn{border:1px solid rgba(255,255,255,.32);border-radius:8px;padding:6px 4px;min-height:0;
+    background:rgba(255,255,255,.07);color:#fff;font:inherit;text-align:center;cursor:pointer}
+  .va-prep-enemy-btn:hover{border-color:#fff}
+  .va-prep-enemy-btn.selected{border:2px solid var(--fac,#fb7185);padding:5px 3px;
+    background:rgba(251,113,133,.26);box-shadow:inset 0 0 0 1px rgba(251,113,133,.6)}
+  .va-prep-enemy-btn .ecount{font-weight:800;font-size:15px}
+  .va-prep-enemy-btn .edesc{font-size:10px;color:rgba(255,255,255,.78);line-height:1.4;margin-top:1px}
+  .va-base-controls{font-size:10.5px;color:rgba(255,255,255,.66);line-height:1.55;margin-top:7px;text-align:center}
+  /* 出撃ゲート: 拠点の出口として大きく目立たせる（スクロールしても下に張り付く） */
   .va-prep-footer{position:sticky;bottom:-10px;display:flex;justify-content:space-between;align-items:center;
-    gap:10px;flex-wrap:wrap;margin-top:6px;padding:8px 0 10px;background:rgba(2,6,23,.94)}
-  .va-prep-summary{font-size:12px;line-height:1.6;color:rgba(255,255,255,.9);flex:1;min-width:220px}
+    gap:10px;flex-wrap:wrap;margin-top:8px;padding:12px 12px 10px;border-radius:12px;
+    border:1px solid rgba(74,222,128,.5);background:linear-gradient(180deg,rgba(6,24,16,.94),rgba(2,10,8,.97));
+    box-shadow:0 -6px 22px rgba(0,0,0,.5)}
+  .va-prep-footer::before{content:"";position:absolute;top:0;left:0;right:0;height:7px;border-radius:12px 12px 0 0;
+    background:repeating-linear-gradient(45deg,#facc15 0 14px,#1c1917 14px 28px);opacity:.85}
+  .va-prep-summary{font-size:12px;line-height:1.6;color:rgba(255,255,255,.92);flex:1;min-width:210px}
   .va-prep-actions{display:flex;gap:8px;align-items:center;flex:none}
-  #va-sortie{padding:10px 38px;font-size:19px}
+  #va-sortie{padding:10px 36px;border-radius:10px;border:2px solid #86efac;
+    background:linear-gradient(180deg,#22c55e,#15803d);letter-spacing:.1em;
+    box-shadow:0 0 22px rgba(34,197,94,.5),0 10px 24px rgba(0,0,0,.5)}
+  #va-sortie .gate-main{display:block;font-size:21px;font-weight:800;line-height:1.2}
+  #va-sortie .gate-sub{display:block;font-size:10.5px;font-weight:700;opacity:.88;letter-spacing:.06em;margin-top:1px}
   #va-prep-cancel[hidden]{display:none}
-  @media (max-width:620px){
-    .va-prep-grid{grid-template-columns:1fr}
+  @media (max-width:680px){
+    .va-base-grid{grid-template-columns:1.05fr .95fr;
+      grid-template-areas:"stage board" "weapons weapons" "armor ammo"}
     .va-prep-weapons{grid-template-columns:repeat(2,1fr)}
+    .va-board-groups{grid-template-columns:1fr}
+    .va-base-char{width:min(150px,100%)}
+  }
+  @media (max-width:520px){
+    .va-base-grid{grid-template-columns:1fr;
+      grid-template-areas:"stage" "weapons" "board" "armor" "ammo"}
+    .va-prep-armor{grid-template-columns:repeat(4,1fr)}
+    .va-base-sign-sub{display:none}
+  }
+  @media (orientation:landscape) and (max-height:430px){
+    .va-overlay.prep{padding:7px 10px}
+    .va-base-title{font-size:20px}
+    .va-base-char{width:min(150px,100%)}
+    .va-facility{padding:6px 8px 7px}
+    #va-sortie{padding:8px 28px}
+    #va-sortie .gate-main{font-size:18px}
   }
   /* スマホ用操作UI: 戦闘画面に重ねる半透明レイヤー。タッチ端末か狭い画面でのみ表示 */
   #va-touch-ui{display:none;position:absolute;inset:0;z-index:1;pointer-events:none;
@@ -141,7 +238,7 @@
   #va-btn-melee{right:118px;bottom:92px;width:62px;height:62px}
   #va-btn-scope{right:24px;bottom:122px;width:62px;height:62px}
   #va-btn-scope.on{background:rgba(37,99,235,.6);border-color:#fff}
-  #va-btn-ammo{left:16px;top:64px;width:66px;height:66px;font-size:11px;line-height:1.35;
+  #va-btn-ammo{left:16px;top:78px;width:66px;height:66px;font-size:11px;line-height:1.35;
     border-color:rgba(251,191,36,.6);background:rgba(120,53,15,.32)}
   #va-btn-ammo.active{background:rgba(217,119,6,.7);border-color:#fff}
   /* 縦画面ブロック: 戦闘画面全体を覆ってプレイ不可にする */
@@ -179,14 +276,14 @@
   </div>
 
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:13px">
-    <span style="font-weight:700;color:#38bdf8">あなた</span><select id="va-personality-a" style="display:none"></select>
+    <span style="font-weight:700;color:#38bdf8">あなた</span>
     <span style="color:var(--muted)">vs</span>
-    <label>AIの性格 <select id="va-personality-b" style="font:inherit;padding:5px;border-radius:8px"></select></label>
-    <span style="color:var(--muted)">視野は照準方向150度だけ（周囲95pxは気配）。視野外と障害物の裏は黒く、音は黄色い方向表示で分かる。右クリック長押しでスコープ（約1.8倍・視野90度・移動0.6倍・ブレ半分）。AIはあなたの動き・攻撃・フェイント・ローリングを学習する。静止や草むらでは気づかれにくいが、速い動きや発砲で位置がばれる。狙撃・暗殺・接近型は草むらに潜伏しやすい。20秒ダメージがなければAIが探しに来る。武器・防具Lv0〜3・弾配分は準備フェーズで自由に選べる（AIの装備はランダムで、自分の防具レベルと耐久だけ表示される）。貫通力が防具に足りないとダメージは50%（1段階下）/20%（2段階以上下）に減り、貫通しない命中8発で防具が1段階壊れる。弾は通常弾（貫通1・最大120発）／高貫通弾（貫通3）／高火力弾（威力1.6倍・貫通1か2）の3種類で、特殊弾は合計16発まで。AIは通常弾の試し撃ちであなたの防具を推定して切り替えてくる。近接・背後奇襲は防具を無視する。</span>
+    <span style="font-weight:700;color:#fb7185">敵（性格6種からランダム）</span>
+    <span style="color:var(--muted)">視野は照準方向150度だけ（周囲95pxは気配）。視野外と障害物の裏は黒く、音は黄色い方向表示で分かる。右クリック長押しでスコープ（約1.8倍・視野90度・移動0.6倍・ブレ半分）。敵はあなたの動き・攻撃・フェイント・ローリングを学習する（全敵で共有）。静止や草むらでは気づかれにくいが、速い動きや発砲で位置がばれる。狙撃・暗殺・接近型は草むらに潜伏しやすい。敵の数は拠点で1体／3体／5体／無限ウェーブから選べる（初期値3体）。地域も拠点の作戦ボードで草原（障害物12・草むら8）／廃墟（障害物18・草むら3、遮蔽の多い近距離戦）／森林（障害物6・草むら14、潜伏しやすい）／工場跡（壁の区画・草むらなし、室内戦寄り）から選べて地形が変わる（将来は地域ごとに手に入るアイテムも変わる予定）。各敵の性格と防具はランダムで、学習は全敵で共有する。無限ウェーブは同時に最大3体で、倒すたびに補充される。20秒ダメージがなければ最も近い敵が探しに来る。武器・防具Lv0〜3・弾配分は拠点で自由に選べる（敵の装備はランダムで、自分の防具レベルと耐久だけ表示される）。貫通力が防具に足りないとダメージは50%（1段階下）/20%（2段階以上下）に減り、貫通しない命中8発で防具が1段階壊れる。弾は通常弾（貫通1・最大120発）／高貫通弾（貫通3）／高火力弾（威力1.6倍・貫通1か2）の3種類で、特殊弾は合計16発まで。敵は通常弾の試し撃ちであなたの防具を推定して切り替えてくる。敵同士は味方で同士討ちはしない。近接・背後奇襲は防具を無視する。</span>
   </div>
   <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:12px">
     <div style="font-weight:700;font-size:14px">弾を選択</div>
-    <div style="font-size:11px;color:var(--muted)">キー1/2/3でも切り替え。所持数は準備フェーズで配分し、ラウンドごとにその配分で補充</div>
+    <div style="font-size:11px;color:var(--muted)">キー1/2/3でも切り替え。所持数は拠点で配分し、ラウンドごとにその配分で補充</div>
   </div>
   <div id="va-ammo" class="va-ammo" role="group" aria-label="弾を選択">
     <button id="va-ammo-0" class="va-ammo-card selected" type="button" aria-pressed="true">
@@ -208,39 +305,102 @@
   <div class="va-stage">
     <canvas id="va-canvas" width="1080" height="660" style="display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:14px;background:#0f172a"></canvas>
     <div id="va-overlay" class="va-overlay prep">
-      <div id="va-prep" aria-label="準備フェーズ">
-        <div class="va-prep-head">
-          <div>
-            <div class="va-prep-title">準備フェーズ</div>
-            <div id="va-prep-sub" class="va-prep-sub">装備を選んで出撃しよう。AIの装備はランダム。</div>
-          </div>
-          <div id="va-prep-round" class="va-prep-sub"></div>
+      <div id="va-prep" aria-label="拠点（準備フェーズ）">
+        <div class="va-base-head">
+          <div class="va-base-sign"><span class="va-base-title">拠点</span><span class="va-base-sign-sub">BASE ・ 準備フェーズ</span></div>
+          <div id="va-prep-round" class="va-base-round"></div>
         </div>
-        <div class="va-prep-grid">
-          <div>
-            <div class="va-prep-label">武器 <span class="hint">6種から選択</span></div>
+        <div id="va-prep-sub" class="va-prep-sub">拠点で装備を整え、作戦ボードで敵の数と地域を決めて、出撃ゲートから出撃しよう。敵の性格・装備はランダム。</div>
+        <div class="va-base-grid">
+          <section class="va-facility fac-weapons" aria-label="武器庫">
+            <div class="va-facility-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 21V5"/><path d="M20 21V5"/><path d="M4 9h16"/><path d="M4 16h16"/><path d="M9 9v7"/><path d="M15 9v7"/></svg>
+              <span class="va-facility-name">武器庫</span><span class="hint">武器6種から選択</span>
+            </div>
             <div id="va-prep-weapons" class="va-prep-weapons" role="group" aria-label="武器を選択"></div>
-            <div class="va-prep-sub" style="margin-top:8px">操作：WASD移動 / マウス照準 / クリック射撃 / 右クリック長押し：スコープ / Shiftローリング / F近接 / 1・2・3で弾切り替え。スマホ（横画面のみ）：左スティック移動 / 右ドラッグ照準 / 各ボタン。</div>
+          </section>
+          <div class="va-base-stage" aria-label="あなたの装備">
+            <svg class="va-base-char" viewBox="0 0 200 132" role="img" aria-label="プレイヤーキャラ">
+              <defs>
+                <radialGradient id="va-base-glow" cx="50%" cy="36%" r="66%">
+                  <stop offset="0%" stop-color="#fde68a" stop-opacity=".34"></stop>
+                  <stop offset="100%" stop-color="#fde68a" stop-opacity="0"></stop>
+                </radialGradient>
+              </defs>
+              <ellipse cx="100" cy="62" rx="97" ry="62" fill="url(#va-base-glow)"></ellipse>
+              <polygon points="100,66 190,38 190,94" fill="rgba(56,189,248,.13)"></polygon>
+              <ellipse cx="100" cy="110" rx="74" ry="16" fill="#5b2333" stroke="rgba(217,119,6,.65)" stroke-width="2"></ellipse>
+              <ellipse cx="100" cy="110" rx="54" ry="10.5" fill="none" stroke="rgba(253,224,71,.35)" stroke-width="1.5"></ellipse>
+              <ellipse cx="100" cy="105" rx="35" ry="8" fill="rgba(0,0,0,.45)"></ellipse>
+              <ellipse cx="87" cy="95" rx="10" ry="4.5" fill="#0c4a6e"></ellipse>
+              <ellipse cx="113" cy="95" rx="10" ry="4.5" fill="#0c4a6e"></ellipse>
+              <rect x="60" y="50" width="15" height="30" rx="6" fill="#0c4a6e" stroke="rgba(255,255,255,.5)"></rect>
+              <rect id="va-base-gun" x="120" y="62.5" width="38" height="7" rx="3" fill="#e2e8f0" stroke="#475569"></rect>
+              <rect id="va-base-mag" x="131" y="69" width="6" height="11" rx="2" fill="#94a3b8"></rect>
+              <circle id="va-base-muzzle" cx="160" cy="66" r="3" fill="#facc15"></circle>
+              <circle cx="100" cy="66" r="33" fill="none" stroke="rgba(250,204,21,.18)" stroke-width="5"></circle>
+              <circle id="va-base-armor-ring" cx="100" cy="66" r="33" fill="none" stroke="#facc15" stroke-width="5" stroke-linecap="round" stroke-dasharray="52 207" transform="rotate(-90 100 66)"></circle>
+              <circle cx="100" cy="66" r="26" fill="#0284c7" stroke="rgba(255,255,255,.9)" stroke-width="2"></circle>
+              <ellipse cx="89" cy="55" rx="14" ry="9" fill="rgba(255,255,255,.18)"></ellipse>
+              <ellipse cx="114" cy="61" rx="9.5" ry="6.5" fill="#bae6fd" stroke="rgba(255,255,255,.85)"></ellipse>
+              <circle cx="118" cy="61" r="2.4" fill="#0f172a"></circle>
+              <text x="93" y="67" text-anchor="middle" dominant-baseline="middle" font-size="17" font-weight="bold" fill="#ffffff">P</text>
+              <circle cx="122" cy="66" r="6" fill="#0369a1" stroke="rgba(255,255,255,.6)"></circle>
+            </svg>
+            <div class="va-base-plate">
+              <div id="va-base-weapon" class="va-base-weapon">アサルトライフル</div>
+              <div class="va-base-armor-row"><span id="va-base-armor">防具 Lv1</span>
+                <span class="va-armor-pips" aria-hidden="true"><span class="va-armor-pip on"></span><span class="va-armor-pip"></span><span class="va-armor-pip"></span><span class="va-armor-pip"></span></span>
+              </div>
+              <div id="va-base-ammo" class="va-base-ammo">通常120・高貫通8・高火力8発</div>
+              <div id="va-base-mission" class="va-base-mission">作戦：敵3体</div>
+            </div>
           </div>
-          <div>
-            <div class="va-prep-label">防具 <span class="hint">貫通しない命中8発で1段階壊れる</span></div>
+          <section class="va-facility fac-armor" aria-label="防具棚">
+            <div class="va-facility-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"/></svg>
+              <span class="va-facility-name">防具棚</span><span class="hint">命中8発で1段階壊れる</span>
+            </div>
             <div id="va-prep-armor" class="va-prep-armor" role="group" aria-label="防具レベルを選択"></div>
-            <div class="va-prep-label">弾の配分 <span class="hint">0発の種類も可（最低1種類は残す）</span></div>
+          </section>
+          <section class="va-facility fac-board" aria-label="作戦ボード">
+            <div class="va-facility-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="1"/><path d="M7 13l4-4 3 3 4-5"/><circle cx="7" cy="13" r="1.4" fill="currentColor"/><circle cx="18" cy="7" r="1.4" fill="currentColor"/><path d="M12 17v3"/><path d="M8 21h8"/></svg>
+              <span class="va-facility-name">作戦ボード</span><span class="hint">敵の数と地域を決める</span>
+            </div>
+            <div class="va-board-groups">
+              <div>
+                <div class="va-board-label">敵の数 <span class="hint">性格・防具はランダム、学習は全敵で共有</span></div>
+                <div id="va-prep-enemies" class="va-prep-enemies" role="group" aria-label="敵の数を選択"></div>
+              </div>
+              <div>
+                <div class="va-board-label">地域 <span class="hint">地形が変わる</span></div>
+                <div id="va-prep-regions" class="va-prep-enemies" role="group" aria-label="地域を選択"></div>
+                <div class="va-board-note">※将来、地域ごとに手に入るアイテムが変わる予定（アイテムはまだ未実装）</div>
+              </div>
+            </div>
+          </section>
+          <section class="va-facility fac-ammo" aria-label="弾薬箱">
+            <div class="va-facility-head">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="1"/><path d="M3 7l9 6 9-6"/><path d="M12 13v7"/></svg>
+              <span class="va-facility-name">弾薬箱</span><span class="hint">弾の配分。0発の種類も可（最低1種類は残す）</span>
+            </div>
             <div id="va-prep-ammo"></div>
             <div id="va-prep-frame" class="va-prep-frame"></div>
-          </div>
+          </section>
         </div>
+        <div class="va-base-controls">操作：WASD移動 / マウス照準 / クリック射撃 / 右クリック長押し：スコープ / Shiftローリング / F近接 / 1・2・3で弾切り替え / Esc：ポーズ。スマホ（横画面のみ）：左スティック移動 / 右ドラッグ照準 / 各ボタン。</div>
         <div class="va-prep-footer">
           <div id="va-prep-summary" class="va-prep-summary"></div>
           <div class="va-prep-actions">
-            <button id="va-prep-cancel" class="va-overlay-restart" type="button" hidden>戻る</button>
-            <button id="va-sortie" class="va-start-btn" type="button">▶ 出撃</button>
+            <button id="va-prep-cancel" class="va-overlay-restart" type="button" hidden>← 対戦に戻る</button>
+            <button id="va-sortie" class="va-start-btn" type="button"><span class="gate-main">▶ 出撃ゲート</span><span class="gate-sub">装備を整えて出撃</span></button>
           </div>
         </div>
       </div>
       <div id="va-pause-panel" hidden>
         <div id="va-overlay-title" class="va-overlay-title">ポーズ中</div>
-        <div class="va-overlay-sub">WASD移動 / マウス照準（視野150度・視野外は黒） / クリック射撃 / 右クリック長押し：スコープ（約1.8倍・視野90度・移動0.6倍・ブレ半分） / Shiftローリング / F近接 / 1・2・3で弾切り替え / Esc：ポーズ解除<br>通常弾で試し撃ちしてAIの防具を推定し、高ければ高貫通弾、薄ければ高火力弾へ</div>
+        <div class="va-overlay-sub">WASD移動 / マウス照準（視野150度・視野外は黒） / クリック射撃 / 右クリック長押し：スコープ（約1.8倍・視野90度・移動0.6倍・ブレ半分） / Shiftローリング / F近接 / 1・2・3で弾切り替え / Esc：ポーズ解除<br>通常弾で試し撃ちして敵の防具を推定し、高ければ高貫通弾、薄ければ高火力弾へ</div>
         <button id="va-resume" class="va-start-btn" type="button">▶ 再開</button>
         <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
           <button id="va-pause-gear" class="va-overlay-restart" type="button">装備変更</button>
@@ -272,16 +432,16 @@
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;font-size:12px">
     <div style="border:1px solid var(--border);border-radius:12px;padding:10px;background:var(--surface)">
       <div style="font-weight:700;color:#38bdf8"><span id="va-a-title">あなた</span> <span id="va-a-wins">0勝</span></div>
-      <div id="va-a-habit" style="color:var(--muted);margin-top:4px">青があなた。赤が学習するAI</div>
+      <div id="va-a-habit" style="color:var(--muted);margin-top:4px">青があなた。赤系が学習を共有する敵たち</div>
       <div id="va-a-stats" style="margin-top:6px;line-height:1.7">観測中</div>
     </div>
     <div style="border:1px solid var(--border);border-radius:12px;padding:10px;background:var(--surface)">
-      <div style="font-weight:700;color:#fb7185"><span id="va-b-title">B・暗殺型</span> <span id="va-b-wins">0勝</span></div>
-      <div id="va-b-habit" style="color:var(--muted);margin-top:4px">草むらに潜んで背後から奇襲する癖</div>
+      <div style="font-weight:700;color:#fb7185"><span id="va-b-title">敵 3体</span> <span id="va-b-wins">0勝</span></div>
+      <div id="va-b-habit" style="color:var(--muted);margin-top:4px">性格はランダム。学習は全敵で共有</div>
       <div id="va-b-stats" style="margin-top:6px;line-height:1.7">観測中</div>
     </div>
   </div>
-  <div id="va-status" style="margin-top:8px;font-size:13px;color:var(--muted)">準備フェーズで装備を選んで出撃しよう。AIはまだあなたの癖を知らない。</div>
+  <div id="va-status" style="margin-top:8px;font-size:13px;color:var(--muted)">拠点で装備を整えて、敵の数を決めて出撃ゲートから出撃しよう。敵はまだあなたの癖を知らない。</div>
 
   <section id="va-data-panel" class="va-data" hidden aria-label="AI学習データとプレイヤーデータ">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
@@ -292,7 +452,7 @@
       <button id="va-tab-ai" class="va-tab selected" type="button" role="tab" aria-selected="true">AI学習データ</button>
       <button id="va-tab-player" class="va-tab" type="button" role="tab" aria-selected="false">プレイヤーデータ</button>
     </div>
-    <div class="note" style="margin-top:8px">対戦中は0.5秒ごとに更新される。JSONにはAI学習データとプレイヤーデータの両方が入る。リスタート／学習リセット／性格変更でデータは消える。</div>
+    <div class="note" style="margin-top:8px">対戦中は0.5秒ごとに更新される。JSONにはAI学習データとプレイヤーデータの両方が入る。リスタート／学習リセットでデータは消える。</div>
     <div id="va-data-body"></div>
   </section>
 </div>
@@ -356,17 +516,109 @@
     {name:'高火力弾',short:'高火力',penetration:null,count:8,damageMult:1.6}
   ];
   var ARMOR_DESCS=['全弾フル','貫通0を半減','貫通1を半減','貫通2を半減'];
-  // 準備フェーズで選んだ装備。初期値は実験と同じ配分・防具Lv1。
-  var loadout={weapon:0,armor:1,ammo:[120,8,8]};
+  // 敵の数: 1体（従来）／3体／5体／無限ウェーブ（同時最大3体・倒すたび補充）。
+  var ENEMY_MODES=[
+    {id:'1',label:'1体',count:1,desc:'従来の1対1'},
+    {id:'3',label:'3体',count:3,desc:'全員倒せば勝利'},
+    {id:'5',label:'5体',count:5,desc:'全員倒せば勝利'},
+    {id:'wave',label:'無限ウェーブ',count:3,desc:'同時最大3体・補充あり'}
+  ];
+  function enemyModeInfo(id){
+    for(var i=0;i<ENEMY_MODES.length;i++)if(ENEMY_MODES[i].id===id)return ENEMY_MODES[i];
+    return ENEMY_MODES[1];
+  }
+  // 地域: 作戦ボードで選び、戦闘マップの地形（障害物・草むら）が変わる。
+  // 障害物は視線と弾を遮り、草むらは潜伏場所（通り抜け・射撃はできる）。
+  // 出現地点（プレイヤー300,800／敵2100,300・2100,800・2100,1300・1650,800・
+  // 1500,220・1500,1380／ウェーブ補充地点）と重ならない配置にしてある。
+  // 将来は地域ごとに手に入るアイテムが変わる予定（アイテム自体は未実装）。
+  var REGIONS=[
+    {id:'grassland',name:'草原',desc:'障害物12・草むら8。標準の地形',
+     floor:'#182642',wall:'#334155',wallEdge:'#64748b',
+     obstacles:[
+       {x:560,y:300,w:180,h:60},{x:560,y:1240,w:180,h:60},
+       {x:900,y:650,w:90,h:300},{x:1410,y:650,w:90,h:300},
+       {x:1050,y:220,w:300,h:60},{x:1050,y:1320,w:300,h:60},
+       {x:1660,y:300,w:180,h:60},{x:1660,y:1240,w:180,h:60},
+       {x:360,y:480,w:60,h:180},{x:1980,y:940,w:60,h:180},
+       {x:1150,y:720,w:100,h:160},{x:760,y:980,w:150,h:50}
+     ],
+     grass:[
+       {x:120,y:120,w:220,h:140},{x:2060,y:120,w:220,h:140},
+       {x:120,y:1340,w:220,h:140},{x:2060,y:1340,w:220,h:140},
+       {x:820,y:400,w:200,h:120},{x:1380,y:400,w:200,h:120},
+       {x:820,y:1080,w:200,h:120},{x:1380,y:1080,w:200,h:120}
+     ]},
+    {id:'ruins',name:'廃墟',desc:'障害物18・草むら3。遮蔽の多い近距離戦',
+     floor:'#211d24',wall:'#4b4038',wallEdge:'#8a7968',
+     obstacles:[
+       {x:560,y:260,w:170,h:55},{x:560,y:1285,w:170,h:55},
+       {x:900,y:620,w:80,h:280},{x:1420,y:620,w:80,h:280},
+       {x:1050,y:200,w:280,h:55},{x:1050,y:1345,w:280,h:55},
+       {x:1720,y:260,w:170,h:55},{x:1720,y:1285,w:170,h:55},
+       {x:380,y:430,w:55,h:170},{x:1965,y:1000,w:55,h:170},
+       {x:1150,y:720,w:100,h:160},{x:760,y:980,w:150,h:50},
+       {x:740,y:540,w:140,h:50},{x:1510,y:1010,w:140,h:50},
+       {x:620,y:760,w:60,h:180},{x:1720,y:660,w:60,h:180},
+       {x:1150,y:420,w:100,h:55},{x:1150,y:1125,w:100,h:55}
+     ],
+     grass:[
+       {x:120,y:120,w:220,h:140},{x:2060,y:1340,w:220,h:140},
+       {x:820,y:1080,w:200,h:120}
+     ]},
+    {id:'forest',name:'森林',desc:'障害物6・草むら14。潜伏しやすい',
+     floor:'#10241b',wall:'#2f4034',wallEdge:'#5b7a63',
+     obstacles:[
+       {x:900,y:650,w:90,h:300},{x:1410,y:650,w:90,h:300},
+       {x:1050,y:220,w:300,h:60},{x:1050,y:1320,w:300,h:60},
+       {x:560,y:300,w:180,h:60},{x:1660,y:1240,w:180,h:60}
+     ],
+     grass:[
+       {x:120,y:120,w:220,h:140},{x:2060,y:120,w:220,h:140},
+       {x:120,y:1340,w:220,h:140},{x:2060,y:1340,w:220,h:140},
+       {x:820,y:400,w:200,h:120},{x:1380,y:400,w:200,h:120},
+       {x:820,y:1080,w:200,h:120},{x:1380,y:1080,w:200,h:120},
+       {x:420,y:520,w:200,h:120},{x:1780,y:560,w:200,h:120},
+       {x:420,y:960,w:200,h:120},{x:1780,y:920,w:200,h:120},
+       {x:1020,y:560,w:240,h:110},{x:1020,y:930,w:240,h:110}
+     ]},
+    {id:'factory',name:'工場跡',desc:'壁の区画・草むらなし。室内戦寄り',
+     floor:'#1a1f28',wall:'#3d4654',wallEdge:'#7c8aa0',
+     obstacles:[
+       {x:780,y:120,w:36,h:440},{x:780,y:720,w:36,h:360},{x:780,y:1240,w:36,h:240},
+       {x:1580,y:120,w:36,h:300},{x:1580,y:580,w:36,h:440},{x:1580,y:1180,w:36,h:300},
+       {x:180,y:520,w:440,h:36},{x:980,y:520,w:440,h:36},{x:1780,y:520,w:440,h:36},
+       {x:180,y:1040,w:440,h:36},{x:980,y:1040,w:440,h:36},{x:1780,y:1040,w:440,h:36},
+       {x:1150,y:730,w:100,h:140},
+       {x:420,y:240,w:160,h:60},{x:1820,y:240,w:160,h:60},
+       {x:420,y:1300,w:160,h:60},{x:1820,y:1300,w:160,h:60}
+     ],
+     grass:[]}
+  ];
+  function regionInfo(id){
+    for(var i=0;i<REGIONS.length;i++)if(REGIONS[i].id===id)return REGIONS[i];
+    return REGIONS[0];
+  }
+  // 準備フェーズで選んだ装備と敵の数。初期値は実験と同じ配分・防具Lv1・敵3体。
+  var loadout={weapon:0,armor:1,ammo:[120,8,8],enemyMode:'3',region:'grassland'};
   function loadoutSummary(lo){
     return WEAPONS[lo.weapon].name+' / 防具Lv'+lo.armor
-      +' / 通常'+lo.ammo[0]+'・高貫通'+lo.ammo[1]+'・高火力'+lo.ammo[2]+'発';
+      +' / 通常'+lo.ammo[0]+'・高貫通'+lo.ammo[1]+'・高火力'+lo.ammo[2]+'発'
+      +' / 敵'+enemyModeInfo(lo.enemyMode).label+' / 地域 '+regionInfo(lo.region).name;
   }
   function loadoutData(){
     return {
       weapon:WEAPONS[loadout.weapon].name,
       weaponIndex:loadout.weapon,
       armorLevel:loadout.armor,
+      enemyMode:loadout.enemyMode,
+      enemyCountSetting:enemyModeInfo(loadout.enemyMode).label,
+      simultaneousEnemies:enemyModeInfo(loadout.enemyMode).count,
+      region:loadout.region,
+      regionName:regionInfo(loadout.region).name,
+      regionFeature:regionInfo(loadout.region).desc,
+      obstacleCount:regionInfo(loadout.region).obstacles.length,
+      grassCount:regionInfo(loadout.region).grass.length,
       ammoAllocation:{normal:loadout.ammo[0],highPenetration:loadout.ammo[1],highFire:loadout.ammo[2]},
       ammoTypes:AMMO_TYPES.map(function(t,i){
         return {type:t.name,allocated:loadout.ammo[i]};
@@ -485,10 +737,17 @@
       this.feintWatchUntil=now+0.75;
       var avgDelay=f.attacks?f.delaySum/f.attacks:0.35;
       this.feintDodgeAt=now+Math.max(0.16,avgDelay-0.12);
-      agent.fireTimer=Math.min(agent.fireTimer,avgDelay+0.14);
+      // 学習は全敵で共有するので、生存中の全敵が回避を温存して撃つ準備をする
+      if(agent.side===1&&typeof enemies!=='undefined'&&Array.isArray(enemies)){
+        enemies.forEach(function(en){
+          if(en.alive&&en.hp>0)en.fireTimer=Math.min(en.fireTimer,avgDelay+0.14);
+        });
+      }else{
+        agent.fireTimer=Math.min(agent.fireTimer,avgDelay+0.14);
+      }
       if(!this.feintLearnedAnnounced[type]){
         this.feintLearnedAnnounced[type]=true;
-        setStatus(agent.name+'が相手の'+FEINT_NAMES[type]+'フェイントを覚えた。回避を温存するようになる。');
+        setStatus((agent.side===1?'敵':agent.name)+'があなたの'+FEINT_NAMES[type]+'フェイントを覚えた。回避を温存するようになる。');
       }
     }
   };
@@ -649,6 +908,9 @@
     this.heardCount=0;this.footstepTimer=0;
     this.strafe=side===0?1:-1;
     this.strafeTimer=2;
+    this.alive=true;this.maxHp=100;this.shortName=name;this.meleeTarget=null;
+    this.spawnX=2100;this.spawnY=800;
+    this.handledFeintDodgeAt=-1;this.handledPredictedAttackAt=-1;
     this.resetPosition(false); // 生成時はまだラウンド開始ではない（防具の内訳に数えない）
   }
   Agent.prototype.addReward=function(reward){
@@ -663,9 +925,10 @@
       0.12*(reward-this.Q[this.pendingState][this.pendingAction]);
     this.pendingState=-1;this.pendingAction=-1;this.pendingReward=0;
   };
-  Agent.prototype.resetPosition=function(countEquipment){
-    this.x=this.side===0?300:2100;this.y=800;
-    this.vx=0;this.vy=0;this.r=17;this.hp=this.personality===5?95:100;
+  Agent.prototype.resetPosition=function(countEquipment,preserveEstimate){
+    this.x=this.side===0?300:this.spawnX;this.y=this.side===0?800:this.spawnY;
+    this.vx=0;this.vy=0;this.r=17;this.maxHp=this.personality===5?95:100;this.hp=this.maxHp;
+    this.alive=true;this.meleeWindup=-1;this.meleeCooldown=0;this.meleeFlash=0;this.meleeTarget=null;
     this.invuln=0;this.dashCooldown=0;this.detect=0;
     this.fireTimer=this.config.fireInterval;
     this.dodgeTimer=0;this.dodgeCooldown=0;this.dodgeVx=0;this.dodgeVy=0;
@@ -675,7 +938,7 @@
     // ラウンド開始時に草むらへ潜伏するか抽選する。
     // 狙撃型100%・暗殺型80%・接近型70%、その他の性格は0%。
     var grassChance=this.personality===3?1:(this.personality===5?0.8:(this.personality===4?0.7:0));
-    this.seekGrass=rand()<grassChance;
+    this.seekGrass=loadout.region!=='factory'&&rand()<grassChance; // 草むらのない工場跡では潜伏しない
     this.grassWait=0;
     this.trail=[];
     // 装備・弾: プレイヤーは準備フェーズで選んだ装備（loadout）を毎ラウンド引き継ぎ、
@@ -697,12 +960,119 @@
     this.currentAmmo=0;
     while(this.currentAmmo<2&&this.ammo[this.currentAmmo]<=0)this.currentAmmo++;
     this.prevAmmoType=-1;
-    this.estArmorLow=0;this.estArmorHigh=3; // 相手防具レベルの推定範囲
-    this.ownNonPenHits=0; // 自分が与えた貫通しない命中（推定の下方修正用）
+    // 相手防具の推定は全敵で共有する。ウェーブ補充の新敵は推定を引き継ぐ。
+    if(!preserveEstimate){
+      this.estArmorLow=0;this.estArmorHigh=3;
+      this.ownNonPenHits=0; // 自分が与えた貫通しない命中（推定の下方修正用）
+    }
   };
 
   var A=new Agent('P',1,'#0284c7',0);
-  var B=new Agent('AI',5,'#e11d48',1);
+  // 学習は全敵で共有する1つの「脳」: 動き・攻撃・フェイント・ローリングの癖
+  // （Learner）、Q学習、攻撃スタイル変更、防具推定、累積統計を共有する。
+  // 位置・HP・性格・防具・弾・戦術・発見度は敵ごとに持つ。
+  function freshBrain(){
+    return {
+      learner:new Learner(),
+      Q:Array.from({length:24},function(){return Array(6).fill(0);}),
+      epsilon:0.35,totalReward:0,tacticCounts:Array(6).fill(0),wins:0,
+      shots:0,hits:0,shotsByDist:[0,0,0],hitsByDist:[0,0,0],
+      meleeSwings:0,meleeHits:0,backstabs:0,
+      ammoUsed:[0,0,0],ammoHits:[0,0,0],ammoDamage:[0,0,0],ammoSwitches:0,
+      armorAssigned:[0,0,0,0],armorLevelDowns:0,
+      switches:0,lastSwitchTime:-100,shotsAtLastSwitch:0,
+      estArmorLow:0,estArmorHigh:3,ownNonPenHits:0,heardCount:0
+    };
+  }
+  var brain=freshBrain();
+  var enemies=[]; // 生存中（と死亡処理直前）の敵。倒れた敵は取り除く
+  var B=null; // 代表の敵（最も近い生存敵）。データ表示などの互換用
+  var totalKills=0,killsThisRound=0,enemySpawnSeq=0;
+  var ENEMY_COLORS=['#e11d48','#f97316','#a855f7','#ec4899','#ef4444','#fb7185'];
+  function attachBrain(ag){
+    ag.brain=brain;
+    ag.learner=brain.learner;ag.Q=brain.Q;ag.tacticCounts=brain.tacticCounts;
+    ag.shotsByDist=brain.shotsByDist;ag.hitsByDist=brain.hitsByDist;
+    ag.ammoUsed=brain.ammoUsed;ag.ammoHits=brain.ammoHits;ag.ammoDamage=brain.ammoDamage;
+    ag.armorAssigned=brain.armorAssigned;
+    ['epsilon','totalReward','wins','shots','hits','meleeSwings','meleeHits','backstabs',
+     'ammoSwitches','armorLevelDowns','switches','lastSwitchTime','shotsAtLastSwitch',
+     'estArmorLow','estArmorHigh','ownNonPenHits','heardCount'].forEach(function(key){
+      Object.defineProperty(ag,key,{
+        get:function(){return brain[key];},
+        set:function(v){brain[key]=v;},
+        enumerable:true,configurable:true
+      });
+    });
+  }
+  function aliveEnemies(){return enemies.filter(function(en){return en.alive&&en.hp>0;});}
+  function nearestEnemy(){
+    var best=null,bestD=1e18;
+    aliveEnemies().forEach(function(en){
+      var d=len(en.x-A.x,en.y-A.y);
+      if(d<bestD){bestD=d;best=en;}
+    });
+    return best;
+  }
+  function refreshRepresentative(){
+    var n=nearestEnemy();
+    if(n)B=n;
+    return B;
+  }
+  function anyEnemyVisible(){return aliveEnemies().some(function(en){return en.visible;});}
+  function maxEnemyDetect(){
+    var m=0;
+    aliveEnemies().forEach(function(en){if(en.detect>m)m=en.detect;});
+    return m;
+  }
+  // 出現地点はプレイヤー（300,800）から離れたマップ各所。障害物と重ならない。
+  function spawnPointsForMode(mode){
+    if(mode==='1')return [[2100,800]];
+    if(mode==='5')return [[2100,300],[2100,800],[2100,1300],[1500,220],[1500,1380]];
+    return [[2100,300],[2100,1300],[1650,800]]; // 3体・無限ウェーブ
+  }
+  var WAVE_SPAWN_POINTS=[[2100,300],[2100,800],[2100,1300],[1650,800],
+    [1500,220],[1500,1380],[900,180],[900,1420],[1850,460],[1850,1140]];
+  function chooseWaveSpawn(){
+    var alive=aliveEnemies();
+    var candidates=WAVE_SPAWN_POINTS.filter(function(pt){
+      if(len(pt[0]-A.x,pt[1]-A.y)<750)return false;
+      return alive.every(function(en){return len(pt[0]-en.x,pt[1]-en.y)>220;});
+    });
+    if(candidates.length)return candidates[Math.floor(rand()*candidates.length)];
+    var best=WAVE_SPAWN_POINTS[0],bestD=-1;
+    WAVE_SPAWN_POINTS.forEach(function(pt){
+      var d=len(pt[0]-A.x,pt[1]-A.y);
+      if(d>bestD){bestD=d;best=pt;}
+    });
+    return best;
+  }
+  function createEnemy(point,countEquipment,preserveEstimate){
+    enemySpawnSeq++;
+    var personality=Math.floor(rand()*6); // 性格6種からランダム
+    var en=new Agent('敵'+enemySpawnSeq,personality,
+      ENEMY_COLORS[(enemySpawnSeq-1)%ENEMY_COLORS.length],1);
+    en.shortName=String(enemySpawnSeq);
+    attachBrain(en);
+    en.spawnX=point[0];en.spawnY=point[1];
+    en.resetPosition(countEquipment,preserveEstimate);
+    en.facing=norm(A.x-en.x,A.y-en.y);
+    en.visible=false;en.detect=0;
+    en.lastSeenX=A.x;en.lastSeenY=A.y;en.trackX=A.x;en.trackY=A.y;
+    en.lastSeenVx=0;en.lastSeenVy=0;en.lastSeenTime=now;
+    en.searchX=A.x;en.searchY=A.y;en.searchTimer=0;
+    en.strafe=enemySpawnSeq%2===0?1:-1;
+    en.strafeTimer=1.2+rand()*1.8;
+    en.fireTimer+=((enemySpawnSeq-1)%3)*0.35; // 一斉射撃にならないようずらす
+    return en;
+  }
+  function createEnemies(countEquipment){
+    enemySpawnSeq=0;killsThisRound=0;
+    enemies=spawnPointsForMode(loadout.enemyMode).map(function(pt){
+      return createEnemy(pt,countEquipment,false);
+    });
+    refreshRepresentative();
+  }
   var bulletsA=[],bulletsB=[];
   var soundRings=[];
   var soundIndicators=[];
@@ -744,69 +1114,59 @@
   }
 
   function setStatus(text){document.getElementById('va-status').textContent=text;}
+  createEnemies(false); // 準備フェーズの背景用（出撃時に作り直す）
+  function applyRegion(){
+    var region=regionInfo(loadout.region);
+    OBSTACLES=region.obstacles;
+    GRASS=region.grass;
+  }
   function resetRound(winner){
+    // winner: 'player' | 'enemy' | null（出撃・仕切り直し）
+    applyRegion(); // 選んだ地域の地形で戦う
+    var killsBefore=killsThisRound;
     if(winner){
-      winner.wins++;
+      if(winner==='player')A.wins++;else brain.wins++;
       pStats.completedRounds++;
       pStats.roundTimeSum+=Math.max(0,now-roundStartTime);
       if(firstDamageBy==='player')pStats.firstStrikeRounds++;
       rounds++;
     }
-    A.resetPosition(true);B.resetPosition(true);
+    A.resetPosition(true);
+    createEnemies(true); // 敵の数設定どおりに再出現（性格・防具はランダム）
     // 弾の選択は毎ラウンド配分のある最初の種類に戻す（通常弾があれば試し撃ちから）
     playerAmmoType=A.currentAmmo;
     floaters=[];
     if(winner){
-      setStatus(winner.name+'の勝ち。学習と装備は保持したまま第'+rounds+'ラウンドへ。あなたの装備は'+loadoutSummary(loadout)+'、高火力弾の貫通力は'+A.highFirePen+'。装備を変えるなら「装備変更」から。');
+      setStatus((winner==='player'?'あなたの勝ち':'敵の勝ち')
+        +'（撃破 '+killsBefore+'体）。学習と装備は保持したまま第'+rounds+'ラウンドへ。あなたの装備は'
+        +loadoutSummary(loadout)+'、高火力弾の貫通力は'+A.highFirePen+'。装備や敵の数を変えるなら「装備変更」から。');
     }
-    A.facing=[1,0];B.facing=[-1,0];
-    A.visible=true;B.visible=false;A.detect=1.2;B.detect=0;
-    A.lastSeenX=B.x;A.lastSeenY=B.y;B.lastSeenX=A.x;B.lastSeenY=A.y;
-    A.trackX=B.x;A.trackY=B.y;B.trackX=A.x;B.trackY=A.y;
-    A.lastSeenVx=A.lastSeenVy=B.lastSeenVx=B.lastSeenVy=0;
-    A.lastSeenTime=B.lastSeenTime=now;
-    A.searchX=B.x;A.searchY=B.y;B.searchX=A.x;B.searchY=A.y;
-    A.searchTimer=B.searchTimer=0;
+    A.facing=[1,0];
+    A.visible=true;A.detect=1.2;
+    var near=nearestEnemy();
+    if(near){
+      A.lastSeenX=near.x;A.lastSeenY=near.y;A.trackX=near.x;A.trackY=near.y;
+      A.searchX=near.x;A.searchY=near.y;
+    }
+    A.lastSeenVx=0;A.lastSeenVy=0;A.lastSeenTime=now;A.searchTimer=0;
     stallTimer=0;
     aimAngle=0; // スマホ照準はスポーン時の向き（右）に戻す
     if(typeof setTouchScope==='function')setTouchScope(false);
     roundStartTime=now;firstDamageBy=null;
     bulletsA=[];bulletsB=[];soundIndicators=[];
-    [A,B].forEach(function(ag){
-      ag.learner.lastShotAt=-1;
-      ag.learner.predictedAttackAt=-1;
-      ag.learner.pending=null;
-      ag.learner.attackQueue=[];
-      ag.learner.pendingFeints=[];
+    [A.learner,brain.learner].forEach(function(l){
+      l.lastShotAt=-1;
+      l.predictedAttackAt=-1;
+      l.pending=null;
+      l.attackQueue=[];
+      l.pendingFeints=[];
     });
+    refreshRepresentative();
   }
-  // ワールド全体に配置した障害物12個（スポーン地点 300,800 / 2100,800 付近は避ける）
-  var OBSTACLES=[
-    {x:560,y:300,w:180,h:60},
-    {x:560,y:1240,w:180,h:60},
-    {x:900,y:650,w:90,h:300},
-    {x:1410,y:650,w:90,h:300},
-    {x:1050,y:220,w:300,h:60},
-    {x:1050,y:1320,w:300,h:60},
-    {x:1660,y:300,w:180,h:60},
-    {x:1660,y:1240,w:180,h:60},
-    {x:360,y:480,w:60,h:180},
-    {x:1980,y:940,w:60,h:180},
-    {x:1150,y:720,w:100,h:160},
-    {x:760,y:980,w:150,h:50}
-  ];
-  // 高い草むら（潜伏場所）。障害物ではないので通り抜け・射撃はできるが、
-  // 中にいる相手は発見度が溜まりにくい。速く動くと草音、撃つとマズルフラッシュでばれる。
-  var GRASS=[
-    {x:120,y:120,w:220,h:140},
-    {x:2060,y:120,w:220,h:140},
-    {x:120,y:1340,w:220,h:140},
-    {x:2060,y:1340,w:220,h:140},
-    {x:820,y:400,w:200,h:120},
-    {x:1380,y:400,w:200,h:120},
-    {x:820,y:1080,w:200,h:120},
-    {x:1380,y:1080,w:200,h:120}
-  ];
+  // 現在の地域の地形。地域の定義は REGIONS（草原が従来の障害物12・草むら8）。
+  // 出撃時（resetRound）に applyRegion で選んだ地域へ切り替える。
+  var OBSTACLES=regionInfo(loadout.region).obstacles;
+  var GRASS=regionInfo(loadout.region).grass;
   function pointInGrass(x,y){
     return GRASS.some(function(r){
       return x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;
@@ -920,7 +1280,7 @@
     var age=Math.min(now-self.lastSeenTime,1.2);
     return[self.lastSeenX+self.lastSeenVx*age,self.lastSeenY+self.lastSeenVy*age];
   }
-  function hearSound(listener,sx,sy,level,color){
+  function hearSound(listener,sx,sy,level,color,noRing){
     // 音は半径の上限ではなく強さ level で表し、距離の2乗で弱まる。
     // 障害物越しは弱く・位置もぼやけ、速く動く聞き手は自分の音で聞き取りにくい。
     var dist=len(sx-listener.x,sy-listener.y);
@@ -929,7 +1289,7 @@
     if(muffled)intensity*=0.30;
     var threshold=len(listener.vx,listener.vy)>150?0.06*1.8:0.06;
     var displayR=Math.min(1200,120*(Math.sqrt(level/0.06)-1));
-    soundRings.push({x:sx,y:sy,r:10,maxR:displayR,life:displayR/620,maxLife:displayR/620,color:color||'#facc15'});
+    if(!noRing)soundRings.push({x:sx,y:sy,r:10,maxR:displayR,life:displayR/620,maxLife:displayR/620,color:color||'#facc15'});
     if(listener===A&&intensity>=threshold){
       var faH=Math.atan2(mouseY-A.y,mouseX-A.x);
       var sAng=Math.atan2(sy-A.y,sx-A.x);
@@ -1008,9 +1368,16 @@
     self.rollSpin=0;self.rollTrailTimer=0;
     self.invuln=Math.max(self.invuln,self.personality===5?0.5:0.3);
     self.dashCooldown=self.side===0?1.1:2.0;
-    opp.learner.recordDash(u[0],u[1]);
+    var opps=Array.isArray(opp)?opp:[opp];
+    var recordedLearners=[];
+    opps.forEach(function(o,i){
+      if(recordedLearners.indexOf(o.learner)<0){
+        recordedLearners.push(o.learner);
+        o.learner.recordDash(u[0],u[1]);
+      }
+      hearSound(o,self.x,self.y,self.personality===5?0.55:1.6,self.color,i>0);
+    });
     if(self===A){pStats.rolls++;pStats.rollDirs[category(u[0]*205,u[1]*205)]++;}
-    hearSound(opp,self.x,self.y,self.personality===5?0.55:1.6,self.color);
   }
   // ローリング中なら通常移動より優先して転がり、trueを返す。
   // 障害物に当たれば clampActor に押し出されて止まる／沿って滑る。
@@ -1101,7 +1468,7 @@
     self.currentAmmo=ammoType;
     self.ammoUsed[ammoType]++;
     bullets.push({x:self.x+Math.cos(angle)*22,y:self.y+Math.sin(angle)*22,
-                  vx:Math.cos(angle)*bulletSpeed,vy:Math.sin(angle)*bulletSpeed,r:5,
+                  vx:Math.cos(angle)*bulletSpeed,vy:Math.sin(angle)*bulletSpeed,r:5,shooter:self,
                   damage:self.config.damage*AMMO_TYPES[ammoType].damageMult,
                   penetration:ammoPenetration(self,ammoType),ammoType:ammoType,
                   traveled:0,bucket:bucket});
@@ -1125,15 +1492,17 @@
     self.trail=self.trail.filter(function(t){t.life-=dt;return t.life>0;});
     if(stepRoll(self,dt))return;
 
-    if(self.learner.activeFeintType>=0&&now>=self.learner.feintDodgeAt&&now<self.learner.feintWatchUntil){
+    if(self.learner.activeFeintType>=0&&now>=self.learner.feintDodgeAt&&now<self.learner.feintWatchUntil&&
+       self.handledFeintDodgeAt!==self.learner.feintDodgeAt){
       triggerDodge(self,opp,true);
-      self.learner.feintDodgeAt=self.learner.feintWatchUntil+1;
+      self.handledFeintDodgeAt=self.learner.feintDodgeAt;
     }
     if(self.learner.nnAttackProb>0.78&&self.learner.attack.shots>=5)triggerDodge(self,opp,false);
     if(self.learner.predictedAttackAt>0&&self.learner.attack.shots>=5&&
-       now>=self.learner.predictedAttackAt-0.18&&now<=self.learner.predictedAttackAt+0.25){
+       now>=self.learner.predictedAttackAt-0.18&&now<=self.learner.predictedAttackAt+0.25&&
+       self.handledPredictedAttackAt!==self.learner.predictedAttackAt){
       triggerDodge(self,opp,false);
-      self.learner.predictedAttackAt=-1;
+      self.handledPredictedAttackAt=self.learner.predictedAttackAt;
     }
 
     if(self.dashCooldown<=0){
@@ -1236,7 +1605,7 @@
     // （狙撃型8秒、暗殺型・接近型5秒。両者隠れて試合が止まるのを防ぐ）。
     var ambushStopped=false;
     var ambushFacing=null;
-    if(self.seekGrass&&!self.visible&&
+    if(self.seekGrass&&GRASS.length&&!self.visible&&
        (self.personality===3||self.personality===4||self.personality===5)){
       var refX=self.personality===4?pp[0]:self.x;
       var refY=self.personality===4?pp[1]:self.y;
@@ -1308,16 +1677,25 @@
     self.x+=vx*dt;self.y+=vy*dt;
     clampActor(self);
   }
-  function updateBullets(bullets,shooter,target,dt){
+  function updateBullets(bullets,targets,dt){
     return bullets.filter(function(b){
       b.x+=b.vx*dt;b.y+=b.vy*dt;
       b.traveled=(b.traveled||0)+len(b.vx,b.vy)*dt;
+      var shooter=b.shooter||A;
       // AIの通常弾は48進むまで有効化しない（密着すると抜けて当たらない）。
       // プレイヤーの弾は通常弾・散弾とも24で有効化する。
       // 散弾（威力5以下）は被弾後の無敵も0.05秒だけなので複数発入る。
       var isPellet=b.pellet||(b.damage||10)<=5;
       var armDist=shooter===A?24:(isPellet?24:48);
-      if(b.traveled>=armDist&&target.invuln<=0&&len(b.x-target.x,b.y-target.y)<b.r+target.r){
+      var target=null,targetDist=1e18;
+      if(b.traveled>=armDist){
+        targets.forEach(function(t){
+          if(!t.alive||t.hp<=0||t.invuln>0)return;
+          var d=len(b.x-t.x,b.y-t.y);
+          if(d<b.r+t.r&&d<targetDist){target=t;targetDist=d;}
+        });
+      }
+      if(target){
         stallTimer=0;
         // 防具: 貫通力と防具レベルの差でダメージ倍率が決まる
         var penetration=b.penetration!==undefined?b.penetration:1;
@@ -1331,8 +1709,8 @@
           shooter.ammoHits[b.ammoType]++;
           shooter.ammoDamage[b.ammoType]+=actual;
         }
-        if(shooter===B){
-          // ダメージの入り具合からプレイヤーの防具レベルを推定する
+        if(shooter.side===1){
+          // ダメージの入り具合からプレイヤーの防具レベルを推定する（全敵で共有）
           if(factor>=0.99){
             shooter.estArmorHigh=Math.min(shooter.estArmorHigh,penetration);
           }else if(factor>0.35){
@@ -1345,7 +1723,7 @@
         if(penetration<target.armorLevel){
           // 防具耐久: 貫通しない命中8発ごとに1段階下がる
           target.armorNonPenHits++;
-          if(shooter===B)shooter.ownNonPenHits++;
+          if(shooter.side===1)shooter.ownNonPenHits++;
           if(target.armorNonPenHits>=8&&target.armorLevel>0){
             target.armorLevel--;
             target.armorNonPenHits=0;
@@ -1353,7 +1731,7 @@
             if(target===A)setStatus('あなたの防具が壊れてLv'+target.armorLevel+'に低下した。');
             else addFloater(target.x,target.y-44,'防具破損','#facc15');
           }
-          if(shooter===B&&shooter.ownNonPenHits>=8){
+          if(shooter.side===1&&shooter.ownNonPenHits>=8){
             shooter.ownNonPenHits=0;
             shooter.estArmorLow=Math.max(0,shooter.estArmorLow-1);
             shooter.estArmorHigh=Math.max(0,shooter.estArmorHigh-1);
@@ -1365,7 +1743,7 @@
           if(b.bucket!==undefined)pStats.dist[b.bucket].hits++;
           if(b.weapon!==undefined){pStats.weapons[b.weapon].hits++;pStats.weapons[b.weapon].damage+=actual;}
           if(b.scope)pStats.scope.hits++;else pStats.normal.hits++;
-          // 与ダメージを表示する。入り方でAIの防具を推定できる
+          // 与ダメージを表示する。入り方で敵の防具を推定できる
           addFloater(target.x,target.y-target.r-26,fmtDamage(actual),
             factor>=0.99?'#ffffff':(factor>0.35?'#fde047':'#fb923c'));
         }else if(target===A){
@@ -1380,51 +1758,76 @@
       return !pointInObstacle(b.x,b.y,b.r)&&b.x>-20&&b.x<W+20&&b.y>-20&&b.y<H+20;
     });
   }
-  function maybeSwitchAttack(self,opp){
+  function maybeSwitchAttack(){
     if(!attackSwitch)return;
-    if(opp.learner.attack.shots-self.shotsAtLastSwitch>=25&&now-self.lastSwitchTime>=15){
-      var before=self.config.name;
-      self.personality=(self.personality+3)%6;
-      self.config=PERSONALITIES[self.personality];
-      self.shotsAtLastSwitch=opp.learner.attack.shots;
-      self.lastSwitchTime=now;
-      self.switches++;
-      self.fireTimer=self.config.fireInterval;
-      setStatus(self.name+'は攻撃を覚えられたので、'+before+'から'+self.config.name+'へ攻撃スタイルを変更した（'+self.switches+'回目）。相手の予測が外れ始める。');
+    var alive=aliveEnemies();
+    if(!alive.length)return;
+    if(brain.learner.attack.shots-brain.shotsAtLastSwitch>=25&&now-brain.lastSwitchTime>=15){
+      alive.forEach(function(en){
+        en.personality=(en.personality+3)%6;
+        en.config=PERSONALITIES[en.personality];
+        en.fireTimer=en.config.fireInterval;
+      });
+      brain.shotsAtLastSwitch=brain.learner.attack.shots;
+      brain.lastSwitchTime=now;
+      brain.switches++;
+      setStatus('敵は攻撃を覚えられたので、全員が攻撃スタイルを変更した（'+brain.switches+'回目）。予測が外れ始める。');
     }
   }
   function updateMelee(dt){
-    var agents=[A,B],opps=[B,A],resolving=[false,false];
-    var dist=len(B.x-A.x,B.y-A.y);
-    for(var i=0;i<2;i++){
-      var self=agents[i],opp=opps[i];
+    var actors=[A].concat(aliveEnemies());
+    var resolving=[];
+    actors.forEach(function(self){
       self.meleeCooldown=Math.max(0,self.meleeCooldown-dt);
       self.meleeFlash=Math.max(0,self.meleeFlash-dt);
       if(self.meleeWindup>=0){
         self.meleeWindup-=dt;
-        if(self.meleeWindup<0)resolving[i]=true;
-      }else if(dist<72&&self.meleeCooldown<=0&&self.tactic===1&&self.visible&&!lineBlocked(self.x,self.y,opp.x,opp.y)){
+        if(self.meleeWindup<0)resolving.push(self);
+        return;
+      }
+      var opp=null,dist=1e18;
+      if(self===A){
+        aliveEnemies().forEach(function(en){
+          var d=len(en.x-A.x,en.y-A.y);
+          if(d<dist){dist=d;opp=en;}
+        });
+      }else{
+        opp=A;dist=len(A.x-self.x,A.y-self.y);
+      }
+      if(opp&&dist<72&&self.meleeCooldown<=0&&self.tactic===1&&self.visible&&
+         !lineBlocked(self.x,self.y,opp.x,opp.y)){
         self.meleeWindup=0.30;
         self.meleeCooldown=2.0;
-        opp.learner.recordAttack(dist,self,now);
+        self.meleeTarget=opp;
+        // プレイヤーの近接は共有学習に1回だけ記録する
+        if(self===A)brain.learner.recordAttack(dist,A,now);
+        else A.learner.recordAttack(dist,self,now);
         triggerDodge(opp,self,true);
         if(!(self.personality===5&&isBehind(self,opp))){
-          hearSound(opp,self.x,self.y,1,self.color);
+          if(self===A){
+            aliveEnemies().forEach(function(en,i){
+              hearSound(en,self.x,self.y,1,self.color,i>0);
+            });
+          }else{
+            hearSound(A,self.x,self.y,1,self.color);
+          }
         }
       }
-    }
-    for(var j=0;j<2;j++){
-      if(!resolving[j])continue;
-      var atk=agents[j],def=opps[j];
+    });
+    resolving.forEach(function(atk){
+      var def=atk.meleeTarget;
+      atk.meleeTarget=null;
       atk.meleeSwings++;
       if(atk===A)pStats.melee.swings++;
       atk.meleeFlash=0.18;
+      if(!def||!def.alive||def.hp<=0)return;
+      var dist=len(def.x-atk.x,def.y-atk.y);
       if(dist<80&&def.invuln<=0){
         var backstab=atk.personality===5&&isBehind(atk,def);
         var damage=backstab?22:12;
         if(backstab){
           atk.backstabs++;
-          setStatus(atk.name+'の背後奇襲！ '+damage+'ダメージ。');
+          setStatus((atk===A?'あなた':atk.name)+'の背後奇襲！ '+damage+'ダメージ。');
         }
         stallTimer=0;
         def.hp=Math.max(0,def.hp-damage);
@@ -1441,7 +1844,7 @@
         clampActor(def);
         atk.addReward(damage);def.addReward(-damage);
       }
-    }
+    });
   }
   var keys={},mouseScreenX=840,mouseScreenY=330,mouseX=840,mouseY=330,mouseDown=false;
   // スマホ用操作の状態。照準は角度 aimAngle で保持し、右側ドラッグで回転させる。
@@ -1674,11 +2077,11 @@
   refreshTouchUI();
 
   function pretrainAI(){
-    // リーグ戦で学んだ傾向を初期Q値として持たせる
+    // リーグ戦で学んだ傾向を初期Q値として持たせる（全敵で共有する脳へ）
     for(var state=0;state<24;state++){
-      B.Q[state]=[2.0,0.0,3.0,1.0,1.0,0.5];
+      brain.Q[state]=[2.0,0.0,3.0,1.0,1.0,0.5];
     }
-    B.epsilon=0.18;
+    brain.epsilon=0.18;
   }
   pretrainAI();
 
@@ -1701,7 +2104,7 @@
     A.visible=true;
     if((keys['shift']||performance.now()<rollQueuedUntil)&&A.dashCooldown<=0&&A.rollTimer<=0){
       var dir=len(move[0],move[1])>0&&speedFactor>0?move:A.facing;
-      startRoll(A,B,dir[0],dir[1]);
+      startRoll(A,aliveEnemies(),dir[0],dir[1]);
       rollQueuedUntil=0;
     }
     if(!stepRoll(A,dt)){
@@ -1737,7 +2140,8 @@
       var ammoType=playerAmmoType;
       A.ammo[ammoType]--; // 散弾も1回の射撃で1発消費
       A.ammoUsed[ammoType]++;
-      var dist=len(B.x-A.x,B.y-A.y);
+      var nearEn=nearestEnemy();
+      var dist=nearEn?len(nearEn.x-A.x,nearEn.y-A.y):999;
       var angle=Math.atan2(mouseY-A.y,mouseX-A.x);
       var closeFactor=Math.max(0,Math.min(1,(200-dist)/200));
       // プレイヤーの照準ブレは近距離ブレ×武器のブレ倍率の半分。
@@ -1752,7 +2156,7 @@
         var pelletAngle=angle+(weapon.pellets>1?(rand()*2-1)*0.12:0);
         bulletsA.push({x:A.x+Math.cos(pelletAngle)*22,y:A.y+Math.sin(pelletAngle)*22,
           vx:Math.cos(pelletAngle)*weapon.bulletSpeed,vy:Math.sin(pelletAngle)*weapon.bulletSpeed,
-          r:5,damage:weapon.damage*AMMO_TYPES[ammoType].damageMult,pellet:weapon.pellets>1,
+          r:5,shooter:A,damage:weapon.damage*AMMO_TYPES[ammoType].damageMult,pellet:weapon.pellets>1,
           penetration:ammoPenetration(A,ammoType),ammoType:ammoType,
           traveled:0,bucket:bucket,weapon:playerWeapon,scope:scoped});
         A.shots++;A.shotsByDist[bucket]++;
@@ -1761,25 +2165,72 @@
         if(scoped)pStats.scope.shots++;else pStats.normal.shots++;
       }
       A.fireTimer=weapon.interval;
-      B.learner.recordAttack(dist,A,now);
-      hearSound(B,A.x,A.y,weapon.sound,A.color);
-      muzzleFlash(A,B,weapon.flash);
+      brain.learner.recordAttack(dist,A,now); // 共有学習に1回だけ記録
+      aliveEnemies().forEach(function(en,i){
+        hearSound(en,A.x,A.y,weapon.sound,A.color,i>0);
+        muzzleFlash(A,en,weapon.flash);
+      });
     }
   }
 
+  // 死亡処理とラウンド終了判定。ラウンドが仕切り直されたら true。
+  // 3体・5体は全員倒せばプレイヤーの勝ち。無限ウェーブは倒すたび補充し、
+  // プレイヤーが倒れるまで続く。
+  function handleDeathsAndRoundEnd(){
+    var playerDead=A.hp<=0;
+    var dead=enemies.filter(function(en){return en.alive&&en.hp<=0;});
+    dead.forEach(function(en){
+      en.alive=false;
+      killsThisRound++;totalKills++;
+      en.finishTactic(-50);
+      addFloater(en.x,en.y-en.r-26,'撃破！','#facc15');
+    });
+    if(dead.length)enemies=enemies.filter(function(en){return en.alive;});
+    if(playerDead){
+      aliveEnemies().forEach(function(en){en.finishTactic(50);});
+      A.finishTactic(-50);
+      resetRound('enemy');
+      return true;
+    }
+    if(loadout.enemyMode==='wave'){
+      var spawned=false;
+      while(aliveEnemies().length<3){
+        enemies.push(createEnemy(chooseWaveSpawn(),true,true));
+        spawned=true;
+      }
+      if(dead.length&&spawned){
+        setStatus('敵を撃破（このラウンド '+killsThisRound+'体目）。新たな敵が出現した。');
+      }
+      refreshRepresentative();
+      return false;
+    }
+    if(aliveEnemies().length===0){
+      A.finishTactic(50);
+      resetRound('player');
+      return true;
+    }
+    if(dead.length){
+      setStatus('敵を撃破（'+killsThisRound+'体目）。残り '+aliveEnemies().length+'体。');
+    }
+    refreshRepresentative();
+    return false;
+  }
   function update(dt){
     now+=dt;
     updateCamera();updateAim();
-    maybeSwitchAttack(B,A);
-    updateVision(A,B,dt);
-    updateVision(B,A,dt);
-    [[A,B],[B,A]].forEach(function(pair){
-      var self=pair[0],opp=pair[1];
+    maybeSwitchAttack();
+    A.visible=true;A.detect=1.2;
+    aliveEnemies().forEach(function(en){updateVision(en,A,dt);});
+    // 足音・草音: プレイヤーの音は全敵へ、各敵の音はプレイヤーへ
+    [A].concat(aliveEnemies()).forEach(function(self){
       self.footstepTimer-=dt;
+      var listeners=self===A?aliveEnemies():[A];
       if(self.footstepTimer<=0){
         self.footstepTimer=0.5;
         if(self.personality!==5&&len(self.vx,self.vy)>150){
-          hearSound(opp,self.x,self.y,0.3,self.color);
+          listeners.forEach(function(o,i){
+            hearSound(o,self.x,self.y,0.3,self.color,i>0);
+          });
         }
       }
       // 草むらの中で速く動くと、0.5秒ごとに草をかき分ける音がする。
@@ -1788,7 +2239,9 @@
         self.grassTimer-=dt;
         if(self.grassTimer<=0){
           self.grassTimer=0.5;
-          hearSound(opp,self.x,self.y,self.personality===5?0.35:0.55,'#4ade80');
+          listeners.forEach(function(o,i){
+            hearSound(o,self.x,self.y,self.personality===5?0.35:0.55,'#4ade80',i>0);
+          });
         }
       }else{
         self.grassTimer=0;
@@ -1800,65 +2253,87 @@
     });
     soundIndicators=soundIndicators.filter(function(si){si.life-=dt;return si.life>0;});
     floaters=floaters.filter(function(f){f.life-=dt;f.y-=34*dt;return f.life>0;});
-    // 停滞防止: 20秒間どちらにもダメージが入らなければ、AIは草むら
-    // 待ち伏せをやめ、プレイヤーの現在位置を索敵対象として向かってくる。
-    // 発見度を最大にし、最後に見た位置・追跡位置・索敵先をその位置に更新する。
-    // プレイヤー側の位置が画面に表示されるような強制開示はしない。
-    // ダメージが入るたびに stallTimer はリセットされ、発動後も次の20秒を数え直す。
+    // 停滞防止: 20秒間どちらにもダメージが入らなければ、最も近い敵が
+    // 草むら待ち伏せをやめ、プレイヤーの現在位置を索敵対象として向かってくる。
     stallTimer+=dt;
     if(stallTimer>=20){
       stallTimer=0;
-      B.seekGrass=false;
-      B.grassWait=0;
-      B.detect=1.2;
-      B.visible=true;
-      B.lastSeenX=A.x;B.lastSeenY=A.y;
-      B.lastSeenVx=A.vx;B.lastSeenVy=A.vy;
-      B.lastSeenTime=now;
-      B.trackX=A.x;B.trackY=A.y;
-      B.searchX=A.x;B.searchY=A.y;
-      B.searchTimer=8;
-      if(len(A.x-B.x,A.y-B.y)>1)B.facing=norm(A.x-B.x,A.y-B.y);
-      setStatus('20秒間ダメージがなかったので、AIは待ち伏せをやめて探しに来る。');
+      var seeker=nearestEnemy();
+      if(seeker){
+        seeker.seekGrass=false;
+        seeker.grassWait=0;
+        seeker.detect=1.2;
+        seeker.visible=true;
+        seeker.lastSeenX=A.x;seeker.lastSeenY=A.y;
+        seeker.lastSeenVx=A.vx;seeker.lastSeenVy=A.vy;
+        seeker.lastSeenTime=now;
+        seeker.trackX=A.x;seeker.trackY=A.y;
+        seeker.searchX=A.x;seeker.searchY=A.y;
+        seeker.searchTimer=8;
+        if(len(A.x-seeker.x,A.y-seeker.y)>1)seeker.facing=norm(A.x-seeker.x,A.y-seeker.y);
+        setStatus('20秒間ダメージがなかったので、最も近い敵（'+seeker.name+'・'+seeker.config.name+'）が待ち伏せをやめて探しに来る。');
+      }
     }
     var prevPlayerX=A.x,prevPlayerY=A.y;
     updatePlayer(dt);
     pStats.moveDistance+=len(A.x-prevPlayerX,A.y-prevPlayerY);
     pStats.playTime+=dt;
     if(actorInGrass(A))pStats.grassTime+=dt;
-    if(B.visible)pStats.seenTime+=dt;
-    moveAgent(B,A,bulletsA,dt);
-    updateMelee(dt);
-    if(B.fireTimer<=0&&B.meleeWindup<0){
-      if(B.visible&&!lineBlocked(B.x,B.y,A.x,A.y)){shoot(B,A,bulletsB);B.fireTimer=B.config.fireInterval;}
-      else B.fireTimer=0.12;
+    if(anyEnemyVisible())pStats.seenTime+=dt;
+    aliveEnemies().forEach(function(en){moveAgent(en,A,bulletsA,dt);});
+    // 敵同士が重ならないよう押し離す
+    var aliveNow=aliveEnemies();
+    for(var i=0;i<aliveNow.length;i++){
+      for(var j=i+1;j<aliveNow.length;j++){
+        var e1=aliveNow[i],e2=aliveNow[j];
+        var dx=e2.x-e1.x,dy=e2.y-e1.y,d=len(dx,dy);
+        if(d>0.01&&d<44){
+          var push=(44-d)/2,ux=dx/d,uy=dy/d;
+          e1.x-=ux*push;e1.y-=uy*push;
+          e2.x+=ux*push;e2.y+=uy*push;
+          clampActor(e1);clampActor(e2);
+        }
+      }
     }
+    updateMelee(dt);
+    if(handleDeathsAndRoundEnd())return;
+    aliveEnemies().forEach(function(en){
+      if(en.fireTimer<=0&&en.meleeWindup<0){
+        if(en.visible&&!lineBlocked(en.x,en.y,A.x,A.y)){
+          shoot(en,A,bulletsB);
+          en.fireTimer=en.config.fireInterval;
+        }else en.fireTimer=0.12;
+      }
+    });
 
     sampleTimer-=dt;
     if(sampleTimer<=0){
-      var featA=A.learner.makeFeatures(B,A,bulletsB,now);
-      var featB=B.learner.makeFeatures(A,B,bulletsA,now);
-      if(B.visible)B.learner.observe(category(A.vx,A.vy),featB,A,B,now,B);
+      // 共有学習への観測は1回だけ。特徴量は最も近い視認中の敵を基準にする
+      var observer=null,observerDist=1e18;
+      aliveEnemies().forEach(function(en){
+        if(!en.visible)return;
+        var d=len(en.x-A.x,en.y-A.y);
+        if(d<observerDist){observerDist=d;observer=en;}
+      });
+      if(observer){
+        var feat=brain.learner.makeFeatures(A,observer,bulletsA,now);
+        brain.learner.observe(category(A.vx,A.vy),feat,A,observer,now,observer);
+      }
       sampleTimer=0.12;
     }
-    A.learner.updateTimers(dt,B,now);
-    B.learner.updateTimers(dt,A,now);
-    bulletsA=updateBullets(bulletsA,A,B,dt);
-    bulletsB=updateBullets(bulletsB,B,A,dt);
-    if(A.hp<=0||B.hp<=0){
-      var winner=B.hp<=0?A:B;
-      var loser=winner===A?B:A;
-      winner.finishTactic(50);
-      loser.finishTactic(-50);
-      resetRound(winner);
-    }
+    var rep=refreshRepresentative();
+    A.learner.updateTimers(dt,rep||A,now);
+    brain.learner.updateTimers(dt,A,now);
+    bulletsA=updateBullets(bulletsA,aliveEnemies(),dt);
+    bulletsB=updateBullets(bulletsB,[A],dt);
+    handleDeathsAndRoundEnd();
   }
 
   function drawAgent(ag,opp){
     var fa=Math.atan2(ag.facing[1],ag.facing[0]);
     // AIの周辺視野（±75度・薄い）と中心視野（±30度・やや濃く遠い）。
     // プレイヤーの視野扇形は描かず、黒塗りマスクの明るい範囲そのものが視野になる。
-    if(ag===B){
+    if(ag.side===1){
     ctx.fillStyle=ag.color;
     ctx.beginPath();
     ctx.moveTo(ag.x,ag.y);
@@ -1874,14 +2349,14 @@
     ctx.fill();
     ctx.globalAlpha=1;
     }
-    if(ag===B&&!ag.visible){
+    if(ag.side===1&&!ag.visible){
       ctx.beginPath();ctx.arc(ag.lastSeenX,ag.lastSeenY,12,0,Math.PI*2);
       ctx.strokeStyle=ag.color;ctx.setLineDash([4,4]);ctx.lineWidth=2;ctx.stroke();
       ctx.setLineDash([]);
       ctx.fillStyle=ag.color;ctx.font='bold 11px sans-serif';ctx.textAlign='center';
       ctx.fillText('見失った',ag.lastSeenX,ag.lastSeenY-18);
     }
-    if(ag===B){
+    if(ag.side===1){
     var ev=ag.learner.expectedVelocity(opp,now);
     var px=opp.x+ev[0]*0.55,py=opp.y+ev[1]*0.55;
     ctx.save();
@@ -1904,7 +2379,7 @@
       }
       ctx.globalAlpha=1;
     });
-    if(ag===B&&ag.detect>0.03){
+    if(ag.side===1&&ag.detect>0.03){
       ctx.beginPath();
       ctx.arc(ag.x,ag.y,ag.r+7,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.min(1,ag.detect));
       ctx.strokeStyle=ag.visible?'#ef4444':'#facc15';ctx.lineWidth=3;ctx.stroke();
@@ -1964,10 +2439,15 @@
       ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=2;ctx.stroke();
     }
     ctx.fillStyle='#fff';ctx.font='bold 15px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.fillText(ag.name,ag.x,ag.y);
+    ctx.fillText(ag.side===1?ag.shortName:ag.name,ag.x,ag.y);
+    if(ag.side===1){
+      // 性格名をHPバーの上に表示する
+      ctx.fillStyle='rgba(255,255,255,.92)';ctx.font='bold 11px sans-serif';
+      ctx.fillText(ag.name+'・'+ag.config.name,ag.x,ag.y-ag.r-24);
+    }
     ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(ag.x-28,ag.y-ag.r-16,56,6);
     ctx.fillStyle=ag.hp>35?'#22c55e':'#ef4444';
-    ctx.fillRect(ag.x-28,ag.y-ag.r-16,56*ag.hp/(ag.personality===5?95:100),6);
+    ctx.fillRect(ag.x-28,ag.y-ag.r-16,56*ag.hp/(ag.maxHp||100),6);
   }
   // Escape from Duckov風の視野表現: プレイヤーの照準方向150度と
   // 周囲約95pxの気配範囲だけが明るく、それ以外（障害物の裏側を含む）は黒く塗る。
@@ -2063,7 +2543,7 @@
     ctx.save();
     ctx.scale(zoom,zoom);
     ctx.translate(-camX,-camY);
-    ctx.fillStyle='#182642';ctx.fillRect(0,0,WORLD_W,WORLD_H);
+    ctx.fillStyle=regionInfo(loadout.region).floor;ctx.fillRect(0,0,WORLD_W,WORLD_H);
     ctx.strokeStyle='rgba(148,163,184,.20)';ctx.lineWidth=1;
     var gx0=Math.floor(camX/60)*60,gy0=Math.floor(camY/55)*55;
     for(var x=gx0;x<=camX+VIEW_W/zoom;x+=60){ctx.beginPath();ctx.moveTo(x,camY);ctx.lineTo(x,camY+VIEW_H/zoom);ctx.stroke();}
@@ -2091,9 +2571,9 @@
       ctx.fillText('草',r.x+8,r.y+20);
     });
     OBSTACLES.forEach(function(r){
-      ctx.fillStyle='#334155';
+      ctx.fillStyle=regionInfo(loadout.region).wall;
       ctx.fillRect(r.x,r.y,r.w,r.h);
-      ctx.strokeStyle='#64748b';ctx.lineWidth=2;
+      ctx.strokeStyle=regionInfo(loadout.region).wallEdge;ctx.lineWidth=2;
       ctx.strokeRect(r.x,r.y,r.w,r.h);
     });
     soundRings.forEach(function(r){
@@ -2101,8 +2581,8 @@
       ctx.strokeStyle=r.color;ctx.globalAlpha=0.35*Math.max(0,r.life/(r.maxLife||r.life));
       ctx.lineWidth=2;ctx.stroke();ctx.globalAlpha=1;
     });
-    drawAgent(A,B);
-    drawAgent(B,A);
+    drawAgent(A,nearestEnemy()||A);
+    aliveEnemies().forEach(function(en){drawAgent(en,A);});
     // 弾の色: 通常=青/赤、高貫通=白っぽく小さめ、高火力=橙で大きめ
     bulletsA.forEach(function(b){
       ctx.beginPath();ctx.arc(b.x,b.y,b.ammoType===2?6.5:(b.ammoType===1?4:b.r),0,Math.PI*2);
@@ -2133,7 +2613,7 @@
     ctx.fillText(A.name,px,py);
     ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(px-28*zoom,py-(A.r+16)*zoom,56*zoom,6);
     ctx.fillStyle=A.hp>35?'#22c55e':'#ef4444';
-    ctx.fillRect(px-28*zoom,py-(A.r+16)*zoom,56*zoom*A.hp/(A.personality===5?95:100),6);
+    ctx.fillRect(px-28*zoom,py-(A.r+16)*zoom,56*zoom*A.hp/(A.maxHp||100),6);
     // 自分の防具レベルをHPバーの下にピップで表示（AIの防具は表示しない）
     for(var ap=0;ap<4;ap++){
       ctx.fillStyle=ap<A.armorLevel?'#facc15':'rgba(255,255,255,.22)';
@@ -2154,19 +2634,25 @@
       ctx.fillStyle='rgba(255,255,255,.9)';ctx.fill();
     }
     ctx.font='13px sans-serif';ctx.textAlign='left';ctx.textBaseline='alphabetic';
-    var hudText='第'+rounds+'ラウンド / '+now.toFixed(0)+'秒';
+    var hudText='第'+rounds+'ラウンド / '+regionInfo(loadout.region).name+' / '+now.toFixed(0)+'秒';
+    var hudEnemies=loadout.enemyMode==='wave'
+      ? '無限ウェーブ / 撃破 '+killsThisRound+'体（累計 '+totalKills+'体）/ 敵 '+aliveEnemies().length+'体'
+      : '敵 '+enemyModeInfo(loadout.enemyMode).label+' / 残り '+aliveEnemies().length+'体 / 撃破 '+killsThisRound+'体';
     var hudArmor='防具 Lv'+A.armorLevel+(A.armorLevel>0?'（耐久 あと'+(8-A.armorNonPenHits)+'発）':'');
     var hudAmmo='弾 '+AMMO_TYPES.map(function(t,i){
       return (i===playerAmmoType?'▶':'')+t.short+A.ammo[i];
     }).join(' / ');
     var hudW=Math.max(ctx.measureText(hudText).width,
+      ctx.measureText(hudEnemies).width,
       ctx.measureText(hudArmor+'　'+hudAmmo).width)+16;
     ctx.fillStyle='rgba(0,0,0,.55)';
-    ctx.fillRect(8,8,hudW,44);
+    ctx.fillRect(8,8,hudW,62);
     ctx.fillStyle='rgba(255,255,255,.85)';
     ctx.fillText(hudText,16,25);
+    ctx.fillStyle='#fda4af';
+    ctx.fillText(hudEnemies,16,43);
     ctx.fillStyle='#fde68a';
-    ctx.fillText(hudArmor+'　'+hudAmmo,16,43);
+    ctx.fillText(hudArmor+'　'+hudAmmo,16,61);
     // ミニマップ: 自分の位置と表示範囲だけ。AIの位置は出さない。
     // スマホ用UI表示中は右下のボタンと重なるので右上へ移す。
     var mmW=180,mmH=120,mmX=VIEW_W-mmW-12,mmY=touchUiVisible?92:VIEW_H-mmH-12;
@@ -2193,28 +2679,41 @@
     var feintRate=l.feint[mainFeint].events
       ? Math.round(l.feint[mainFeint].attacks/l.feint[mainFeint].events*100) : 0;
     var dr=function(i){return ag.shotsByDist[i]?Math.round(ag.hitsByDist[i]/ag.shotsByDist[i]*100)+'%':'-';};
-    return '現在 '+ag.config.name+'（変更 '+ag.switches+'回） / Lv.'+l.level()+' / 観測 '+l.observations+'回<br>'+
-      '距離別命中率 近 '+dr(0)+' / 中 '+dr(1)+' / 遠 '+dr(2)+' / 近接 '+ag.meleeHits+'/'+ag.meleeSwings+'命中（奇襲'+ag.backstabs+'） / 発見度 '+Math.round(Math.min(1,ag.detect)*100)+'% / 草むら '+(actorInGrass(ag)?'潜伏中':'なし')+' / 見失い '+Math.round(ag.unseenTime)+'秒 / 音で気づいた '+ag.heardCount+'回<br>'+
-      '戦術 '+TACTIC_NAMES[ag.tactic]+'（報酬 '+Math.round(ag.totalReward)+' / 探索率 '+ag.epsilon.toFixed(2)+'）<br>'+
-      '弾 '+AMMO_TYPES[ag.currentAmmo].name+'使用中（通常'+ag.ammo[0]+' / 高貫通'+ag.ammo[1]+' / 高火力'+ag.ammo[2]+'・切替'+ag.ammoSwitches+'回） / あなたの防具推定 Lv'+ag.estArmorLow+(ag.estArmorHigh>ag.estArmorLow?'〜'+ag.estArmorHigh:'')+'<br>'+
+    var alive=aliveEnemies();
+    var personalities=alive.map(function(en){return en.name+'・'+en.config.name;}).join(' / ');
+    var grassCount=alive.filter(function(en){return actorInGrass(en);}).length;
+    var ammoSum=[0,0,0];
+    alive.forEach(function(en){en.ammo.forEach(function(v,t){ammoSum[t]+=v;});});
+    var currentAmmos=alive.map(function(en){
+      return en.name+':'+AMMO_TYPES[en.currentAmmo].short;
+    }).join(' ');
+    return '敵設定 '+enemyModeInfo(loadout.enemyMode).label+' / 生存 '+alive.length+'体 / 撃破 このラウンド'+killsThisRound+'体・累計'+totalKills+'体<br>'+
+      '性格 '+personalities+'（攻撃変更 '+ag.switches+'回） / 学習Lv.'+l.level()+' / 観測 '+l.observations+'回（全敵で共有）<br>'+
+      '距離別命中率 近 '+dr(0)+' / 中 '+dr(1)+' / 遠 '+dr(2)+' / 近接 '+ag.meleeHits+'/'+ag.meleeSwings+'命中（奇襲'+ag.backstabs+'） / 最大発見度 '+Math.round(Math.min(1,maxEnemyDetect())*100)+'% / 草むら潜伏 '+grassCount+'体 / 音で気づいた '+ag.heardCount+'回<br>'+
+      '代表（最も近い敵）の戦術 '+TACTIC_NAMES[ag.tactic]+'（報酬 '+Math.round(ag.totalReward)+' / 探索率 '+ag.epsilon.toFixed(2)+'）<br>'+
+      '弾 使用中 '+currentAmmos+'（生存敵の合計残弾 通常'+ammoSum[0]+' / 高貫通'+ammoSum[1]+' / 高火力'+ammoSum[2]+'・切替'+ag.ammoSwitches+'回） / あなたの防具推定 Lv'+ag.estArmorLow+(ag.estArmorHigh>ag.estArmorLow?'〜'+ag.estArmorHigh:'')+'<br>'+
       oppName+'の次方向予測 '+DIR_NAMES[l.predictedDir]+'（NN精度 '+acc+'%）<br>'+
       '攻撃予測 '+Math.round(l.nnAttackProb*100)+'% / 命中率 '+hit+'%<br>'+
       '覚えた攻撃 '+l.attackStyle()+'<br>'+
       '主なフェイント '+FEINT_NAMES[mainFeint]+' '+l.feint[mainFeint].events+'回・後攻撃 '+feintRate+'%';
   }
   function updateHud(){
+    refreshRepresentative();
     document.getElementById('va-a-title').textContent='あなた';
-    document.getElementById('va-b-title').textContent='AI・'+B.config.name;
-    document.getElementById('va-a-habit').textContent='青があなた。赤が学習するAI';
-    document.getElementById('va-b-habit').textContent=B.config.habit;
+    document.getElementById('va-b-title').textContent=
+      '敵 '+enemyModeInfo(loadout.enemyMode).label+'（生存 '+aliveEnemies().length+'体 / 撃破 '+killsThisRound+'体）';
+    document.getElementById('va-a-habit').textContent='青があなた。赤系が学習を共有する敵たち';
+    document.getElementById('va-b-habit').textContent=
+      aliveEnemies().map(function(en){return en.name+'・'+en.config.name;}).join(' / ')
+      +'（学習は全敵で共有）';
     document.getElementById('va-a-wins').textContent=A.wins+'勝';
-    document.getElementById('va-b-wins').textContent=B.wins+'勝';
+    document.getElementById('va-b-wins').textContent=brain.wins+'勝';
     document.getElementById('va-a-stats').innerHTML=
       '武器 '+WEAPONS[playerWeapon].name+' / 弾 '+AMMO_TYPES[playerAmmoType].name+'（貫通力'+ammoPenetration(A,playerAmmoType)+'）'+
       '<br>防具 Lv'+A.armorLevel+(A.armorLevel>0?'（耐久: 貫通しない命中あと'+(8-A.armorNonPenHits)+'発で低下）':'')+
       ' / 残弾 通常'+A.ammo[0]+'・高貫通'+A.ammo[1]+'・高火力'+A.ammo[2]+'（高火力の貫通力'+A.highFirePen+'）'+
       '<br>HP '+Math.ceil(A.hp)+' / 射撃 '+A.hits+'/'+A.shots+'命中 / 近接 '+A.meleeHits+'/'+A.meleeSwings+
-      '<br>ローリング '+(A.rollTimer>0?'回転中':(A.dashCooldown<=0?'使用可':'充電中'))+' / AIに見えている: '+(B.visible?'はい':'いいえ')+'（発見度 '+Math.round(Math.min(1,B.detect)*100)+'%）'+
+      '<br>ローリング '+(A.rollTimer>0?'回転中':(A.dashCooldown<=0?'使用可':'充電中'))+' / 敵に見えている: '+(anyEnemyVisible()?'はい（'+aliveEnemies().filter(function(en){return en.visible;}).length+'体）':'いいえ')+'（最大発見度 '+Math.round(Math.min(1,maxEnemyDetect())*100)+'%）'+
       '<br>草むら: '+(actorInGrass(A)?'潜伏中（止まるほど見つかりにくい）':'なし');
     document.getElementById('va-b-stats').innerHTML=statsText(B,'あなた');
     // 弾カードとスマホ用弾ボタンの表示を残弾・選択状態に合わせる
@@ -2252,7 +2751,8 @@
     return dist+'・'+selfHp+'・'+danger+'・'+oppHp;
   }
   function collectData(){
-    var l=B.learner;
+    refreshRepresentative();
+    var l=brain.learner;
     var avg=l.avgInterval();
     var std=-1;
     if(l.attack.intervalCount>=2&&avg>0){
@@ -2260,8 +2760,36 @@
     }
     return {
       exportedAt:new Date().toISOString(),
-      match:{round:rounds,elapsedSeconds:Math.round(now*10)/10,playerWins:A.wins,aiWins:B.wins,
-             aiPersonality:B.config.name,aiStyleSwitches:B.switches,playerWeapon:WEAPONS[playerWeapon].name},
+      match:{round:rounds,elapsedSeconds:Math.round(now*10)/10,playerWins:A.wins,aiWins:brain.wins,
+             enemyMode:loadout.enemyMode,
+             enemyCountSetting:enemyModeInfo(loadout.enemyMode).label,
+             simultaneousEnemies:enemyModeInfo(loadout.enemyMode).count,
+             region:loadout.region,regionName:regionInfo(loadout.region).name,
+             regionFeature:regionInfo(loadout.region).desc,
+             obstacleCount:regionInfo(loadout.region).obstacles.length,
+             grassCount:regionInfo(loadout.region).grass.length,
+             aliveEnemies:aliveEnemies().length,
+             killsThisRound:killsThisRound,totalKills:totalKills,
+             enemyPersonalities:aliveEnemies().map(function(en){return en.config.name;}),
+             aiStyleSwitches:brain.switches,playerWeapon:WEAPONS[playerWeapon].name},
+      enemies:{
+        mode:loadout.enemyMode,
+        countSetting:enemyModeInfo(loadout.enemyMode).label,
+        simultaneousLimit:enemyModeInfo(loadout.enemyMode).count,
+        region:loadout.region,regionName:regionInfo(loadout.region).name,
+        alive:aliveEnemies().length,
+        killsThisRound:killsThisRound,totalKills:totalKills,
+        list:aliveEnemies().map(function(en){
+          return {name:en.name,personality:en.config.name,
+            hp:Math.round(en.hp*10)/10,maxHp:en.maxHp,
+            armorLevel:en.armorLevel,armorLevelInitial:en.armorLevelInitial,
+            highFirePenetration:en.highFirePen,
+            currentAmmo:AMMO_TYPES[en.currentAmmo].name,
+            ammoRemaining:{normal:en.ammo[0],highPenetration:en.ammo[1],highFire:en.ammo[2]},
+            visible:en.visible,detect:Math.round(en.detect*1000)/1000,
+            inGrass:actorInGrass(en)};
+        })
+      },
       movement:{
         observations:l.observations,aiLevel:l.level(),
         directionNames:DIR_NAMES,
@@ -2294,18 +2822,28 @@
       }),
       dash:{total:l.dashTotal,directions:l.dashDirs},
       qLearning:{
-        tacticNames:TACTIC_NAMES,tacticUseCounts:B.tacticCounts,
-        cumulativeReward:Math.round(B.totalReward*10)/10,epsilon:Math.round(B.epsilon*1000)/1000,
-        currentTactic:TACTIC_NAMES[B.tactic],
-        states:B.Q.map(function(row,state){
+        tacticNames:TACTIC_NAMES,tacticUseCounts:brain.tacticCounts,
+        cumulativeReward:Math.round(brain.totalReward*10)/10,epsilon:Math.round(brain.epsilon*1000)/1000,
+        currentTactic:B?TACTIC_NAMES[B.tactic]:null,
+        states:brain.Q.map(function(row,state){
           return {state:state,label:stateLabel(state),qValues:row.map(function(v){return Math.round(v*100)/100;})};
         })
       },
-      perception:{aiDetect:Math.round(B.detect*1000)/1000,aiSeesPlayer:B.visible,aiHeardPlayer:B.heardCount,aiLostSightSeconds:Math.round(B.unseenTime*10)/10,playerInGrass:actorInGrass(A),aiInGrass:actorInGrass(B)},
+      perception:{maxEnemyDetect:Math.round(maxEnemyDetect()*1000)/1000,
+        enemiesSeeingPlayer:aliveEnemies().filter(function(en){return en.visible;}).length,
+        aiSeesPlayer:anyEnemyVisible(),aiHeardPlayer:brain.heardCount,
+        playerInGrass:actorInGrass(A),
+        enemiesInGrass:aliveEnemies().filter(function(en){return actorInGrass(en);}).length},
       equipment:{
         player:equipmentData(A),
-        ai:Object.assign(equipmentData(B),{
-          estimatedPlayerArmor:{low:B.estArmorLow,high:B.estArmorHigh}
+        ai:Object.assign(B?equipmentData(B):{},{
+          estimatedPlayerArmor:{low:brain.estArmorLow,high:brain.estArmorHigh},
+          aliveEnemies:aliveEnemies().length,
+          ammoRemainingTotal:{
+            normal:aliveEnemies().reduce(function(sum,en){return sum+en.ammo[0];},0),
+            highPenetration:aliveEnemies().reduce(function(sum,en){return sum+en.ammo[1];},0),
+            highFire:aliveEnemies().reduce(function(sum,en){return sum+en.ammo[2];},0)
+          }
         })
       },
       player:collectPlayerData()
@@ -2351,13 +2889,13 @@
     if(near.shots>=12&&near.hits/near.shots<0.3)
       hints.push('近距離（130px未満）の命中率が'+pct(near.hits,near.shots)+'と低い。近距離は照準ブレが大きいので、少し距離を取るかショットガンに替えよう。');
     if(pStats.playTime>=30&&pStats.seenTime/pStats.playTime>=0.7)
-      hints.push('AIに見られている時間が'+pct(pStats.seenTime,pStats.playTime)+'と長い。草むらや障害物で視線を切り、サプレッサー付きピストルで位置をばらさないようにしよう。');
+      hints.push('敵に見られている時間が'+pct(pStats.seenTime,pStats.playTime)+'と長い。草むらや障害物で視線を切り、サプレッサー付きピストルで位置をばらさないようにしよう。');
     if(pStats.completedRounds>=3&&pStats.firstStrikeRounds/pStats.completedRounds<0.4)
       hints.push('先制攻撃できたラウンドは'+pct(pStats.firstStrikeRounds,pStats.completedRounds)+'。黄色い音インジケーターで方向を確かめ、相手より先に撃てる位置取りを意識しよう。');
     if(pStats.rolls>=8){
       var mi=argmax(pStats.rollDirs.slice(0,8));
       if(pStats.rollDirs[mi]/pStats.rolls>=0.5)
-        hints.push('ローリングが'+DIR_NAMES[mi]+'方向に'+pct(pStats.rollDirs[mi],pStats.rolls)+'偏っていてAIに読まれやすい。方向を散らそう。');
+        hints.push('ローリングが'+DIR_NAMES[mi]+'方向に'+pct(pStats.rollDirs[mi],pStats.rolls)+'偏っていて敵に読まれやすい。方向を散らそう。');
     }
     if(pStats.melee.swings>=5&&pStats.melee.hits/pStats.melee.swings<0.4)
       hints.push('近接の命中率が'+pct(pStats.melee.hits,pStats.melee.swings)+'と低い。振りかぶりに0.3秒かかるので、相手のローリング直後など避けられない瞬間を狙おう。');
@@ -2366,7 +2904,7 @@
     if(t.diff<=-60)
       hints.push('与ダメージより被ダメージが'+Math.round(-t.diff)+'多い。障害物の陰から撃ってすぐ隠れるなど、被弾を減らす立ち回りを増やそう。');
     if(t.shots>=40&&A.ammoSwitches===0)
-      hints.push('弾を一度も切り替えていない。通常弾の与ダメージ表示（白=貫通／黄=半減／橙=2割）でAIの防具を推定し、高ければ高貫通弾、薄ければ高火力弾に替えよう（キー1/2/3）。');
+      hints.push('弾を一度も切り替えていない。通常弾の与ダメージ表示（白=貫通／黄=半減／橙=2割）で敵の防具を推定し、高ければ高貫通弾、薄ければ高火力弾に替えよう（キー1/2/3）。');
     if(hints.length<2){
       var best=-1;
       pStats.dist.forEach(function(d,i){
@@ -2378,7 +2916,7 @@
     if(hints.length<2&&pStats.completedRounds>=3&&pStats.firstStrikeRounds/pStats.completedRounds>=0.6)
       hints.push('先制率は'+pct(pStats.firstStrikeRounds,pStats.completedRounds)+'と高い。先に撃てる位置取りを維持しよう。');
     if(hints.length<2&&pStats.playTime>=30&&pStats.seenTime/pStats.playTime<=0.4)
-      hints.push('AIに見られている時間は'+pct(pStats.seenTime,pStats.playTime)+'と短く、隠れ方がうまい。草むらからの奇襲を増やせる。');
+      hints.push('敵に見られている時間は'+pct(pStats.seenTime,pStats.playTime)+'と短く、隠れ方がうまい。草むらからの奇襲を増やせる。');
     if(hints.length<2)
       hints.push('まだデータが少ない。もう少し対戦すると、距離別・武器別の命中率や被ダメージの内訳から具体的な改善点が出てくる。');
     if(hints.length<2)
@@ -2417,7 +2955,11 @@
         difference:Math.round(t.diff*10)/10
       },
       equipment:equipmentData(A),
-      rounds:{wins:A.wins,losses:B.wins,completed:pStats.completedRounds,currentRound:rounds,
+      rounds:{wins:A.wins,losses:brain.wins,completed:pStats.completedRounds,currentRound:rounds,
+        enemyMode:loadout.enemyMode,enemyCountSetting:enemyModeInfo(loadout.enemyMode).label,
+        region:loadout.region,regionName:regionInfo(loadout.region).name,
+        regionFeature:regionInfo(loadout.region).desc,
+        killsThisRound:killsThisRound,totalKills:totalKills,aliveEnemies:aliveEnemies().length,
         averageRoundSeconds:pStats.completedRounds?Math.round(pStats.roundTimeSum/pStats.completedRounds*10)/10:null,
         firstStrikeRounds:pStats.firstStrikeRounds,
         firstStrikeRate:rateOrNull(pStats.firstStrikeRounds,pStats.completedRounds)},
@@ -2444,7 +2986,10 @@
     var t=playerTotals(),html='';
     var avgRound=pStats.completedRounds?(pStats.roundTimeSum/pStats.completedRounds).toFixed(1)+'秒':'—';
     html+='<h3>勝敗とラウンド</h3><div class="va-cards">'
-      +dataCard('勝敗',A.wins+'勝 '+B.wins+'敗','勝率 '+pct(A.wins,A.wins+B.wins))
+      +dataCard('勝敗',A.wins+'勝 '+brain.wins+'敗','勝率 '+pct(A.wins,A.wins+brain.wins))
+      +dataCard('地域',regionInfo(loadout.region).name,regionInfo(loadout.region).desc)
+      +dataCard('敵の数設定',enemyModeInfo(loadout.enemyMode).label,
+        '生存 '+aliveEnemies().length+'体 / このラウンドの撃破 '+killsThisRound+'体 / 累計撃破 '+totalKills+'体')
       +dataCard('ラウンド数',pStats.completedRounds+'終了','現在 第'+rounds+'ラウンド')
       +dataCard('ラウンド平均時間',avgRound,'終了したラウンドの平均')
       +dataCard('先制攻撃した割合',pct(pStats.firstStrikeRounds,pStats.completedRounds),
@@ -2481,12 +3026,12 @@
 
     html+='<h3>防具と弾</h3><div class="va-cards">'
       +dataCard('選択した装備',WEAPONS[loadout.weapon].name,
-        '防具Lv'+loadout.armor+' / 弾配分 通常'+loadout.ammo[0]+'・高貫通'+loadout.ammo[1]+'・高火力'+loadout.ammo[2]+'発（準備フェーズ）')
+        '防具Lv'+loadout.armor+' / 弾配分 通常'+loadout.ammo[0]+'・高貫通'+loadout.ammo[1]+'・高火力'+loadout.ammo[2]+'発（拠点）')
       +dataCard('現在の防具','Lv'+A.armorLevel,
         A.armorLevel>0?'耐久: 貫通しない命中あと'+(8-A.armorNonPenHits)+'発で低下':'防具なし相当')
       +dataCard('今ラウンドの防具','Lv'+A.armorLevelInitial,'高火力弾の貫通力 '+A.highFirePen)
       +dataCard('弾の切り替え',A.ammoSwitches+'回','選択中: '+AMMO_TYPES[playerAmmoType].name)
-      +dataCard('壊したAIの防具',A.armorLevelDowns+'段階','貫通しない命中8発で1段階低下')
+      +dataCard('壊した敵の防具',A.armorLevelDowns+'段階','貫通しない命中8発で1段階低下')
       +dataCard('選んだ防具の内訳','Lv0:'+A.armorAssigned[0]+' Lv1:'+A.armorAssigned[1],
         'Lv2:'+A.armorAssigned[2]+' Lv3:'+A.armorAssigned[3]+'（ラウンド数）')
       +'</div>'+ammoTableHtml(A);
@@ -2494,7 +3039,7 @@
     html+='<h3>近接とローリング</h3><div class="va-cards">'
       +dataCard('近接を振った回数',pStats.melee.swings,'命中 '+pStats.melee.hits+'回')
       +dataCard('近接の命中率',pct(pStats.melee.hits,pStats.melee.swings),'与ダメージ '+pStats.melee.damage)
-      +dataCard('ローリング回数',pStats.rolls,'方向の偏りはAIに読まれる')
+      +dataCard('ローリング回数',pStats.rolls,'方向の偏りは敵に読まれる')
       +'</div><div class="va-bars" style="margin-top:10px">';
     var rollMax=Math.max.apply(null,pStats.rollDirs.slice(0,8).concat([1]));
     DIR_NAMES.slice(0,8).forEach(function(name,i){
@@ -2521,7 +3066,7 @@
       +dataCard('総移動距離',Math.round(pStats.moveDistance)+'px','対戦時間 '+Math.round(pStats.playTime)+'秒')
       +dataCard('草むらにいた時間',pct(pStats.grassTime,pStats.playTime),
         Math.round(pStats.grassTime)+'秒 / '+Math.round(pStats.playTime)+'秒')
-      +dataCard('AIに見られていた時間',pct(pStats.seenTime,pStats.playTime),
+      +dataCard('敵に見られていた時間',pct(pStats.seenTime,pStats.playTime),
         Math.round(pStats.seenTime)+'秒 / '+Math.round(pStats.playTime)+'秒')
       +'</div>';
 
@@ -2532,7 +3077,8 @@
   }
   function renderDataPanel(){
     if(dataTab==='player'){dataBody.innerHTML=renderPlayerDataHtml();return;}
-    var l=B.learner;
+    refreshRepresentative();
+    var l=brain.learner;
     var avg=l.avgInterval();
     var std=-1;
     if(l.attack.intervalCount>=2&&avg>0){
@@ -2541,6 +3087,15 @@
     var nextAttack=l.predictedAttackAt>now?(l.predictedAttackAt-now).toFixed(1)+'秒後':'—';
     var html='';
 
+    html+='<h3>敵の数と撃破</h3><div class="va-cards">'
+      +dataCard('地域',regionInfo(loadout.region).name,regionInfo(loadout.region).desc)
+      +dataCard('敵の数設定',enemyModeInfo(loadout.enemyMode).label,
+        loadout.enemyMode==='wave'?'同時に最大3体・倒すたび補充':'全員倒せばラウンド勝利')
+      +dataCard('生存中の敵',aliveEnemies().length+'体',
+        aliveEnemies().map(function(en){return en.name+'・'+en.config.name;}).join(' / '))
+      +dataCard('このラウンドの撃破',killsThisRound+'体','累計撃破 '+totalKills+'体')
+      +dataCard('学習の共有','全敵で1つ','動き・攻撃・フェイント・ローリング・Q学習を共有')
+      +'</div>';
     html+='<h3>観測と予測精度</h3><div class="va-cards">'
       +'<div class="va-card"><div class="k">観測回数</div><div class="v">'+l.observations+'</div><div class="s">移動方向のサンプル</div></div>'
       +'<div class="va-card"><div class="k">AIレベル</div><div class="v">Lv.'+l.level()+'</div><div class="s">確信度 '+Math.round(l.confidence()*100)+'%</div></div>'
@@ -2584,12 +3139,16 @@
       +'<div class="note" style="margin-top:8px">撃つときの移動方向の最多: '+topDir(l.attack.moveDirs)
       +' ／ 撃った直後の移動方向の最多: '+topDir(l.attack.afterDirs)+'</div>';
 
-    html+='<h3>AIの装備と弾</h3><div class="va-cards">'
-      +'<div class="va-card"><div class="k">あなたの防具の推定</div><div class="v">Lv'+B.estArmorLow+(B.estArmorHigh>B.estArmorLow?'〜'+B.estArmorHigh:'')+'</div><div class="s">通常弾の試し撃ちから推定（実際のAI防具は非表示）</div></div>'
-      +'<div class="va-card"><div class="k">使用中の弾</div><div class="v" style="font-size:16px">'+AMMO_TYPES[B.currentAmmo].name+'</div><div class="s">切り替え '+B.ammoSwitches+'回</div></div>'
-      +'<div class="va-card"><div class="k">壊したあなたの防具</div><div class="v">'+B.armorLevelDowns+'段階</div><div class="s">貫通しない命中8発で1段階低下</div></div>'
-      +'<div class="va-card"><div class="k">AIが引いた防具の内訳</div><div class="v" style="font-size:15px">Lv0:'+B.armorAssigned[0]+' Lv1:'+B.armorAssigned[1]+'</div><div class="s">Lv2:'+B.armorAssigned[2]+' Lv3:'+B.armorAssigned[3]+'（ラウンド数）</div></div>'
-      +'</div>'+ammoTableHtml(B);
+    html+='<h3>敵の装備と弾</h3><div class="va-cards">'
+      +'<div class="va-card"><div class="k">あなたの防具の推定</div><div class="v">Lv'+brain.estArmorLow+(brain.estArmorHigh>brain.estArmorLow?'〜'+brain.estArmorHigh:'')+'</div><div class="s">通常弾の試し撃ちから推定（実際の敵の防具は非表示・推定は全敵で共有）</div></div>'
+      +'<div class="va-card"><div class="k">使用中の弾</div><div class="v" style="font-size:14px">'+aliveEnemies().map(function(en){return en.name+':'+AMMO_TYPES[en.currentAmmo].short;}).join(' ')+'</div><div class="s">切り替え合計 '+brain.ammoSwitches+'回</div></div>'
+      +'<div class="va-card"><div class="k">壊したあなたの防具</div><div class="v">'+brain.armorLevelDowns+'段階</div><div class="s">貫通しない命中8発で1段階低下</div></div>'
+      +'<div class="va-card"><div class="k">敵が引いた防具の内訳</div><div class="v" style="font-size:15px">Lv0:'+brain.armorAssigned[0]+' Lv1:'+brain.armorAssigned[1]+'</div><div class="s">Lv2:'+brain.armorAssigned[2]+' Lv3:'+brain.armorAssigned[3]+'（出現した敵の数）</div></div>'
+      +'</div>'+ammoTableHtml(Object.assign({},B,{
+          ammo:[0,1,2].map(function(t){
+            return aliveEnemies().reduce(function(sum,en){return sum+en.ammo[t];},0);
+          })
+        }));
 
     html+='<h3>フェイント</h3><table class="va-table"><thead><tr>'
       +'<th style="width:26%">種類</th><th>回数</th><th>攻撃につながった</th><th style="width:30%">その後の最多方向</th>'
@@ -2609,16 +3168,16 @@
     });
     html+='</div>';
 
-    var curState=tacticState(B,A,bulletsA);
+    var curState=B?tacticState(B,A,bulletsA):-1;
     html+='<h3>Q学習の戦術表（24状態 × 6戦術）</h3>'
-      +'<div class="note">累積報酬 '+Math.round(B.totalReward)+' ／ 探索率 ε='+B.epsilon.toFixed(2)
-      +' ／ 現在の戦術: '+TACTIC_NAMES[B.tactic]+'（状態は青字の行）。枠付きが各状態でAIが選ぶ戦術。</div>'
+      +'<div class="note">累積報酬 '+Math.round(brain.totalReward)+' ／ 探索率 ε='+brain.epsilon.toFixed(2)
+      +' ／ 代表（最も近い敵）の戦術: '+(B?TACTIC_NAMES[B.tactic]:'—')+'（状態は青字の行）。枠付きが各状態で敵が選ぶ戦術。Q表は全敵で共有。</div>'
       +'<table class="va-table" style="margin-top:6px"><thead><tr><th style="width:28%">状態</th>';
     TACTIC_NAMES.forEach(function(n,i){
-      html+='<th>'+n+'<br><span style="font-weight:400">'+B.tacticCounts[i]+'回</span></th>';
+      html+='<th>'+n+'<br><span style="font-weight:400">'+brain.tacticCounts[i]+'回</span></th>';
     });
     html+='</tr></thead><tbody>';
-    B.Q.forEach(function(row,state){
+    brain.Q.forEach(function(row,state){
       var rowMax=Math.max.apply(null,row);
       html+='<tr class="'+(state===curState?'current':'')+'"><th style="text-align:left;padding-left:6px">'+stateLabel(state)+'</th>';
       row.forEach(function(v){
@@ -2691,6 +3250,17 @@
   var prepRound=document.getElementById('va-prep-round');
   var prepFrame=document.getElementById('va-prep-frame');
   var prepSummary=document.getElementById('va-prep-summary');
+  var baseWeaponEl=document.getElementById('va-base-weapon');
+  var baseArmorEl=document.getElementById('va-base-armor');
+  var baseAmmoEl=document.getElementById('va-base-ammo');
+  var baseMissionEl=document.getElementById('va-base-mission');
+  var baseGunEl=document.getElementById('va-base-gun');
+  var baseMagEl=document.getElementById('va-base-mag');
+  var baseMuzzleEl=document.getElementById('va-base-muzzle');
+  var baseArmorRingEl=document.getElementById('va-base-armor-ring');
+  var baseArmorPips=Array.prototype.slice.call(document.querySelectorAll('.va-armor-pip'));
+  // 拠点キャラの銃の見た目（長さ・太さ・マガジン有無）。武器の選択で即変わる。
+  var BASE_GUNS=[[38,7,true],[28,7,true],[42,11,true],[56,5,false],[36,10,false],[20,6,false]];
   var prepCancel=document.getElementById('va-prep-cancel');
   var overlayRestart=document.getElementById('va-overlay-restart');
   var cornerRestart=document.getElementById('va-restart-corner');
@@ -2700,7 +3270,7 @@
   var portraitOverlay=document.getElementById('va-portrait');
   var pauseBtn=document.getElementById('va-pause');
   var prepDraft=null,prepWasRunning=false;
-  var prepWeaponBtns=[],prepArmorBtns=[],prepAmmoControls=[];
+  var prepWeaponBtns=[],prepArmorBtns=[],prepAmmoControls=[],prepEnemyBtns=[],prepRegionBtns=[];
   // 縦画面ではプレイ不可: 戦闘画面を覆って一時停止し、横に戻したら
   // （縦にする前がプレイ中だった場合だけ）自動で再開する。
   function checkOrientation(){
@@ -2761,7 +3331,8 @@
   // 対戦中の「装備変更」からも戻れて、その場合は出撃で今のラウンドを
   // 仕切り直す（勝敗とAIの学習は保持）。選んだ装備は次ラウンドにも引き継がれる。
   function cloneLoadout(lo){
-    return {weapon:lo.weapon,armor:lo.armor,ammo:lo.ammo.slice()};
+    return {weapon:lo.weapon,armor:lo.armor,ammo:lo.ammo.slice(),
+      enemyMode:lo.enemyMode||'3',region:lo.region||'grassland'};
   }
   function draftAmmoMax(type){
     if(type===0)return 120;
@@ -2787,6 +3358,16 @@
       btn.classList.toggle('selected',i===prepDraft.armor);
       btn.setAttribute('aria-pressed',i===prepDraft.armor?'true':'false');
     });
+    prepEnemyBtns.forEach(function(btn,i){
+      var selected=ENEMY_MODES[i].id===prepDraft.enemyMode;
+      btn.classList.toggle('selected',selected);
+      btn.setAttribute('aria-pressed',selected?'true':'false');
+    });
+    prepRegionBtns.forEach(function(btn,i){
+      var selected=REGIONS[i].id===prepDraft.region;
+      btn.classList.toggle('selected',selected);
+      btn.setAttribute('aria-pressed',selected?'true':'false');
+    });
     prepAmmoControls.forEach(function(c,type){
       var value=prepDraft.ammo[type];
       c.count.innerHTML=value+'<small> 発</small>';
@@ -2796,10 +3377,28 @@
       c.plus.disabled=value>=draftAmmoMax(type);
     });
     var special=prepDraft.ammo[1]+prepDraft.ammo[2];
-    prepFrame.textContent='通常弾 '+prepDraft.ammo[0]+' / 120発　・　特殊弾 合計 '+special+' / 16発（残り枠 '+(16-special)+'発）';
+    prepFrame.textContent='通常弾 '+prepDraft.ammo[0]+'/120発・特殊弾 合計 '+special+'/16発（残り枠 '+(16-special)+'発）';
     prepSummary.textContent='選択中：'+loadoutSummary(prepDraft)
       +'（特殊弾の残り枠 '+(16-special)+'発）。高火力弾の貫通力は出撃時に1か2がランダムで決まる。';
-    prepRound.textContent='第'+rounds+'ラウンド vs AI・'+B.config.name;
+    prepRound.textContent='第'+rounds+'ラウンド vs 敵'+enemyModeInfo(prepDraft.enemyMode).label+'・'+regionInfo(prepDraft.region).name+'（性格ランダム）';
+    // 拠点中央のキャラへ選択を即反映する（武器名・銃の形・防具Lvとリング・弾・作戦）
+    var bw=WEAPONS[prepDraft.weapon];
+    baseWeaponEl.textContent=bw.name+'（'+bw.feature+'）';
+    var gun=BASE_GUNS[prepDraft.weapon];
+    baseGunEl.setAttribute('width',gun[0]);
+    baseGunEl.setAttribute('height',gun[1]);
+    baseGunEl.setAttribute('y',66-gun[1]/2);
+    baseMagEl.style.display=gun[2]?'':'none';
+    baseMuzzleEl.setAttribute('cx',120+gun[0]+2);
+    baseArmorEl.textContent='防具 Lv'+prepDraft.armor;
+    baseArmorPips.forEach(function(pip,i){pip.classList.toggle('on',i<prepDraft.armor);});
+    var ringC=2*Math.PI*33;
+    baseArmorRingEl.setAttribute('stroke-dasharray',
+      (prepDraft.armor/4*ringC)+' '+ringC);
+    baseArmorRingEl.style.opacity=prepDraft.armor>0?'1':'0';
+    baseAmmoEl.textContent='通常'+prepDraft.ammo[0]+'・高貫通'+prepDraft.ammo[1]
+      +'・高火力'+prepDraft.ammo[2]+'発';
+    baseMissionEl.textContent='作戦：'+regionInfo(prepDraft.region).name+'・敵'+enemyModeInfo(prepDraft.enemyMode).label+'（性格ランダム）';
     var hasAmmo=prepDraft.ammo.some(function(v){return v>0;});
     sortieBtn.disabled=portraitBlocked||!hasAmmo;
   }
@@ -2816,10 +3415,10 @@
     prepDraft=cloneLoadout(loadout);
     prepCancel.hidden=mode!=='change';
     prepSub.textContent=mode==='change'
-      ?'装備を変更して出撃すると、今のラウンドを仕切り直して再開する（勝敗・学習は保持）。「戻る」なら変更なしで戻れる。'
+      ?'拠点に戻った。装備や敵の数・地域を変更して出撃ゲートから出ると、今のラウンドを仕切り直して再開する（勝敗・学習は保持）。「対戦に戻る」なら変更なしで戻れる。'
       :(mode==='restart'
-        ?'リスタート。装備を選んで出撃しよう。AIの装備はランダム。'
-        :'装備を選んで出撃しよう。AIの装備はランダム。');
+        ?'リスタート。拠点で装備を整えて、出撃ゲートから出撃しよう。敵の性格・装備はランダム。'
+        :'拠点で装備を整え、作戦ボードで敵の数と地域を決めて、出撃ゲートから出撃しよう。敵の性格・装備はランダム。');
     renderPrep();
     showOverlay('prep');
     pauseBtn.disabled=true; // 準備中はポーズボタンを使わない
@@ -2838,9 +3437,10 @@
     beginPlay();
     setStatus((mode==='change'
         ?'装備を変更して第'+rounds+'ラウンドを仕切り直した。'
-        :(mode==='restart'?'出撃。AIの学習はリセット済み。':'出撃。AIはまだあなたの癖を知らない。'))
+        :(mode==='restart'?'出撃。敵の学習はリセット済み。':'出撃。敵はまだあなたの癖を知らない。'))
       +' あなたの装備は'+loadoutSummary(loadout)+'、高火力弾の貫通力は'+A.highFirePen
-      +'。AIの防具は通常弾の試し撃ちで推定しよう。');
+      +'。敵は'+aliveEnemies().map(function(en){return en.name+'・'+en.config.name;}).join('、')
+      +'。敵の防具は通常弾の試し撃ちで推定しよう。');
   });
   prepCancel.addEventListener('click',function(){
     if(prepMode!=='change')return;
@@ -2868,7 +3468,7 @@
   });
   function restartFromCanvas(){
     if(portraitBlocked)return;
-    restartMatch('リスタート。AIの学習もリセットした。');
+    restartMatch('リスタート。敵の学習もリセットした。');
     openPrep('restart');
   }
   cornerRestart.addEventListener('click',restartFromCanvas);
@@ -2944,7 +3544,7 @@
     prepArmorBtns.push(btn);
   });
   var prepAmmoEl=document.getElementById('va-prep-ammo');
-  var AMMO_FEATS=['貫通力1・試し撃ちと主力','貫通力3・高防具用','威力1.6倍・貫通力1か2（ランダム）'];
+  var AMMO_FEATS=['貫通1・試し撃ち','貫通3・高防具用','威力1.6倍・貫通1か2'];
   AMMO_TYPES.forEach(function(t,type){
     var row=document.createElement('div');
     row.className='va-prep-ammo-row';
@@ -2976,6 +3576,38 @@
     });
     prepAmmoControls.push(control);
   });
+  var prepEnemiesEl=document.getElementById('va-prep-enemies');
+  ENEMY_MODES.forEach(function(mode){
+    var btn=document.createElement('button');
+    btn.type='button';
+    btn.className='va-prep-enemy-btn';
+    btn.setAttribute('aria-pressed','false');
+    btn.innerHTML='<div class="ecount">'+mode.label+'</div>'
+      +'<div class="edesc">'+mode.desc+'</div>';
+    btn.addEventListener('click',function(){
+      if(!prepDraft)return;
+      prepDraft.enemyMode=mode.id;
+      renderPrep();
+    });
+    prepEnemiesEl.appendChild(btn);
+    prepEnemyBtns.push(btn);
+  });
+  var prepRegionsEl=document.getElementById('va-prep-regions');
+  REGIONS.forEach(function(region){
+    var btn=document.createElement('button');
+    btn.type='button';
+    btn.className='va-prep-enemy-btn';
+    btn.setAttribute('aria-pressed','false');
+    btn.innerHTML='<div class="ecount">'+region.name+'</div>'
+      +'<div class="edesc">'+region.desc+'</div>';
+    btn.addEventListener('click',function(){
+      if(!prepDraft)return;
+      prepDraft.region=region.id;
+      renderPrep();
+    });
+    prepRegionsEl.appendChild(btn);
+    prepRegionBtns.push(btn);
+  });
   [0,1,2].forEach(function(type){
     document.getElementById('va-ammo-'+type).addEventListener('click',function(){
       if(prepOpen)return; // 準備中は配分で決める
@@ -2983,35 +3615,28 @@
       root.focus();
     });
   });
-  var selectA=document.getElementById('va-personality-a');
-  var selectB=document.getElementById('va-personality-b');
-  PERSONALITIES.forEach(function(p,i){
-    var oa=document.createElement('option');oa.value=i;oa.textContent=p.name;selectA.appendChild(oa);
-    var ob=document.createElement('option');ob.value=i;ob.textContent=p.name;selectB.appendChild(ob);
-  });
-  selectA.value='1';selectB.value='5';
   function restartMatch(message){
-    A=new Agent('P',Number(selectA.value),'#0284c7',0);
-    B=new Agent('AI',Number(selectB.value),'#e11d48',1);
+    A=new Agent('P',1,'#0284c7',0);
+    brain=freshBrain(); // 共有学習をリセット
+    totalKills=0;
+    createEnemies(false);
     bulletsA=[];bulletsB=[];soundIndicators=[];floaters=[];now=0;sampleTimer=0;rounds=1;stallTimer=0;
     playerAmmoType=A.currentAmmo;
     resetTouchInputs();setTouchScope(false);aimAngle=0;
     pStats=freshPlayerStats();roundStartTime=0;firstDamageBy=null;
     pretrainAI();
-    setStatus((message||('あなた vs '+B.config.name+'。AIはまだあなたの癖を知らない。'))
-      +' 準備フェーズで装備を選んで出撃しよう（今の装備は'+loadoutSummary(loadout)+'）。');
+    setStatus((message||('あなた vs 敵'+enemyModeInfo(loadout.enemyMode).label+'。敵はまだあなたの癖を知らない。'))
+      +' 拠点で装備を整えて出撃しよう（今の設定は'+loadoutSummary(loadout)+'）。');
   }
-  // 性格変更・学習リセットもリスタートとして準備フェーズから始める
-  selectA.addEventListener('change',function(){restartMatch();openPrep('restart');});
-  selectB.addEventListener('change',function(){restartMatch();openPrep('restart');});
+  // 学習リセットもリスタートとして準備フェーズから始める
   document.getElementById('va-reset').addEventListener('click',function(){
-    restartMatch('学習をリセットした。AIはあなたの癖を忘れた。');
+    restartMatch('学習をリセットした。敵はあなたの癖を忘れた。');
     openPrep('restart');
   });
   refreshTouchUI();
   openPrep('initial');
   checkOrientation();
-  setStatus('準備フェーズで武器・防具・弾配分を選んで出撃しよう。AIはまだあなたの癖を知らない。');
+  setStatus('拠点で武器・防具・弾配分と敵の数（初期値3体）・地域を選んで、出撃ゲートから出撃しよう。敵はまだあなたの癖を知らない。');
   requestAnimationFrame(frame);
 })();
 </script>
