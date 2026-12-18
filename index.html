@@ -44,14 +44,6 @@
   .va-tab.selected{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
   .va-hints{margin:0;padding-left:20px;line-height:1.7;font-size:13px}
   .va-hints li{margin:4px 0}
-  .va-weapons{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:8px}
-  .va-weapon-card{border:1px solid var(--border);border-radius:12px;padding:10px;background:var(--surface);color:var(--text);font:inherit;text-align:left;cursor:pointer}
-  .va-weapon-card:hover{border-color:var(--accent)}
-  .va-weapon-card.selected{border:2px solid var(--accent);padding:9px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--accent)}
-  .va-weapon-card .wname{font-weight:700;font-size:14px;line-height:1.35}
-  .va-weapon-card .wfeat{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.5}
-  .va-weapon-card .wstat{font-size:12px;margin-top:6px;line-height:1.6}
-  .va-weapon-card .wstat b{color:var(--accent)}
   .va-ammo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
   .va-ammo-card{border:1px solid var(--border);border-radius:12px;padding:8px 10px;background:var(--surface);color:var(--text);font:inherit;text-align:left;cursor:pointer}
   .va-ammo-card:hover{border-color:var(--accent)}
@@ -165,7 +157,6 @@
     #va-root{max-width:min(760px,calc((100dvh - 16px)*1.636))!important}
   }
   @media (max-width:520px){
-    .va-weapons{grid-template-columns:repeat(2,1fr)}
     .va-table{font-size:10px}
     .va-bar-row{grid-template-columns:72px 1fr 56px}
   }
@@ -193,11 +184,6 @@
     <label>AIの性格 <select id="va-personality-b" style="font:inherit;padding:5px;border-radius:8px"></select></label>
     <span style="color:var(--muted)">視野は照準方向150度だけ（周囲95pxは気配）。視野外と障害物の裏は黒く、音は黄色い方向表示で分かる。右クリック長押しでスコープ（約1.8倍・視野90度・移動0.6倍・ブレ半分）。AIはあなたの動き・攻撃・フェイント・ローリングを学習する。静止や草むらでは気づかれにくいが、速い動きや発砲で位置がばれる。狙撃・暗殺・接近型は草むらに潜伏しやすい。20秒ダメージがなければAIが探しに来る。武器・防具Lv0〜3・弾配分は準備フェーズで自由に選べる（AIの装備はランダムで、自分の防具レベルと耐久だけ表示される）。貫通力が防具に足りないとダメージは50%（1段階下）/20%（2段階以上下）に減り、貫通しない命中8発で防具が1段階壊れる。弾は通常弾（貫通1・最大120発）／高貫通弾（貫通3）／高火力弾（威力1.6倍・貫通1か2）の3種類で、特殊弾は合計16発まで。AIは通常弾の試し撃ちであなたの防具を推定して切り替えてくる。近接・背後奇襲は防具を無視する。</span>
   </div>
-  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:12px">
-    <div style="font-weight:700;font-size:14px">武器を選択</div>
-    <div style="font-size:11px;color:var(--muted)">準備フェーズでも選べる。対戦中でも変更できる（次の射撃から反映）</div>
-  </div>
-  <div id="va-weapons" class="va-weapons" role="group" aria-label="武器を選択"></div>
   <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:12px">
     <div style="font-weight:700;font-size:14px">弾を選択</div>
     <div style="font-size:11px;color:var(--muted)">キー1/2/3でも切り替え。所持数は準備フェーズで配分し、ラウンドごとにその配分で補充</div>
@@ -724,7 +710,7 @@
   // 停滞防止: どちらにもダメージが入らない時間が20秒続いたら、
   // AIは草むら待ち伏せをやめてプレイヤーの位置へ索敵に来る。
   var stallTimer=0;
-  var playerWeapon=loadout.weapon; // 準備フェーズで選んだ武器（対戦中も変更可）
+  var playerWeapon=loadout.weapon; // 準備フェーズで選んだ武器
   var playerAmmoType=0; // 選択中の弾（0:通常 1:高貫通 2:高火力）。毎ラウンド配分のある最初の種類に戻る
   var prepOpen=false,prepMode='initial'; // 準備フェーズ表示中か／initial・restart・change
   var floaters=[]; // 与ダメージ等の浮き文字（試し撃ちで防具を推定する手がかり）
@@ -2847,7 +2833,7 @@
     var mode=prepMode;
     loadout=cloneLoadout(prepDraft);
     prepDraft=null;
-    selectWeapon(loadout.weapon,false);
+    selectWeapon(loadout.weapon);
     resetRound(null); // 選んだ装備でラウンド開始（AIの装備と高火力貫通は抽選）
     beginPlay();
     setStatus((mode==='change'
@@ -2904,38 +2890,15 @@
     speed=speed===1?2:(speed===2?4:1);
     this.textContent='速度 '+speed+'倍';
   });
-  var weaponsEl=document.getElementById('va-weapons');
-  var weaponCards=[];
-  function selectWeapon(i,announce){
+  // 武器は準備フェーズでのみ選ぶ。出撃時にここで反映する。
+  function selectWeapon(i){
     playerWeapon=i;
-    loadout.weapon=i; // 対戦中に替えた武器も次ラウンドへ引き継ぐ
-    if(prepOpen&&prepDraft){prepDraft.weapon=i;renderPrep();}
+    loadout.weapon=i;
     // 遅い武器の待ち時間が残っていても、新しい武器の発射間隔以上は待たせない
     if(A.fireTimer>WEAPONS[i].interval)A.fireTimer=WEAPONS[i].interval;
-    weaponCards.forEach(function(card,j){
-      card.classList.toggle('selected',j===i);
-      card.setAttribute('aria-pressed',j===i?'true':'false');
-    });
-    if(announce)setStatus('武器を'+WEAPONS[i].name+'に変更した。次の射撃から反映される。');
   }
-  WEAPONS.forEach(function(w,i){
-    var card=document.createElement('button');
-    card.type='button';
-    card.className='va-weapon-card';
-    card.setAttribute('aria-pressed','false');
-    card.innerHTML='<div class="wname">'+w.name+'</div>'
-      +'<div class="wfeat">'+w.feature+'</div>'
-      +'<div class="wstat">威力 <b>'+w.damage+(w.pellets>1?'×'+w.pellets+'発':'')+'</b><br>発射間隔 <b>'+w.interval.toFixed(2)+'秒</b></div>';
-    card.addEventListener('click',function(){
-      if(prepOpen)return; // 準備中は準備フェーズ側で選ぶ（戻るで変更なしに戻れるように）
-      selectWeapon(i,true);
-      root.focus();
-    });
-    weaponsEl.appendChild(card);
-    weaponCards.push(card);
-  });
-  selectWeapon(loadout.weapon,false);
-  // 準備フェーズのコントロール（武器カードは既存カードの表示を流用）
+  selectWeapon(loadout.weapon);
+  // 準備フェーズのコントロール
   var prepWeaponsEl=document.getElementById('va-prep-weapons');
   WEAPONS.forEach(function(w,i){
     var btn=document.createElement('button');
