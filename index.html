@@ -4901,7 +4901,20 @@
   });
   function restartFromCanvas(){
     if(portraitBlocked)return;
-    restartMatch('リスタート。敵の学習もリセットした。');
+    // リスタートは敵の学習だけを初期化し、アカウントの記録は保持する
+    // （データ保存版と同じ扱い。所持金・戦績・難易度などを消さない）。
+    var kept={
+      money:money,bonusAmmo:bonusAmmo.slice(),lootStats:lootStats,
+      escapes:escapeStats.escapes,kills:totalKills,rounds:rounds,
+      wins:A.wins,losses:brain.wins,
+      difficulty:{level:difficulty.level,enabled:difficulty.enabled,
+        history:difficulty.history.slice()}
+    };
+    restartMatch('リスタート。敵の学習だけリセットした。記録は残っている。');
+    money=kept.money;bonusAmmo=kept.bonusAmmo;lootStats=kept.lootStats;
+    escapeStats={escapes:kept.escapes};totalKills=kept.kills;rounds=kept.rounds;
+    A.wins=kept.wins;brain.wins=kept.losses;difficulty=kept.difficulty;
+    saveAccountRecord();
     openPrep('restart');
   }
   cornerRestart.addEventListener('click',restartFromCanvas);
