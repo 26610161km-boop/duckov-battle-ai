@@ -411,6 +411,10 @@
                 <div id="va-prep-regions" class="va-prep-enemies" role="group" aria-label="地域を選択"></div>
                 <div class="va-board-note">収納の中身も地域で変わる：草原=通常弾と少額／廃墟=金銭多め／森林=高火力弾多め／工場跡=高貫通弾多め</div>
               </div>
+              <div>
+                <div class="va-board-label">難易度 <span class="hint">プレイヤーの強さで自動調整</span></div>
+                <div id="va-prep-difficulty"></div>
+              </div>
             </div>
           </section>
           <section class="va-facility fac-ammo" aria-label="弾薬箱">
@@ -1467,7 +1471,9 @@
   };
   Agent.prototype.resetPosition=function(countEquipment,preserveEstimate){
     this.x=this.side===0?300:this.spawnX;this.y=this.side===0?800:this.spawnY;
-    this.vx=0;this.vy=0;this.r=17;this.maxHp=this.personality===5?95:100;this.hp=this.maxHp;
+    this.vx=0;this.vy=0;this.r=17;
+    this.maxHp=this.side===0?100:diffEnemyHp()-(this.personality===5?5:0);
+    this.hp=this.maxHp;
     this.alive=true;this.meleeWindup=-1;this.meleeCooldown=0;this.meleeFlash=0;this.meleeTarget=null;
     this.invuln=0;this.dashCooldown=0;this.detect=0;
     this.fireTimer=this.side===0?0:0.8;
@@ -1490,7 +1496,7 @@
       this.armorLevel=loadout.armor;
       this.ammo=loadout.ammo.slice();
     }else{
-      this.armorLevel=Math.floor(rand()*4);
+      this.armorLevel=rollEnemyArmor(); // 難易度で防具分布が変わる
       this.ammo=AMMO_TYPES.map(function(t){return t.count;});
     }
     // マガジンへ装填する（残りが予備弾）。特殊弾は配分がマガジン容量未満なら
@@ -1636,6 +1642,69 @@
   var ESCAPE_TIME_SECONDS=90;
   var exits=[],escapeUnlocked=false,escapeNeedKills=2,allCleared=false;
   var escapeStats={escapes:0}; // 脱出成功回数（累積）
+  // 動的難易度: Lv1〜10（開始Lv5）。脱出成功で+1、全員倒して脱出するとさらに+1、
+  // 倒れると-1。被ダメージが少ない／撃破が多いほど上がりやすい（確率で追加+1）。
+  // 1ラウンドの変化は最大±2。OFFにするとLv5固定。
+  var difficulty={level:5,enabled:true,
+    history:[{round:1,level:5,change:0,reason:'開始'}]};
+  var roundDamageTaken=0; // このラウンドでプレイヤーが受けたダメージ合計
+  function difficultyLevel(){return difficulty.enabled?difficulty.level:5;}
+  function diffLerp(low,high){ // Lv1でlow、Lv10でhighへ線形補間
+    return low+(high-low)*(difficultyLevel()-1)/9;
+  }
+  function diffSpreadMult(){return diffLerp(1.6,0.55);} // 敵の照準ブレ倍率
+  function diffDetectMult(){return diffLerp(0.7,1.5);} // 敵の発見度の溜まりやすさ
+  function diffEnemyHp(){return Math.round(diffLerp(90,120));} // 敵HP（暗殺型は-5）
+  function diffBurstBonus(){return Math.round(diffLerp(-1,3));} // バースト発数の増減
+  function diffBurstPauseMult(){return diffLerp(1.35,0.65);} // バースト間隔の倍率
+  function rollEnemyArmor(){
+    // 難易度が高いほど高防具が出やすい分布（Lv1:平均約0.9 / Lv5:1.5 / Lv10:約2.3）
+    var bias=(difficultyLevel()-5)*0.16;
+    var r=rand()+bias;
+    if(r<0.25)return 0;
+    if(r<0.55)return 1;
+    if(r<0.82)return 2;
+    return 3;
+  }
+  function difficultySummary(){
+    var lv=difficultyLevel();
+    return '難易度 Lv'+lv+(difficulty.enabled?'':'（固定）')
+      +'：敵HP'+diffEnemyHp()+'・照準ブレ×'+diffSpreadMult().toFixed(2)
+      +'・発見速度×'+diffDetectMult().toFixed(2)
+      +'・バースト'+(diffBurstBonus()>=0?'+':'')+diffBurstBonus()+'発';
+  }
+  // ラウンド終了時の難易度調整。result: 'player'（脱出）| 'enemy'（死亡）
+  function adjustDifficulty(result){
+    if(!difficulty.enabled)return '';
+    var change=0,reasons=[];
+    if(result==='player'){
+      change+=1;reasons.push('脱出成功+1');
+      var total=enemyModeInfo(loadout.enemyMode).count;
+      var allKilled=loadout.enemyMode!=='wave'&&killsThisRound>=total;
+      if(allKilled){change+=1;reasons.push('全員撃破+1');}
+      // 被ダメージが少ないほど、撃破が多いほど追加で上がりやすい
+      var bonusChance=0;
+      if(roundDamageTaken<=15)bonusChance+=0.5;
+      else if(roundDamageTaken<=40)bonusChance+=0.25;
+      if(killsThisRound>=5)bonusChance+=0.4;
+      else if(killsThisRound>=3)bonusChance+=0.2;
+      if(change<2&&rand()<bonusChance){change+=1;reasons.push('好調ボーナス+1');}
+    }else{
+      change-=1;reasons.push('死亡-1');
+      if(roundDamageTaken>=120&&killsThisRound===0&&rand()<0.5){
+        change-=1;reasons.push('大敗-1');
+      }
+    }
+    change=Math.max(-2,Math.min(2,change));
+    var before=difficulty.level;
+    difficulty.level=Math.max(1,Math.min(10,difficulty.level+change));
+    var applied=difficulty.level-before;
+    difficulty.history.push({round:rounds,level:difficulty.level,change:applied,
+      reason:reasons.join('、'),kills:killsThisRound,
+      damageTaken:Math.round(roundDamageTaken)});
+    return '難易度 Lv'+before+'→Lv'+difficulty.level
+      +'（'+(applied>0?'+':'')+applied+'：'+reasons.join('、')+'）。';
+  }
   var playerWeapon=loadout.weapon; // 準備フェーズで選んだ武器
   var playerAmmoType=0; // 選択中の弾（0:通常 1:高貫通 2:高火力）。毎ラウンド配分のある最初の種類に戻る
   var prepOpen=false,prepMode='initial'; // 準備フェーズ表示中か／initial・restart・change
@@ -1716,7 +1785,7 @@
     stallTimer=0;
     aimAngle=0; // スマホ照準はスポーン時の向き（右）に戻す
     if(typeof setTouchScope==='function')setTouchScope(false);
-    roundStartTime=now;firstDamageBy=null;
+    roundStartTime=now;firstDamageBy=null;roundDamageTaken=0;
     bulletsA=[];bulletsB=[];soundIndicators=[];
     [A.learner,brain.learner].forEach(function(l){
       l.lastShotAt=-1;
@@ -1821,7 +1890,7 @@
       if(actorInGrass(opp)){
         grassFactor=oppSpeed<60?0.2:(oppSpeed<150?0.45:0.7);
       }
-      var rate=6*angleFactor*Math.pow(260/(260+dist),1.5)*moveFactor*stealthFactor*grassFactor;
+      var rate=6*angleFactor*Math.pow(260/(260+dist),1.5)*moveFactor*stealthFactor*grassFactor*diffDetectMult();
       self.detect=clamp(self.detect+rate*dt,0,1.2);
       // 気づきかけ（detect>0.25）になったら、視覚刺激のあった位置を追跡対象にする。
       // 射線が切れたらこの位置で止まるので、障害物越しに正確に追い続けることはない。
@@ -2027,7 +2096,7 @@
     // 近距離では照準が追いつかずブレる。詰めても必中にならない。
     var closeFactor=Math.max(0,Math.min(1,(200-dist)/200));
     var trackingSpread=Math.pow(closeFactor,1.4)*0.60;
-    angle+=(rand()*2-1)*((1-self.learner.confidence())*0.34+trackingSpread)*weapon.spread;
+    angle+=(rand()*2-1)*((1-self.learner.confidence())*0.34+trackingSpread)*weapon.spread*diffSpreadMult();
     if(isStealthed(opp,self))angle+=(rand()*2-1)*0.5;
     var bucket=dist<130?0:(dist<230?1:2);
     if(self.prevAmmoType>=0&&self.prevAmmoType!==ammoType)self.ammoSwitches++;
@@ -2324,7 +2393,7 @@
         }else if(target===A){
           noteFirstDamage('ai');
           pStats.taken.bullet.count++;
-          pStats.taken.bullet.damage+=actual;
+          pStats.taken.bullet.damage+=actual;roundDamageTaken+=actual;
         }
         shooter.addReward(actual);
         target.addReward(-actual);
@@ -2415,7 +2484,7 @@
         if(def===A){
           noteFirstDamage('ai');
           var takenKind=backstab?pStats.taken.backstab:pStats.taken.melee;
-          takenKind.count++;takenKind.damage+=damage;
+          takenKind.count++;takenKind.damage+=damage;roundDamageTaken+=damage;
         }
         var away=norm(def.x-atk.x,def.y-atk.y);
         def.x+=away[0]*90;def.y+=away[1]*90;
@@ -2826,6 +2895,8 @@
   // ラウンド終了で拠点（準備画面）へ戻る。脱出成功なら勝ち、倒れたら敗北。
   // 金銭・漁った物・学習・装備は保持し、出撃ゲートから次のラウンドへ。
   function endRoundToBase(result,message){
+    var diffNote=adjustDifficulty(result);
+    if(diffNote)message+=' '+diffNote;
     if(result==='player')A.wins++;else brain.wins++;
     pStats.completedRounds++;
     pStats.roundTimeSum+=Math.max(0,now-roundStartTime);
@@ -3027,14 +3098,14 @@
       if(en.visible&&!lineBlocked(en.x,en.y,A.x,A.y)){
         shoot(en,A,bulletsB,ammoType);
         en.mags[ammoType]--;
-        if(en.burstLeft<=0)en.burstLeft=randInt(weapon.burst[0],weapon.burst[1]);
+        if(en.burstLeft<=0)en.burstLeft=Math.max(1,randInt(weapon.burst[0],weapon.burst[1])+diffBurstBonus());
         en.burstLeft--;
         // バースト中は武器の発射レート、撃ち終わったら間を置く
         en.fireTimer=en.burstLeft>0
           ?(weapon.enemyInterval||weapon.interval)
           :(weapon.burstPause[1]>0
             ?(weapon.burstPause[0]+rand()*(weapon.burstPause[1]-weapon.burstPause[0]))
-              *en.config.pauseMult
+              *en.config.pauseMult*diffBurstPauseMult()
             :weapon.interval);
         if(en.mags[ammoType]<=0&&en.ammo[ammoType]>0)startReload(en,false);
       }else en.fireTimer=0.12;
@@ -3596,7 +3667,7 @@
     refreshRepresentative();
     document.getElementById('va-a-title').textContent='あなた';
     document.getElementById('va-b-title').textContent=
-      '敵 '+enemyModeInfo(loadout.enemyMode).label+'（生存 '+aliveEnemies().length+'体 / 撃破 '+killsThisRound+'体）';
+      '敵 '+enemyModeInfo(loadout.enemyMode).label+'（生存 '+aliveEnemies().length+'体 / 撃破 '+killsThisRound+'体）難易度Lv'+difficultyLevel()+(difficulty.enabled?'':'（固定）');
     document.getElementById('va-a-habit').textContent='青があなた。赤系が学習を共有する敵たち';
     document.getElementById('va-b-habit').textContent=
       aliveEnemies().map(function(en){return en.name+'・'+en.config.name;}).join(' / ')
@@ -3609,6 +3680,7 @@
       '<br>防具 Lv'+A.armorLevel+(A.armorLevel>0?'（耐久: 貫通しない命中あと'+(8-A.armorNonPenHits)+'発で低下）':'')+
       ' / 予備 通常'+A.ammo[0]+'・高貫通'+A.ammo[1]+'・高火力'+A.ammo[2]+'（高火力の貫通力'+A.highFirePen+'）'+
       ' / リロード '+A.reloads+'回 / 脱出 '+escapeStats.escapes+'回'+
+      '<br>'+difficultySummary()+
       '<br>脱出口 '+(escapeUnlocked?'開放中（緑の印へ向かって脱出）':'ロック中（'+escapeConditionText()+'）')+
       '<br>HP '+Math.ceil(A.hp)+' / 射撃 '+A.hits+'/'+A.shots+'命中 / 近接 '+A.meleeHits+'/'+A.meleeSwings+
       '<br>ローリング '+(A.rollTimer>0?'回転中':(A.dashCooldown<=0?'使用可':'充電中'))+' / 敵に見えている: '+(anyEnemyVisible()?'はい（'+aliveEnemies().filter(function(en){return en.visible;}).length+'体）':'いいえ')+'（最大発見度 '+Math.round(Math.min(1,maxEnemyDetect())*100)+'%）'+
@@ -3675,6 +3747,8 @@
              enemyPersonalities:aliveEnemies().map(function(en){return en.config.name;}),
              aiStyleSwitches:brain.switches,playerWeapon:WEAPONS[playerWeapon].name,
              escapes:escapeStats.escapes,playerReloads:A.reloads,enemyReloads:brain.reloads,
+             difficultyLevel:difficultyLevel(),dynamicDifficulty:difficulty.enabled,
+             difficultyHistory:difficulty.history,
              exitUnlocked:escapeUnlocked,
              exitCondition:escapeUnlocked?'開放中':escapeConditionText()},
       enemies:{
@@ -3914,6 +3988,8 @@
         pStats.firstStrikeRounds+' / '+pStats.completedRounds+'ラウンドで先にダメージを与えた')
       +dataCard('脱出回数',escapeStats.escapes+'回',
         '脱出口は'+(escapeUnlocked?'開放中':'ロック中（'+escapeConditionText()+'）'))
+      +dataCard('難易度','Lv'+difficultyLevel()+(difficulty.enabled?'（自動調整）':'（固定）'),
+        difficultySummary()+' / 推移：'+difficulty.history.map(function(h){return 'Lv'+h.level;}).join('→'))
       +dataCard('リロード回数',A.reloads+'回',WEAPONS[playerWeapon].name+'（マガジン'
         +WEAPONS[playerWeapon].mag+'発・リロード'+WEAPONS[playerWeapon].reload.toFixed(1)+'秒）')
       +dataCard('与ダメージ合計',fmtDamage(t.dealt),'銃弾 '+fmtDamage(pStats.dealtBullet)+' / 近接 '+pStats.dealtMelee)
@@ -4298,6 +4374,33 @@
     prepDraft.ammo[type]=clamp(Math.round(value),draftAmmoMin(type),draftAmmoMax(type));
     renderPrep();
   }
+  var difficultyEl=document.getElementById('va-prep-difficulty');
+  function renderDifficultyBoard(){
+    if(!difficultyEl)return;
+    var lv=difficultyLevel();
+    var bar='';
+    for(var i=1;i<=10;i++){
+      bar+='<span style="display:inline-block;width:9%;height:10px;margin-right:1%;border-radius:2px;background:'
+        +(i<=lv?(i<=3?'#22c55e':(i<=6?'#eab308':(i<=8?'#f97316':'#ef4444'))):'rgba(148,163,184,.25)')
+        +'"></span>';
+    }
+    difficultyEl.innerHTML=
+      '<div style="font-weight:700">難易度 Lv'+lv+' / 10'+(difficulty.enabled?'':'（固定）')+'</div>'
+      +'<div style="margin:4px 0">'+bar+'</div>'
+      +'<div class="va-board-note">'+difficultySummary()
+      +'。脱出で+1、全員倒して脱出でさらに+1、倒れると-1。被ダメージが少ない・撃破が多いほど上がりやすい。</div>'
+      +'<button type="button" class="va-prep-enemy-btn" id="va-difficulty-toggle" aria-pressed="'
+      +(difficulty.enabled?'true':'false')+'"><div class="ecount">自動調整 '
+      +(difficulty.enabled?'ON':'OFF')+'</div><div class="edesc">'
+      +(difficulty.enabled?'プレイヤーの強さでLv1〜10を自動調整':'Lv5固定で戦う')+'</div></button>';
+    document.getElementById('va-difficulty-toggle').addEventListener('click',function(){
+      difficulty.enabled=!difficulty.enabled;
+      renderPrep();
+      setStatus(difficulty.enabled
+        ?'難易度の自動調整をONにした（現在Lv'+difficulty.level+'）。'
+        :'難易度の自動調整をOFFにした（Lv5固定）。');
+    });
+  }
   function renderPrep(){
     if(!prepDraft)return;
     prepWeaponBtns.forEach(function(btn,i){
@@ -4344,6 +4447,7 @@
         :('次の出撃に上乗せ予定：+'+bonusAmmo[item.type]+'発');
     });
     prepRound.textContent='第'+rounds+'ラウンド vs 敵'+enemyModeInfo(prepDraft.enemyMode).label+'・'+regionInfo(prepDraft.region).name+'（性格ランダム）';
+    renderDifficultyBoard();
     // 拠点中央のキャラへ選択を即反映する（武器名・銃の形・防具Lvとリング・弾・作戦）
     var bw=WEAPONS[prepDraft.weapon];
     baseWeaponEl.textContent=bw.name+'（'+bw.feature+'）';
@@ -4634,6 +4738,9 @@
     totalKills=0;
     money=0;bonusAmmo=[0,0,0];lootStats=freshLootStats();
     escapeStats={escapes:0};escapeUnlocked=false;allCleared=false;
+    difficulty={level:5,enabled:difficulty.enabled,
+      history:[{round:1,level:5,change:0,reason:'リスタート'}]};
+    roundDamageTaken=0;
     corpses=[];searching=null;
     createEnemies(false);
     spawnContainers();
