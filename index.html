@@ -470,12 +470,12 @@
 
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;font-size:12px">
     <div style="border:1px solid var(--border);border-radius:12px;padding:10px;background:var(--surface)">
-      <div style="font-weight:700;color:#38bdf8"><span id="va-a-title">あなた</span> <span id="va-a-wins">0勝</span></div>
+      <div style="font-weight:700;color:#38bdf8"><span id="va-a-title">あなた</span></div>
       <div id="va-a-habit" style="color:var(--muted);margin-top:4px">青があなた。赤系が学習を共有する敵たち</div>
       <div id="va-a-stats" style="margin-top:6px;line-height:1.7">観測中</div>
     </div>
     <div style="border:1px solid var(--border);border-radius:12px;padding:10px;background:var(--surface)">
-      <div style="font-weight:700;color:#fb7185"><span id="va-b-title">敵 3体</span> <span id="va-b-wins">0勝</span></div>
+      <div style="font-weight:700;color:#fb7185"><span id="va-b-title">敵 3体</span></div>
       <div id="va-b-habit" style="color:var(--muted);margin-top:4px">性格はランダム。学習は全敵で共有</div>
       <div id="va-b-stats" style="margin-top:6px;line-height:1.7">観測中</div>
     </div>
@@ -3672,8 +3672,6 @@
     document.getElementById('va-b-habit').textContent=
       aliveEnemies().map(function(en){return en.name+'・'+en.config.name;}).join(' / ')
       +'（学習は全敵で共有）';
-    document.getElementById('va-a-wins').textContent=A.wins+'勝';
-    document.getElementById('va-b-wins').textContent=brain.wins+'勝';
     document.getElementById('va-a-stats').innerHTML=
       '武器 '+WEAPONS[playerWeapon].name+'（'+WEAPONS[playerWeapon].rpmLabel+'） / 弾 '+AMMO_TYPES[playerAmmoType].name+'（貫通力'+ammoPenetration(A,playerAmmoType)+'）'+
       ' / マガジン '+A.mags[playerAmmoType]+'/'+WEAPONS[playerWeapon].mag+(A.reloading>0?'（リロード中）':'')+
@@ -3977,8 +3975,7 @@
   function renderPlayerDataHtml(){
     var t=playerTotals(),html='';
     var avgRound=pStats.completedRounds?(pStats.roundTimeSum/pStats.completedRounds).toFixed(1)+'秒':'—';
-    html+='<h3>勝敗とラウンド</h3><div class="va-cards">'
-      +dataCard('勝敗',A.wins+'勝 '+brain.wins+'敗','勝率 '+pct(A.wins,A.wins+brain.wins))
+    html+='<h3>ラウンド</h3><div class="va-cards">'
       +dataCard('地域',regionInfo(loadout.region).name,regionInfo(loadout.region).desc)
       +dataCard('敵の数設定',enemyModeInfo(loadout.enemyMode).label,
         '生存 '+aliveEnemies().length+'体 / このラウンドの撃破 '+killsThisRound+'体 / 累計撃破 '+totalKills+'体')
