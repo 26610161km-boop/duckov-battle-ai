@@ -289,6 +289,7 @@
       <div style="font-size:12px;color:var(--muted)">WASD/矢印で移動、マウスで照準、クリック/Spaceで射撃（フルオート武器は長押し）、右クリック長押し：スコープ、Shiftでローリング、Fで近接、Rでリロード、Eで収納・死体を漁る／開いた脱出口から脱出、1/2/3で弾切り替え、Esc：ポーズ。脱出口は敵を半数以上倒す（無限ウェーブは5体）か90秒経過で開き、脱出すると拠点に戻る。画面をクリックしてから操作。スマホは横画面で、左スティック移動・右ドラッグで照準回転・ボタンで射撃/ロール/近接/スコープ/弾切り替え/リロード/調べる（脱出も調べるボタン）</div>
     </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
+      <button id="va-mute" aria-pressed="false" style="border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:99px;padding:7px 12px;font:inherit;cursor:pointer">音 ON</button>
       <button id="va-pause" style="border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:99px;padding:7px 12px;font:inherit;cursor:pointer">ポーズ</button>
       <button id="va-speed" style="border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:99px;padding:7px 12px;font:inherit;cursor:pointer">速度 1倍</button>
       <button id="va-switch" style="border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:99px;padding:7px 12px;font:inherit;cursor:pointer">攻撃変更 ON</button>
@@ -574,7 +575,7 @@
   // 1500,220・1500,1380／ウェーブ補充地点）と重ならない配置にしてある。
   // 収納の中身も地域で変わる（CONTAINER_LAYOUTS と rollContainerContents 参照）。
   var REGIONS=[
-    {id:'grassland',name:'草原',desc:'障害物12・草むら8。標準の地形、収納6（通常弾と少額）',
+    {id:'grassland',name:'草原',desc:'障害物12・草むら8。標準の地形、収納6（通常弾と少額）。屋外：音は素直に届く',
      floor:'#182642',wall:'#334155',wallEdge:'#64748b',
      obstacles:[
        {x:560,y:300,w:180,h:60},{x:560,y:1240,w:180,h:60},
@@ -590,7 +591,7 @@
        {x:820,y:400,w:200,h:120},{x:1380,y:400,w:200,h:120},
        {x:820,y:1080,w:200,h:120},{x:1380,y:1080,w:200,h:120}
      ]},
-    {id:'ruins',name:'廃墟',desc:'障害物18・草むら3。遮蔽の多い近距離戦、収納10（金銭多め）',
+    {id:'ruins',name:'廃墟',desc:'障害物18・草むら3。遮蔽の多い近距離戦、収納10（金銭多め）。半屋内：音が少し響き、遠くまで届くが方向がぼやける',
      floor:'#211d24',wall:'#4b4038',wallEdge:'#8a7968',
      obstacles:[
        {x:560,y:260,w:170,h:55},{x:560,y:1285,w:170,h:55},
@@ -607,7 +608,7 @@
        {x:120,y:120,w:220,h:140},{x:2060,y:1340,w:220,h:140},
        {x:820,y:1080,w:200,h:120}
      ]},
-    {id:'forest',name:'森林',desc:'障害物6・草むら14。潜伏しやすい、収納6（高火力弾多め）',
+    {id:'forest',name:'森林',desc:'障害物6・草むら14。潜伏しやすい、収納6（高火力弾多め）。屋外：音は素直に届く',
      floor:'#10241b',wall:'#2f4034',wallEdge:'#5b7a63',
      obstacles:[
        {x:900,y:650,w:90,h:300},{x:1410,y:650,w:90,h:300},
@@ -623,7 +624,7 @@
        {x:420,y:960,w:200,h:120},{x:1780,y:920,w:200,h:120},
        {x:1020,y:560,w:240,h:110},{x:1020,y:930,w:240,h:110}
      ]},
-    {id:'factory',name:'工場跡',desc:'壁の区画・草むらなし。室内戦寄り、収納10（高貫通弾多め）',
+    {id:'factory',name:'工場跡',desc:'壁の区画・草むらなし。室内戦寄り、収納10（高貫通弾多め）。室内：音が反響して遠くまで届くが、位置はかなりぼやける',
      floor:'#1a1f28',wall:'#3d4654',wallEdge:'#7c8aa0',
      obstacles:[
        {x:780,y:120,w:36,h:440},{x:780,y:720,w:36,h:360},{x:780,y:1240,w:36,h:240},
@@ -639,6 +640,102 @@
   function regionInfo(id){
     for(var i=0;i<REGIONS.length;i++)if(REGIONS[i].id===id)return REGIONS[i];
     return REGIONS[0];
+  }
+  // 地域の音響: 室内は音が反響して遠くまで届く（level倍率）が位置がぼやける（error倍率）。
+  // 障害物越しの減衰も室内では緩い（muffle）。wetは効果音のリバーブ量。
+  var ACOUSTICS={
+    grassland:{label:'屋外',level:1,error:1,muffle:0.30,wet:0.04},
+    forest:{label:'屋外',level:1,error:1,muffle:0.30,wet:0.04},
+    ruins:{label:'半屋内・反響あり',level:1.25,error:1.35,muffle:0.40,wet:0.30},
+    factory:{label:'室内・強い反響',level:1.6,error:1.8,muffle:0.50,wet:0.55}
+  };
+  function acoustics(){return ACOUSTICS[loadout.region]||ACOUSTICS.grassland;}
+
+  // ---- 効果音（WebAudioで合成。外部ファイルなし） ----
+  var audioCtx=null,audioMaster=null,audioWet=null,audioMuted=false;
+  function ensureAudio(){
+    if(audioCtx){if(audioCtx.state==='suspended')audioCtx.resume();return;}
+    try{
+      var AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC)return;
+      audioCtx=new AC();
+      audioMaster=audioCtx.createGain();audioMaster.gain.value=audioMuted?0:0.9;
+      audioMaster.connect(audioCtx.destination);
+      // 反響用コンボルバ（減衰ノイズのインパルス応答を生成）
+      var conv=audioCtx.createConvolver();
+      var len=Math.floor(audioCtx.sampleRate*1.4);
+      var ir=audioCtx.createBuffer(2,len,audioCtx.sampleRate);
+      for(var ch=0;ch<2;ch++){var d=ir.getChannelData(ch);
+        for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.6);}
+      conv.buffer=ir;
+      audioWet=audioCtx.createGain();audioWet.gain.value=0.04;
+      audioWet.connect(conv);conv.connect(audioMaster);
+    }catch(e){audioCtx=null;}
+  }
+  document.addEventListener('pointerdown',ensureAudio);
+  document.addEventListener('keydown',ensureAudio);
+  function sfxDistGain(x,y){
+    if(typeof A==='undefined'||!A)return 1;
+    var dist=Math.sqrt((x-A.x)*(x-A.x)+(y-A.y)*(y-A.y));
+    return Math.pow(160/(160+dist),1.6);
+  }
+  function sfxNoise(dur,freq,gainVal,x,y){
+    if(!audioCtx||audioMuted)return;
+    var t=audioCtx.currentTime;
+    var n=Math.max(1,Math.floor(audioCtx.sampleRate*dur));
+    var buf=audioCtx.createBuffer(1,n,audioCtx.sampleRate);
+    var d=buf.getChannelData(0);
+    for(var i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,1.8);
+    var src=audioCtx.createBufferSource();src.buffer=buf;
+    var f=audioCtx.createBiquadFilter();f.type='lowpass';f.frequency.value=freq;
+    var g=audioCtx.createGain();
+    var v=gainVal*sfxDistGain(x,y);
+    g.gain.setValueAtTime(v,t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0001,v*0.02),t+dur);
+    src.connect(f);f.connect(g);g.connect(audioMaster);
+    audioWet.gain.value=acoustics().wet;
+    g.connect(audioWet); // 室内ほど反響の尾が付く
+    src.start(t);
+  }
+  function sfxTone(freq0,freq1,dur,gainVal,x,y,type){
+    if(!audioCtx||audioMuted)return;
+    var t=audioCtx.currentTime;
+    var o=audioCtx.createOscillator();o.type=type||'sine';
+    o.frequency.setValueAtTime(freq0,t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(30,freq1),t+dur);
+    var g=audioCtx.createGain();
+    var v=gainVal*sfxDistGain(x,y);
+    g.gain.setValueAtTime(v,t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g);g.connect(audioMaster);
+    audioWet.gain.value=acoustics().wet;
+    g.connect(audioWet);
+    o.start(t);o.stop(t+dur+0.02);
+  }
+  function sfxGun(x,y,weapon){
+    // 銃声の大きさは武器のsoundに比例（サプレッサーは小さい）
+    var loud=Math.min(1,weapon.sound/11);
+    var freq=weapon.sound<=2?900:(weapon.pellets>1?1400:2200);
+    sfxNoise(weapon.pellets>1?0.28:0.16,freq,0.15+0.75*loud,x,y);
+    sfxTone(150,45,0.12,0.35*loud,x,y,'triangle');
+  }
+  function sfxReload(x,y){
+    sfxNoise(0.05,3000,0.18,x,y);
+    setTimeout(function(){sfxNoise(0.05,2400,0.22,x,y);},140);
+  }
+  function sfxHit(x,y,onPlayer){
+    sfxTone(onPlayer?220:520,onPlayer?90:300,0.09,onPlayer?0.5:0.28,x,y,'square');
+  }
+  function sfxLoot(){
+    if(typeof A==='undefined'||!A)return;
+    sfxTone(660,990,0.14,0.25,A.x,A.y,'sine');
+    setTimeout(function(){sfxTone(990,1320,0.16,0.22,A.x,A.y,'sine');},110);
+  }
+  function sfxEscapeOpen(){
+    if(typeof A==='undefined'||!A)return;
+    [523,659,784].forEach(function(f,i){
+      setTimeout(function(){sfxTone(f,f,0.22,0.28,A.x,A.y,'triangle');},i*150);
+    });
   }
   // 準備フェーズで選んだ装備と敵の数。初期値は実験と同じ配分・防具Lv1・敵3体。
   var loadout={weapon:0,armor:1,ammo:[120,8,8],enemyMode:'3',region:'grassland'};
@@ -828,6 +925,7 @@
         floats.push({text:'防具Lv'+A.armorLevel+'に交換！',color:'#facc15'});
       }
     }
+    sfxLoot();
     floats.forEach(function(f,i){
       addFloater(A.x,A.y-44-i*24,f.text,f.color,1.5);
     });
@@ -1054,6 +1152,7 @@
     agent.reloadDuration=weapon.reload;
     agent.reloadType=type;
     agent.reloads++;
+    sfxReload(agent.x,agent.y);
     if(agent===A){
       setStatus('リロード中…（'+weapon.name+'・'+weapon.reload.toFixed(1)+'秒。移動0.7倍、ローリングで中断）');
       aliveEnemies().forEach(function(en,i){hearSound(en,A.x,A.y,0.8,A.color,i>0);});
@@ -1750,10 +1849,11 @@
     // 障害物越しは弱く・位置もぼやけ、速く動く聞き手は自分の音で聞き取りにくい。
     var dist=len(sx-listener.x,sy-listener.y);
     var muffled=lineBlocked(listener.x,listener.y,sx,sy);
-    var intensity=level*Math.pow(120/(120+dist),2);
-    if(muffled)intensity*=0.30;
+    var ac=acoustics();
+    var intensity=level*ac.level*Math.pow(120/(120+dist),2);
+    if(muffled)intensity*=ac.muffle;
     var threshold=len(listener.vx,listener.vy)>150?0.06*1.8:0.06;
-    var displayR=Math.min(1200,120*(Math.sqrt(level/0.06)-1));
+    var displayR=Math.min(1200,120*(Math.sqrt(level*ac.level/0.06)-1));
     if(!noRing)soundRings.push({x:sx,y:sy,r:10,maxR:displayR,life:displayR/620,maxLife:displayR/620,color:color||'#facc15'});
     if(listener===A&&intensity>=threshold){
       var faH=Math.atan2(mouseY-A.y,mouseX-A.x);
@@ -1767,7 +1867,7 @@
       }
     }
     if(intensity<threshold||listener.visible)return;
-    var error=dist*(0.04+0.25*Math.exp(-intensity*3));
+    var error=dist*(0.04+0.25*Math.exp(-intensity*3))*ac.error;
     if(muffled)error*=1.8;
     var ex=clamp(sx+(rand()*2-1)*error,20,W-20);
     var ey=clamp(sy+(rand()*2-1)*error,20,H-20);
@@ -1946,6 +2046,7 @@
       self.shotsByDist[bucket]++;
     }
     hearSound(opp,self.x,self.y,weapon.sound,self.color);
+    sfxGun(self.x,self.y,weapon);
     muzzleFlash(self,opp,weapon.flash);
     opp.learner.recordAttack(dist,self,now);
   }
@@ -2175,6 +2276,7 @@
         var factor=armorDamageFactor(penetration,target.armorLevel);
         var actual=(b.damage||10)*factor;
         target.hp=Math.max(0,target.hp-actual);
+        sfxHit(target.x,target.y,target===A);
         target.invuln=isPellet?0.05:0.15; // 連射で溶けない程度に短め
         shooter.hits++;
         if(b.bucket!==undefined)shooter.hitsByDist[b.bucket]++;
@@ -2673,6 +2775,7 @@
         hearSound(en,A.x,A.y,weapon.sound,A.color,i>0);
         muzzleFlash(A,en,weapon.flash);
       });
+      sfxGun(A.x,A.y,weapon);
     }
     fireHeldPrev=fireHeld;
   }
@@ -2707,6 +2810,7 @@
   function unlockEscape(message){
     if(escapeUnlocked)return;
     escapeUnlocked=true;
+    sfxEscapeOpen();
     addFloater(A.x,A.y-64,'脱出口が開いた！','#4ade80',1.8);
     setStatus(message||('脱出口が開放された！ミニマップの緑の印と方向表示を頼りに脱出口へ向かい、'
       +(touchUiVisible?'「調べる」ボタン':'Eキー')+'で脱出しよう。漁ってからでもよい。'));
@@ -3374,7 +3478,7 @@
       ctx.fillStyle='rgba(255,255,255,.9)';ctx.fill();
     }
     ctx.font='17px sans-serif';ctx.textAlign='left';ctx.textBaseline='alphabetic';
-    var hudText='第'+rounds+'ラウンド / '+regionInfo(loadout.region).name+' / '+now.toFixed(0)+'秒';
+    var hudText='第'+rounds+'ラウンド / '+regionInfo(loadout.region).name+'（'+acoustics().label+'） / '+now.toFixed(0)+'秒';
     var hudEnemies=loadout.enemyMode==='wave'
       ? '無限ウェーブ / 撃破 '+killsThisRound+'体（累計 '+totalKills+'体）/ 敵 '+aliveEnemies().length+'体'
       : '敵 '+enemyModeInfo(loadout.enemyMode).label+' / 残り '+aliveEnemies().length+'体 / 撃破 '+killsThisRound+'体';
@@ -4366,6 +4470,14 @@
     }
   }
   pauseBtn.addEventListener('click',togglePause);
+  var muteBtn=document.getElementById('va-mute');
+  if(muteBtn)muteBtn.addEventListener('click',function(){
+    audioMuted=!audioMuted;
+    muteBtn.textContent=audioMuted?'音 OFF':'音 ON';
+    muteBtn.setAttribute('aria-pressed',audioMuted?'true':'false');
+    if(!audioMuted)ensureAudio();
+    if(audioMaster)audioMaster.gain.value=audioMuted?0:0.9;
+  });
   window.addEventListener('keydown',function(e){
     if(e.key!=='Escape'||e.repeat)return;
     var tag=e.target&&e.target.tagName;
