@@ -311,6 +311,39 @@
     .va-overlay.prep{padding-top:54px}
     .va-base-head{padding-right:0}
   }
+  /* ログイン: アカウントごとの記録をこのブラウザに保存する */
+  .va-login-overlay{position:absolute;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;
+    padding:18px;border-radius:14px;background:
+      radial-gradient(ellipse 70% 48% at 50% -8%,rgba(253,224,71,.22),transparent 64%),
+      linear-gradient(180deg,rgba(15,23,42,.96),rgba(2,6,23,.98))}
+  .va-login-overlay[hidden]{display:none}
+  .va-login-card{width:min(420px,100%);padding:28px 28px 24px;border-radius:18px;color:#fff;
+    background:rgba(15,23,42,.92);border:1px solid rgba(148,163,184,.48);
+    box-shadow:0 24px 60px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.14)}
+  .va-login-title{font-size:clamp(25px,5vw,36px);font-weight:900;letter-spacing:.08em;text-align:center}
+  .va-login-sub{margin:8px 0 20px;color:rgba(255,255,255,.78);font-size:13px;line-height:1.65;text-align:center}
+  .va-login-label{display:block;margin:14px 0 6px;font-size:13px;font-weight:800;color:#e2e8f0}
+  .va-login-input{width:100%;min-height:48px;padding:11px 13px;border-radius:10px;font:inherit;font-size:16px;
+    color:#fff;background:rgba(255,255,255,.09);border:1px solid rgba(148,163,184,.62);outline:none}
+  .va-login-input:focus{border-color:#7dd3fc;box-shadow:0 0 0 3px rgba(56,189,248,.28)}
+  .va-login-error{min-height:22px;margin:10px 0 2px;color:#fda4af;font-size:13px;font-weight:700;line-height:1.5}
+  .va-login-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+  #va-root .va-login-btn{min-height:50px;border-radius:99px;font:inherit;font-size:16px;font-weight:900;cursor:pointer}
+  .va-login-btn.primary{border:none;background:var(--accent);color:#fff;box-shadow:0 10px 24px rgba(37,99,235,.38)}
+  .va-login-btn.secondary{border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.1);color:#fff}
+  .va-login-btn:hover:not(:disabled){filter:brightness(1.14)}
+  .va-login-btn:disabled{opacity:.48;cursor:wait}
+  .va-login-note{margin-top:16px;color:rgba(255,255,255,.62);font-size:11.5px;line-height:1.6;text-align:center}
+  .va-account-summary{font-size:12px;font-weight:800;color:#bae6fd;padding:6px 12px;border-radius:6px;
+    background:rgba(8,47,73,.86);border:1px solid rgba(56,189,248,.55);max-width:100%}
+  #va-prep .va-logout-btn{padding:6px 13px;min-height:34px;border-radius:8px;cursor:pointer;font:inherit;
+    font-size:12.5px;font-weight:800;color:#fff;background:rgba(127,29,29,.78);
+    border:1px solid rgba(252,165,165,.65)}
+  .va-logout-btn:hover{filter:brightness(1.18)}
+  @media (max-width:560px){
+    .va-login-card{padding:22px 18px 18px}
+    .va-login-actions{grid-template-columns:1fr}
+  }
 </style>
 </head>
 <body>
@@ -333,7 +366,7 @@
       <div id="va-prep" aria-label="拠点（準備フェーズ）">
         <div class="va-base-head">
           <div class="va-base-sign"><span class="va-base-title">拠点</span><span class="va-base-sign-sub">BASE ・ 準備フェーズ</span></div>
-          <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center"><button id="va-book-open" class="va-book-btn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>チュートリアル本</button><div id="va-base-money" class="va-base-money">所持金 0金</div><div id="va-prep-round" class="va-base-round"></div></div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center"><button id="va-book-open" class="va-book-btn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>チュートリアル本</button><div id="va-account-summary" class="va-account-summary">未ログイン</div><button id="va-logout" class="va-logout-btn" type="button">ログアウト</button><div id="va-base-money" class="va-base-money">所持金 0金</div><div id="va-prep-round" class="va-base-round"></div></div>
         </div>
         <div id="va-prep-sub" class="va-prep-sub" hidden></div>
         <div class="va-base-grid">
@@ -464,6 +497,22 @@
           <button id="va-book-next" class="va-book-nav" type="button">次へ →</button>
         </div>
       </div>
+    </div>
+    <div id="va-login-overlay" class="va-login-overlay">
+      <form id="va-login-form" class="va-login-card" autocomplete="on">
+        <div class="va-login-title">学習するAIと対戦</div>
+        <div class="va-login-sub">名前とパスワードでログインしてください。<br>戦績・所持金・難易度・装備の記録がアカウントごとに残ります。</div>
+        <label class="va-login-label" for="va-login-name">名前</label>
+        <input id="va-login-name" class="va-login-input" name="username" type="text" autocomplete="username" maxlength="24" required>
+        <label class="va-login-label" for="va-login-password">パスワード</label>
+        <input id="va-login-password" class="va-login-input" name="password" type="password" autocomplete="current-password" minlength="4" required>
+        <div id="va-login-error" class="va-login-error" role="alert" aria-live="polite"></div>
+        <div class="va-login-actions">
+          <button id="va-login-submit" class="va-login-btn primary" type="submit">ログイン</button>
+          <button id="va-register-submit" class="va-login-btn secondary" type="button">新規登録</button>
+        </div>
+        <div class="va-login-note">記録はこのブラウザ内に保存されます。別のブラウザや端末には引き継がれません。</div>
+      </form>
     </div>
     <div id="va-touch-ui" aria-label="スマホ用操作">
       <div id="va-aim-layer" aria-hidden="true"></div>
@@ -3185,6 +3234,7 @@
     aliveEnemies().forEach(function(en){en.finishTactic(result==='player'?-50:50);});
     A.finishTactic(result==='player'?50:-50);
     openPrep('return',message);
+    saveAccountRecord();
     setStatus(message);
   }
   function escapeSuccess(){
@@ -4769,6 +4819,8 @@
     baseMissionEl.textContent='作戦：'+regionInfo(prepDraft.region).name+'・敵'+enemyModeInfo(prepDraft.enemyMode).label+'（性格ランダム）';
     var hasAmmo=prepDraft.ammo.some(function(v){return v>0;});
     sortieBtn.disabled=portraitBlocked||!hasAmmo;
+    updateAccountSummary();
+    saveAccountRecord();
   }
   function openPrep(mode,message){
     mapOpen=false;
@@ -4809,6 +4861,7 @@
         +'・高火力+'+bonusAmmo[2]+'発を上乗せした。';
       bonusAmmo=[0,0,0];
     }
+    saveAccountRecord();
     beginPlay();
     setStatus((mode==='change'
         ?'装備を変更して第'+rounds+'ラウンドを仕切り直した。'
@@ -5138,8 +5191,329 @@
     pretrainAI();
     setStatus(message||'');
   }
+
+  // ---- アカウントと記録保存（GitHub Pages用・このブラウザ内だけ） ----
+  // パスワード自体は保存せず、ランダムなソルトとSHA-256ハッシュだけを残す。
+  // ACCOUNT_CORE_START
+  var ACCOUNT_STORAGE_KEY='duckovBattleAiAccountsV1';
+  function accountKeyForName(name){
+    return String(name||'').trim().normalize('NFKC').toLowerCase();
+  }
+  function defaultAccountRecord(){
+    return {
+      version:1,
+      money:0,
+      bonusAmmo:[0,0,0],
+      difficulty:{level:5,enabled:true,
+        history:[{round:1,level:5,change:0,reason:'開始'}]},
+      loadout:{weapon:0,armor:1,ammo:[120,8,8],enemyMode:'3',region:'grassland'},
+      stats:{wins:0,losses:0,escapes:0,kills:0,rounds:1},
+      lootStats:{containersSearched:0,corpsesLooted:0,moneyEarned:0,moneySpent:0,
+        ammoGained:[0,0,0],armorSwaps:0,purchases:0}
+    };
+  }
+  function accountNonNegativeInt(value,fallback){
+    var n=Math.floor(Number(value));
+    return Number.isFinite(n)&&n>=0?n:(fallback||0);
+  }
+  function sanitizeAccountRecord(raw){
+    var out=defaultAccountRecord();
+    if(!raw||typeof raw!=='object')return out;
+    out.money=accountNonNegativeInt(raw.money,0);
+    if(Array.isArray(raw.bonusAmmo)){
+      out.bonusAmmo=[0,1,2].map(function(i){
+        return Math.min(999,accountNonNegativeInt(raw.bonusAmmo[i],0));
+      });
+    }
+    if(raw.difficulty&&typeof raw.difficulty==='object'){
+      var level=Math.floor(Number(raw.difficulty.level));
+      out.difficulty.level=Number.isFinite(level)?Math.max(1,Math.min(10,level)):5;
+      out.difficulty.enabled=raw.difficulty.enabled!==false;
+      if(Array.isArray(raw.difficulty.history)){
+        out.difficulty.history=raw.difficulty.history.slice(-100).filter(function(h){
+          return h&&typeof h==='object';
+        }).map(function(h){
+          return {round:Math.max(1,accountNonNegativeInt(h.round,1)),
+            level:Math.max(1,Math.min(10,accountNonNegativeInt(h.level,5)||5)),
+            change:Math.max(-2,Math.min(2,Math.floor(Number(h.change))||0)),
+            reason:String(h.reason||'').slice(0,120),
+            kills:accountNonNegativeInt(h.kills,0),
+            damageTaken:accountNonNegativeInt(h.damageTaken,0)};
+        });
+      }
+      if(!out.difficulty.history.length){
+        out.difficulty.history=[{round:1,level:out.difficulty.level,change:0,reason:'記録読込'}];
+      }
+    }
+    if(raw.loadout&&typeof raw.loadout==='object'){
+      var lo=raw.loadout;
+      var weapon=Math.floor(Number(lo.weapon));
+      var armor=Math.floor(Number(lo.armor));
+      out.loadout.weapon=Number.isFinite(weapon)?Math.max(0,Math.min(5,weapon)):0;
+      out.loadout.armor=Number.isFinite(armor)?Math.max(0,Math.min(3,armor)):1;
+      if(Array.isArray(lo.ammo)){
+        out.loadout.ammo=[
+          Math.min(120,accountNonNegativeInt(lo.ammo[0],120)),
+          Math.min(16,accountNonNegativeInt(lo.ammo[1],8)),
+          Math.min(16,accountNonNegativeInt(lo.ammo[2],8))
+        ];
+        var special=out.loadout.ammo[1]+out.loadout.ammo[2];
+        if(special>16)out.loadout.ammo[2]=Math.max(0,16-out.loadout.ammo[1]);
+        if(!out.loadout.ammo.some(function(v){return v>0;}))out.loadout.ammo=[120,8,8];
+      }
+      if(['1','3','5','wave'].indexOf(lo.enemyMode)>=0)out.loadout.enemyMode=lo.enemyMode;
+      if(['grassland','ruins','forest','factory'].indexOf(lo.region)>=0)out.loadout.region=lo.region;
+    }
+    if(raw.stats&&typeof raw.stats==='object'){
+      out.stats.wins=accountNonNegativeInt(raw.stats.wins,0);
+      out.stats.losses=accountNonNegativeInt(raw.stats.losses,0);
+      out.stats.escapes=accountNonNegativeInt(raw.stats.escapes,0);
+      out.stats.kills=accountNonNegativeInt(raw.stats.kills,0);
+      out.stats.rounds=Math.max(1,accountNonNegativeInt(raw.stats.rounds,1));
+    }
+    if(raw.lootStats&&typeof raw.lootStats==='object'){
+      ['containersSearched','corpsesLooted','moneyEarned','moneySpent',
+       'armorSwaps','purchases'].forEach(function(key){
+        out.lootStats[key]=accountNonNegativeInt(raw.lootStats[key],0);
+      });
+      if(Array.isArray(raw.lootStats.ammoGained)){
+        out.lootStats.ammoGained=[0,1,2].map(function(i){
+          return accountNonNegativeInt(raw.lootStats.ammoGained[i],0);
+        });
+      }
+    }
+    return out;
+  }
+  function readAccountStore(){
+    try{
+      var raw=localStorage.getItem(ACCOUNT_STORAGE_KEY);
+      if(!raw)return {version:1,accounts:{}};
+      var parsed=JSON.parse(raw);
+      if(!parsed||typeof parsed!=='object'||!parsed.accounts||
+         typeof parsed.accounts!=='object')return {version:1,accounts:{}};
+      return parsed;
+    }catch(e){
+      return {version:1,accounts:{}};
+    }
+  }
+  function writeAccountStore(store){
+    localStorage.setItem(ACCOUNT_STORAGE_KEY,JSON.stringify(store));
+  }
+  function bytesToHex(bytes){
+    return Array.prototype.map.call(bytes,function(b){
+      return ('0'+b.toString(16)).slice(-2);
+    }).join('');
+  }
+  function makePasswordSalt(){
+    var bytes=new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    return bytesToHex(bytes);
+  }
+  async function hashPassword(password,salt){
+    if(!window.crypto||!crypto.subtle||!crypto.subtle.digest){
+      throw new Error('このブラウザでは安全なパスワード保存を利用できません。HTTPSで開いてください。');
+    }
+    var data=new TextEncoder().encode(salt+':'+password);
+    var digest=await crypto.subtle.digest('SHA-256',data);
+    return bytesToHex(new Uint8Array(digest));
+  }
+  function validateAccountInput(name,password){
+    var displayName=String(name||'').trim();
+    if(!displayName)return {error:'名前を入力してください。'};
+    if(displayName.length>24)return {error:'名前は24文字以内にしてください。'};
+    if(String(password||'').length<4)return {error:'パスワードは4文字以上にしてください。'};
+    return {name:displayName,key:accountKeyForName(displayName)};
+  }
+  async function registerAccount(name,password){
+    var valid=validateAccountInput(name,password);
+    if(valid.error)return {ok:false,error:valid.error};
+    var store=readAccountStore();
+    if(store.accounts[valid.key]){
+      return {ok:false,error:'その名前はすでに登録されています。ログインしてください。'};
+    }
+    var salt=makePasswordSalt();
+    var hash=await hashPassword(password,salt);
+    var nowIso=new Date().toISOString();
+    store.accounts[valid.key]={
+      name:valid.name,salt:salt,passwordHash:hash,
+      record:defaultAccountRecord(),createdAt:nowIso,updatedAt:nowIso
+    };
+    writeAccountStore(store);
+    return {ok:true,key:valid.key,name:valid.name,record:sanitizeAccountRecord(store.accounts[valid.key].record)};
+  }
+  async function authenticateAccount(name,password){
+    var valid=validateAccountInput(name,password);
+    if(valid.error)return {ok:false,error:valid.error};
+    var store=readAccountStore();
+    var account=store.accounts[valid.key];
+    if(!account){
+      return {ok:false,error:'その名前のアカウントがありません。新規登録してください。'};
+    }
+    var hash=await hashPassword(password,account.salt||'');
+    if(hash!==account.passwordHash){
+      return {ok:false,error:'パスワードが違います。'};
+    }
+    return {ok:true,key:valid.key,name:account.name||valid.name,
+      record:sanitizeAccountRecord(account.record)};
+  }
+  function saveStoredAccountRecord(key,record){
+    if(!key)return false;
+    var store=readAccountStore();
+    if(!store.accounts[key])return false;
+    store.accounts[key].record=sanitizeAccountRecord(record);
+    store.accounts[key].updatedAt=new Date().toISOString();
+    writeAccountStore(store);
+    return true;
+  }
+  // ACCOUNT_CORE_END
+
+  var currentAccount=null; // {key,name}
+  var loginOverlay=document.getElementById('va-login-overlay');
+  var loginForm=document.getElementById('va-login-form');
+  var loginNameInput=document.getElementById('va-login-name');
+  var loginPasswordInput=document.getElementById('va-login-password');
+  var loginError=document.getElementById('va-login-error');
+  var loginSubmitBtn=document.getElementById('va-login-submit');
+  var registerSubmitBtn=document.getElementById('va-register-submit');
+  var accountSummaryEl=document.getElementById('va-account-summary');
+  var logoutBtn=document.getElementById('va-logout');
+  function collectAccountRecord(){
+    var effectiveLoadout=prepDraft?cloneLoadout(prepDraft):cloneLoadout(loadout);
+    return sanitizeAccountRecord({
+      version:1,
+      money:money,
+      bonusAmmo:bonusAmmo.slice(),
+      difficulty:{
+        level:difficulty.level,
+        enabled:difficulty.enabled,
+        history:difficulty.history.slice(-100)
+      },
+      loadout:effectiveLoadout,
+      stats:{
+        wins:A?A.wins:0,
+        losses:brain?brain.wins:0,
+        escapes:escapeStats.escapes,
+        kills:totalKills,
+        rounds:rounds
+      },
+      lootStats:lootStats
+    });
+  }
+  function saveAccountRecord(){
+    if(!currentAccount)return false;
+    try{
+      return saveStoredAccountRecord(currentAccount.key,collectAccountRecord());
+    }catch(e){
+      return false;
+    }
+  }
+  function updateAccountSummary(){
+    if(!accountSummaryEl)return;
+    if(!currentAccount){
+      accountSummaryEl.textContent='未ログイン';
+      return;
+    }
+    accountSummaryEl.textContent=currentAccount.name+' / '+A.wins+'勝 '+brain.wins+'敗'
+      +' / 脱出 '+escapeStats.escapes+'回 / 撃破 '+totalKills+'体';
+  }
+  function applyAccountRecord(record){
+    var saved=sanitizeAccountRecord(record);
+    restartMatch('');
+    money=saved.money;
+    bonusAmmo=saved.bonusAmmo.slice();
+    difficulty={
+      level:saved.difficulty.level,
+      enabled:saved.difficulty.enabled,
+      history:saved.difficulty.history.slice()
+    };
+    loadout=cloneLoadout(saved.loadout);
+    A.wins=saved.stats.wins;
+    brain.wins=saved.stats.losses;
+    escapeStats={escapes:saved.stats.escapes};
+    totalKills=saved.stats.kills;
+    rounds=saved.stats.rounds;
+    lootStats=saved.lootStats;
+    selectWeapon(loadout.weapon);
+    applyRegion();
+    createEnemies(false);
+    spawnContainers();
+    exits=spawnExits();
+    updateAccountSummary();
+  }
+  function setLoginBusy(busy){
+    loginSubmitBtn.disabled=busy;
+    registerSubmitBtn.disabled=busy;
+    loginNameInput.disabled=busy;
+    loginPasswordInput.disabled=busy;
+  }
+  function showLogin(message){
+    running=false;
+    started=false;
+    mouseDown=false;scopeHeld=false;
+    Object.keys(keys).forEach(function(k){keys[k]=false;});
+    resetTouchInputs();
+    loginError.textContent=message||'';
+    loginPasswordInput.value='';
+    loginOverlay.hidden=false;
+    setLoginBusy(false);
+    setTimeout(function(){
+      if(loginNameInput.value)loginPasswordInput.focus();
+      else loginNameInput.focus();
+    },0);
+  }
+  async function handleAccountSubmit(mode){
+    var name=loginNameInput.value;
+    var password=loginPasswordInput.value;
+    loginError.textContent='';
+    setLoginBusy(true);
+    try{
+      var result=mode==='register'
+        ?await registerAccount(name,password)
+        :await authenticateAccount(name,password);
+      if(!result.ok){
+        loginError.textContent=result.error;
+        setLoginBusy(false);
+        loginPasswordInput.focus();
+        loginPasswordInput.select();
+        return;
+      }
+      currentAccount={key:result.key,name:result.name};
+      applyAccountRecord(result.record);
+      loginOverlay.hidden=true;
+      loginPasswordInput.value='';
+      setLoginBusy(false);
+      openPrep('initial');
+      saveAccountRecord();
+      root.focus();
+    }catch(e){
+      loginError.textContent=(e&&e.message)?e.message:'ログイン処理に失敗しました。';
+      setLoginBusy(false);
+    }
+  }
+  loginForm.addEventListener('submit',function(e){
+    e.preventDefault();
+    handleAccountSubmit('login');
+  });
+  registerSubmitBtn.addEventListener('click',function(){
+    handleAccountSubmit('register');
+  });
+  logoutBtn.addEventListener('click',function(){
+    saveAccountRecord();
+    currentAccount=null;
+    restartMatch('');
+    updateAccountSummary();
+    openPrep('initial');
+    showLogin('ログアウトしました。記録は保存されています。');
+  });
+  window.addEventListener('beforeunload',saveAccountRecord);
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='hidden')saveAccountRecord();
+  });
+  setInterval(saveAccountRecord,1000);
+
   refreshTouchUI();
   openPrep('initial');
+  showLogin();
   checkOrientation();
   requestAnimationFrame(frame);
 })();
