@@ -17,7 +17,7 @@
     }
   }
   *{box-sizing:border-box}
-  body{margin:0;padding:16px 14px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+  body{margin:0;padding:12px 12px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
   #va-root button,#va-root select{min-height:40px}
   #va-root:focus{outline:none}
   #va-canvas{touch-action:none;cursor:none}
@@ -53,7 +53,7 @@
   .va-ammo-card .afeat{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.5}
   .va-ammo-card .acount{font-size:12px;margin-top:4px}
   .va-ammo-card .acount b{color:var(--accent);font-size:15px}
-  .va-stage{position:relative;margin-top:10px}
+  .va-stage{position:relative;margin:10px auto 0;width:min(100%,calc(85dvh*1.63636))}
   .va-overlay{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(0,0,0,.45);border-radius:14px;text-align:center;padding:20px}
   .va-overlay[hidden]{display:none}
   .va-overlay-title{color:#fff;font-weight:800;font-size:clamp(22px,5vw,34px);line-height:1.3}
@@ -85,7 +85,7 @@
     width:360px;max-width:80%;height:220px;pointer-events:none;z-index:0;
     background:radial-gradient(ellipse at 50% 0%,rgba(253,224,71,.32),rgba(253,224,71,.09) 48%,transparent 72%);
     clip-path:polygon(43% 0,57% 0,100% 100%,0 100%)}
-  #va-prep{position:relative;z-index:1;width:100%;max-width:740px;color:#fff}
+  #va-prep{position:relative;z-index:1;width:100%;max-width:1120px;margin:0 auto;color:#fff}
   #va-prep[hidden],#va-pause-panel[hidden]{display:none}
   #va-pause-panel{display:flex;flex-direction:column;align-items:center;gap:14px}
   .va-base-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
@@ -250,8 +250,9 @@
   .va-start-btn:disabled{opacity:.45;cursor:not-allowed}
   /* スマホ横画面では戦闘画面が画面の高さに収まるよう幅を絞る（スティックとボタンが同時に見える） */
   @media (pointer:coarse) and (orientation:landscape){
-    body{padding:8px}
-    #va-root{max-width:min(760px,calc((100dvh - 16px)*1.636))!important}
+    body{padding:6px}
+    #va-root{max-width:min(1400px,calc((100dvh - 12px)*1.63636))!important}
+    .va-stage{width:min(100%,calc((100dvh - 12px)*1.63636))}
   }
   @media (max-width:520px){
     .va-table{font-size:10px}
@@ -260,7 +261,7 @@
 </style>
 </head>
 <body>
-<div id="va-root" tabindex="0" style="font-family:inherit;color:var(--text);max-width:760px;margin:0 auto">
+<div id="va-root" tabindex="0" style="font-family:inherit;color:var(--text);max-width:1400px;margin:0 auto">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
     <div>
       <div style="font-weight:700;font-size:17px">学習するAIと対戦</div>
@@ -303,7 +304,7 @@
     </button>
   </div>
   <div class="va-stage">
-    <canvas id="va-canvas" width="1080" height="660" style="display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:14px;background:#0f172a"></canvas>
+    <canvas id="va-canvas" width="1440" height="880" style="display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:14px;background:#0f172a"></canvas>
     <div id="va-overlay" class="va-overlay prep">
       <div id="va-prep" aria-label="拠点（準備フェーズ）">
         <div class="va-base-head">
@@ -461,7 +462,7 @@
   var root=document.getElementById('va-root');
   var canvas=document.getElementById('va-canvas');
   var ctx=canvas.getContext('2d');
-  var VIEW_W=1080,VIEW_H=660; // キャンバス表示サイズ（画面）
+  var VIEW_W=1440,VIEW_H=880; // キャンバス内部解像度（画面）。表示はページ幅いっぱい・高さ85dvhまで
   var WORLD_W=2400,WORLD_H=1600; // ワールド（マップ）サイズ
   var W=WORLD_W,H=WORLD_H; // 既存ロジックの境界はワールド座標
   var camX=0,camY=0; // カメラ左上のワールド座標
@@ -1846,7 +1847,7 @@
       }
     });
   }
-  var keys={},mouseScreenX=840,mouseScreenY=330,mouseX=840,mouseY=330,mouseDown=false;
+  var keys={},mouseScreenX=1080,mouseScreenY=440,mouseX=1080,mouseY=440,mouseDown=false;
   // スマホ用操作の状態。照準は角度 aimAngle で保持し、右側ドラッグで回転させる。
   // 移動・照準・射撃は pointerId ごとに分けて同時押し（マルチタッチ）できる。
   var aimAngle=0,aimTouch=false;
@@ -2530,7 +2531,7 @@
     maskCtx.globalCompositeOperation='source-over';
     ctx.drawImage(maskCanvas,0,0);
     // 遠くほどわずかに暗くなる減衰
-    var vg=ctx.createRadialGradient(px,py,420,px,py,980);
+    var vg=ctx.createRadialGradient(px,py,560,px,py,1300);
     vg.addColorStop(0,'rgba(0,0,0,0)');
     vg.addColorStop(1,'rgba(0,0,0,0.28)');
     ctx.fillStyle=vg;ctx.fillRect(0,0,VIEW_W,VIEW_H);
@@ -2633,7 +2634,7 @@
       ctx.beginPath();ctx.arc(mouseScreenX,mouseScreenY,1.8,0,Math.PI*2);
       ctx.fillStyle='rgba(255,255,255,.9)';ctx.fill();
     }
-    ctx.font='13px sans-serif';ctx.textAlign='left';ctx.textBaseline='alphabetic';
+    ctx.font='17px sans-serif';ctx.textAlign='left';ctx.textBaseline='alphabetic';
     var hudText='第'+rounds+'ラウンド / '+regionInfo(loadout.region).name+' / '+now.toFixed(0)+'秒';
     var hudEnemies=loadout.enemyMode==='wave'
       ? '無限ウェーブ / 撃破 '+killsThisRound+'体（累計 '+totalKills+'体）/ 敵 '+aliveEnemies().length+'体'
@@ -2644,18 +2645,18 @@
     }).join(' / ');
     var hudW=Math.max(ctx.measureText(hudText).width,
       ctx.measureText(hudEnemies).width,
-      ctx.measureText(hudArmor+'　'+hudAmmo).width)+16;
+      ctx.measureText(hudArmor+'　'+hudAmmo).width)+22;
     ctx.fillStyle='rgba(0,0,0,.55)';
-    ctx.fillRect(8,8,hudW,62);
+    ctx.fillRect(10,10,hudW,82);
     ctx.fillStyle='rgba(255,255,255,.85)';
-    ctx.fillText(hudText,16,25);
+    ctx.fillText(hudText,21,33);
     ctx.fillStyle='#fda4af';
-    ctx.fillText(hudEnemies,16,43);
+    ctx.fillText(hudEnemies,21,57);
     ctx.fillStyle='#fde68a';
-    ctx.fillText(hudArmor+'　'+hudAmmo,16,61);
+    ctx.fillText(hudArmor+'　'+hudAmmo,21,81);
     // ミニマップ: 自分の位置と表示範囲だけ。AIの位置は出さない。
     // スマホ用UI表示中は右下のボタンと重なるので右上へ移す。
-    var mmW=180,mmH=120,mmX=VIEW_W-mmW-12,mmY=touchUiVisible?92:VIEW_H-mmH-12;
+    var mmW=240,mmH=160,mmX=VIEW_W-mmW-14,mmY=touchUiVisible?110:VIEW_H-mmH-14;
     var mmScale=mmW/WORLD_W;
     ctx.fillStyle='rgba(2,6,23,.72)';ctx.fillRect(mmX,mmY,mmW,mmH);
     ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=1;
@@ -2665,9 +2666,9 @@
     ctx.beginPath();ctx.arc(mmX+A.x*mmScale,mmY+A.y*mmScale,4,0,Math.PI*2);
     ctx.fillStyle='#38bdf8';ctx.fill();
     ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
-    ctx.fillStyle='rgba(255,255,255,.75)';ctx.font='bold 10px sans-serif';
+    ctx.fillStyle='rgba(255,255,255,.75)';ctx.font='bold 13px sans-serif';
     ctx.textAlign='left';ctx.textBaseline='alphabetic';
-    ctx.fillText('MAP',mmX+6,mmY+14);
+    ctx.fillText('MAP',mmX+8,mmY+18);
     // 開始前・一時停止中の案内とSTARTボタンは、キャンバスに重ねたHTMLオーバーレイで表示する
   }
   function statsText(ag,oppName){
