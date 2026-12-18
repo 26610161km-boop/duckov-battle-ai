@@ -493,7 +493,7 @@
   var canvas=document.getElementById('va-canvas');
   var ctx=canvas.getContext('2d');
   var VIEW_W=1440,VIEW_H=880; // キャンバス内部解像度（画面）。表示はページ幅いっぱい・高さ85dvhまで
-  var WORLD_W=2400,WORLD_H=1600; // ワールド（マップ）サイズ
+  var WORLD_W=3600,WORLD_H=2400; // ワールド（マップ）サイズ
   var W=WORLD_W,H=WORLD_H; // 既存ロジックの境界はワールド座標
   var camX=0,camY=0; // カメラ左上のワールド座標
   // スコープ（覗き込み式/ADS）: 右クリック長押しで銃を頬付けして構え、
@@ -569,69 +569,96 @@
   }
   // 地域: 作戦ボードで選び、戦闘マップの地形（障害物・草むら）が変わる。
   // 障害物は視線と弾を遮り、草むらは潜伏場所（通り抜け・射撃はできる）。
-  // 出現地点（プレイヤー300,800／敵2100,300・2100,800・2100,1300・1650,800・
-  // 1500,220・1500,1380／ウェーブ補充地点）と重ならない配置にしてある。
+  // 出現地点（プレイヤー450,1200／敵3150,450・3150,1200・3150,1950・2475,1200・
+  // 2250,330・2250,2070／ウェーブ補充地点）と収納・脱出口の端寄り帯を塞がない配置。
+  // 障害物は草原30・廃墟45・森林16・工場跡42、草むらは草原16・廃墟8・森林28。
   // 収納の中身も地域で変わる（CONTAINER_LAYOUTS と rollContainerContents 参照）。
   var REGIONS=[
     {id:'grassland',name:'草原',desc:'標準の地形・屋外',
      floor:'#182642',wall:'#334155',wallEdge:'#64748b',
      obstacles:[
-       {x:560,y:300,w:180,h:60},{x:560,y:1240,w:180,h:60},
-       {x:900,y:650,w:90,h:300},{x:1410,y:650,w:90,h:300},
-       {x:1050,y:220,w:300,h:60},{x:1050,y:1320,w:300,h:60},
-       {x:1660,y:300,w:180,h:60},{x:1660,y:1240,w:180,h:60},
-       {x:360,y:480,w:60,h:180},{x:1980,y:940,w:60,h:180},
-       {x:1150,y:720,w:100,h:160},{x:760,y:980,w:150,h:50}
+       {x:840,y:450,w:270,h:90},{x:840,y:1860,w:270,h:90},{x:1350,y:975,w:135,h:450},
+       {x:2115,y:975,w:135,h:450},{x:1575,y:330,w:450,h:90},{x:1575,y:1980,w:450,h:90},
+       {x:2490,y:450,w:270,h:90},{x:2490,y:1860,w:270,h:90},{x:540,y:720,w:90,h:270},
+       {x:2970,y:1410,w:90,h:270},{x:1725,y:1080,w:150,h:240},{x:1140,y:1470,w:225,h:75},
+       {x:600,y:1530,w:95,h:250},{x:1860,y:1650,w:65,h:210},{x:1350,y:1740,w:190,h:90},
+       {x:1520,y:1550,w:220,h:50},{x:380,y:500,w:240,h:70},{x:1080,y:1150,w:85,h:160},
+       {x:2990,y:790,w:290,h:90},{x:3220,y:1540,w:85,h:210},{x:320,y:1720,w:75,h:270},
+       {x:2110,y:1560,w:150,h:70},{x:760,y:640,w:95,h:160},{x:2030,y:590,w:65,h:150},
+       {x:830,y:1440,w:65,h:240},{x:2430,y:870,w:170,h:70},{x:490,y:1880,w:220,h:60},
+       {x:730,y:1110,w:95,h:150},{x:1000,y:650,w:230,h:60},{x:1370,y:550,w:65,h:310}
      ],
      grass:[
-       {x:120,y:120,w:220,h:140},{x:2060,y:120,w:220,h:140},
-       {x:120,y:1340,w:220,h:140},{x:2060,y:1340,w:220,h:140},
-       {x:820,y:400,w:200,h:120},{x:1380,y:400,w:200,h:120},
-       {x:820,y:1080,w:200,h:120},{x:1380,y:1080,w:200,h:120}
+       {x:180,y:180,w:275,h:175},{x:3090,y:180,w:275,h:175},{x:180,y:2010,w:275,h:175},
+       {x:3090,y:2010,w:275,h:175},{x:1230,y:600,w:250,h:150},{x:2070,y:600,w:250,h:150},
+       {x:1230,y:1620,w:250,h:150},{x:2070,y:1620,w:250,h:150},{x:3020,y:600,w:270,h:160},
+       {x:2400,y:2080,w:340,h:220},{x:150,y:690,w:340,h:160},{x:670,y:1980,w:240,h:160},
+       {x:1030,y:2100,w:290,h:170},{x:2530,y:240,w:260,h:150},{x:320,y:1230,w:280,h:220},
+       {x:3210,y:1110,w:240,h:230}
      ]},
     {id:'ruins',name:'廃墟',desc:'遮蔽多め・金銭多め・半屋内',
      floor:'#211d24',wall:'#4b4038',wallEdge:'#8a7968',
      obstacles:[
-       {x:560,y:260,w:170,h:55},{x:560,y:1285,w:170,h:55},
-       {x:900,y:620,w:80,h:280},{x:1420,y:620,w:80,h:280},
-       {x:1050,y:200,w:280,h:55},{x:1050,y:1345,w:280,h:55},
-       {x:1720,y:260,w:170,h:55},{x:1720,y:1285,w:170,h:55},
-       {x:380,y:430,w:55,h:170},{x:1965,y:1000,w:55,h:170},
-       {x:1150,y:720,w:100,h:160},{x:760,y:980,w:150,h:50},
-       {x:740,y:540,w:140,h:50},{x:1510,y:1010,w:140,h:50},
-       {x:620,y:760,w:60,h:180},{x:1720,y:660,w:60,h:180},
-       {x:1150,y:420,w:100,h:55},{x:1150,y:1125,w:100,h:55}
+       {x:840,y:390,w:255,h:82},{x:840,y:1928,w:255,h:82},{x:1350,y:930,w:120,h:420},
+       {x:2130,y:930,w:120,h:420},{x:1575,y:300,w:420,h:82},{x:1575,y:2018,w:420,h:82},
+       {x:2580,y:390,w:255,h:82},{x:2580,y:1928,w:255,h:82},{x:570,y:645,w:82,h:255},
+       {x:2948,y:1500,w:82,h:255},{x:1725,y:1080,w:150,h:240},{x:1140,y:1470,w:225,h:75},
+       {x:1110,y:810,w:210,h:75},{x:2265,y:1515,w:210,h:75},{x:930,y:1140,w:90,h:270},
+       {x:2580,y:990,w:90,h:270},{x:1725,y:630,w:150,h:82},{x:1725,y:1688,w:150,h:82},
+       {x:440,y:1540,w:240,h:80},{x:2690,y:1400,w:140,h:70},{x:1970,y:1390,w:65,h:200},
+       {x:770,y:580,w:170,h:50},{x:440,y:280,w:210,h:80},{x:3060,y:750,w:140,h:90},
+       {x:740,y:1060,w:65,h:290},{x:290,y:1560,w:55,h:260},{x:280,y:700,w:75,h:190},
+       {x:1300,y:1780,w:140,h:70},{x:2020,y:1800,w:280,h:60},{x:340,y:1940,w:280,h:60},
+       {x:2210,y:690,w:210,h:70},{x:1500,y:1450,w:95,h:170},{x:1440,y:480,w:140,h:60},
+       {x:2800,y:1100,w:75,h:160},{x:910,y:820,w:75,h:170},{x:700,y:1750,w:200,h:70},
+       {x:2350,y:880,w:130,h:80},{x:280,y:540,w:130,h:50},{x:1570,y:890,w:55,h:270},
+       {x:780,y:1510,w:65,h:140},{x:1870,y:480,w:190,h:50},{x:1950,y:930,w:55,h:300},
+       {x:3000,y:930,w:230,h:60},{x:1270,y:540,w:75,h:150},{x:1070,y:990,w:170,h:60}
      ],
      grass:[
-       {x:120,y:120,w:220,h:140},{x:2060,y:1340,w:220,h:140},
-       {x:820,y:1080,w:200,h:120}
+       {x:180,y:180,w:275,h:175},{x:3090,y:2010,w:275,h:175},{x:1230,y:1620,w:250,h:150},
+       {x:3100,y:1730,w:330,h:150},{x:330,y:1240,w:340,h:160},{x:2820,y:150,w:350,h:200},
+       {x:750,y:100,w:360,h:190},{x:2710,y:880,w:250,h:160}
      ]},
     {id:'forest',name:'森林',desc:'草むら多め・潜伏向き・屋外',
      floor:'#10241b',wall:'#2f4034',wallEdge:'#5b7a63',
      obstacles:[
-       {x:900,y:650,w:90,h:300},{x:1410,y:650,w:90,h:300},
-       {x:1050,y:220,w:300,h:60},{x:1050,y:1320,w:300,h:60},
-       {x:560,y:300,w:180,h:60},{x:1660,y:1240,w:180,h:60}
+       {x:1350,y:975,w:135,h:450},{x:2115,y:975,w:135,h:450},{x:1575,y:330,w:450,h:90},
+       {x:1575,y:1980,w:450,h:90},{x:840,y:450,w:270,h:90},{x:2490,y:1860,w:270,h:90},
+       {x:2350,y:1410,w:100,h:120},{x:1580,y:1350,w:80,h:210},{x:2170,y:670,w:150,h:120},
+       {x:990,y:1150,w:100,h:130},{x:870,y:1930,w:200,h:120},{x:1310,y:1580,w:150,h:150},
+       {x:3010,y:720,w:130,h:60},{x:1990,y:570,w:70,h:130},{x:310,y:290,w:70,h:130},
+       {x:2720,y:1080,w:160,h:80}
      ],
      grass:[
-       {x:120,y:120,w:220,h:140},{x:2060,y:120,w:220,h:140},
-       {x:120,y:1340,w:220,h:140},{x:2060,y:1340,w:220,h:140},
-       {x:820,y:400,w:200,h:120},{x:1380,y:400,w:200,h:120},
-       {x:820,y:1080,w:200,h:120},{x:1380,y:1080,w:200,h:120},
-       {x:420,y:520,w:200,h:120},{x:1780,y:560,w:200,h:120},
-       {x:420,y:960,w:200,h:120},{x:1780,y:920,w:200,h:120},
-       {x:1020,y:560,w:240,h:110},{x:1020,y:930,w:240,h:110}
+       {x:180,y:180,w:275,h:175},{x:3090,y:180,w:275,h:175},{x:180,y:2010,w:275,h:175},
+       {x:3090,y:2010,w:275,h:175},{x:1230,y:600,w:250,h:150},{x:2070,y:600,w:250,h:150},
+       {x:1230,y:1620,w:250,h:150},{x:2070,y:1620,w:250,h:150},{x:630,y:780,w:250,h:150},
+       {x:2670,y:840,w:250,h:150},{x:630,y:1440,w:250,h:150},{x:2670,y:1380,w:250,h:150},
+       {x:1530,y:840,w:300,h:138},{x:1530,y:1395,w:300,h:138},{x:3160,y:1570,w:310,h:170},
+       {x:600,y:1130,w:350,h:170},{x:970,y:120,w:270,h:150},{x:100,y:1430,w:250,h:180},
+       {x:700,y:1670,w:370,h:220},{x:3180,y:590,w:280,h:210},{x:460,y:410,w:290,h:180},
+       {x:2590,y:440,w:320,h:160},{x:2360,y:160,w:330,h:190},{x:1700,y:1580,w:320,h:200},
+       {x:2290,y:890,w:310,h:180},{x:2650,y:2120,w:310,h:150},{x:3200,y:1160,w:300,h:160},
+       {x:1530,y:490,w:300,h:200}
      ]},
     {id:'factory',name:'工場跡',desc:'壁の区画・室内で音が響く',
      floor:'#1a1f28',wall:'#3d4654',wallEdge:'#7c8aa0',
      obstacles:[
-       {x:780,y:120,w:36,h:440},{x:780,y:720,w:36,h:360},{x:780,y:1240,w:36,h:240},
-       {x:1580,y:120,w:36,h:300},{x:1580,y:580,w:36,h:440},{x:1580,y:1180,w:36,h:300},
-       {x:180,y:520,w:440,h:36},{x:980,y:520,w:440,h:36},{x:1780,y:520,w:440,h:36},
-       {x:180,y:1040,w:440,h:36},{x:980,y:1040,w:440,h:36},{x:1780,y:1040,w:440,h:36},
-       {x:1150,y:730,w:100,h:140},
-       {x:420,y:240,w:160,h:60},{x:1820,y:240,w:160,h:60},
-       {x:420,y:1300,w:160,h:60},{x:1820,y:1300,w:160,h:60}
+       {x:1170,y:180,w:54,h:660},{x:1170,y:1080,w:54,h:540},{x:1170,y:1860,w:54,h:360},
+       {x:2370,y:180,w:54,h:450},{x:2370,y:870,w:54,h:660},{x:2370,y:1770,w:54,h:450},
+       {x:270,y:780,w:660,h:54},{x:1470,y:780,w:660,h:54},{x:2670,y:780,w:660,h:54},
+       {x:270,y:1560,w:660,h:54},{x:1470,y:1560,w:660,h:54},{x:2670,y:1560,w:660,h:54},
+       {x:1725,y:1095,w:150,h:210},{x:630,y:360,w:240,h:90},{x:2730,y:360,w:240,h:90},
+       {x:630,y:1950,w:240,h:90},{x:2730,y:1950,w:240,h:90},{x:900,y:1260,w:160,h:130},
+       {x:2050,y:1390,w:230,h:48},{x:1380,y:1740,w:160,h:80},{x:290,y:500,w:150,h:70},
+       {x:2640,y:1350,w:120,h:80},{x:2060,y:940,w:210,h:90},{x:1450,y:970,w:190,h:70},
+       {x:490,y:1700,w:48,h:360},{x:1020,y:1740,w:48,h:320},{x:1960,y:340,w:42,h:350},
+       {x:1450,y:1350,w:190,h:90},{x:1600,y:300,w:42,h:260},{x:900,y:930,w:36,h:230},
+       {x:1320,y:620,w:48,h:220},{x:1820,y:2010,w:180,h:70},{x:2570,y:300,w:42,h:220},
+       {x:1930,y:1700,w:36,h:220},{x:300,y:1770,w:42,h:230},{x:1460,y:450,w:36,h:240},
+       {x:320,y:1430,w:320,h:42},{x:1310,y:1210,w:48,h:230},{x:2650,y:930,w:530,h:36},
+       {x:1030,y:340,w:48,h:260},{x:3060,y:1430,w:240,h:42},{x:2510,y:1740,w:48,h:310}
      ],
      grass:[]}
   ];
@@ -777,18 +804,28 @@
     safe:{name:'金庫',w:46,h:46},
     locker:{name:'ロッカー',w:40,h:58}
   };
-  // 配置は障害物と重ならない位置（草原6・廃墟10・森林6・工場跡10）。
+  // 配置は障害物と重ならない位置（草原9・廃墟15・森林9・工場跡15）。
   var CONTAINER_LAYOUTS={
-    grassland:[[500,620,'shelf'],[1080,470,'crate'],[1520,480,'shelf'],
-      [1900,620,'locker'],[700,1120,'crate'],[1700,1120,'safe']],
-    ruins:[[500,620,'shelf'],[760,380,'crate'],[1020,500,'safe'],[1200,620,'shelf'],
-      [1380,500,'crate'],[1650,380,'locker'],[1900,620,'shelf'],[700,1120,'crate'],
-      [1200,1000,'safe'],[1700,1120,'locker']],
-    forest:[[500,620,'shelf'],[780,400,'crate'],[1200,620,'safe'],
-      [1900,620,'shelf'],[700,1120,'crate'],[1700,1120,'locker']],
-    factory:[[500,380,'shelf'],[1200,360,'locker'],[1900,380,'crate'],
-      [480,800,'crate'],[1000,800,'shelf'],[1400,800,'safe'],[1900,800,'locker'],
-      [500,1220,'crate'],[1200,1220,'shelf'],[1900,1220,'safe']]
+    grassland:[
+      [750,930,'shelf'],[1620,705,'crate'],[2280,720,'shelf'],
+      [2850,930,'locker'],[1050,1680,'crate'],[2550,1680,'safe'],
+      [2080,1840,'safe'],[1220,840,'locker'],[420,330,'shelf']],
+    ruins:[
+      [750,930,'shelf'],[1140,570,'crate'],[1530,750,'safe'],
+      [1800,930,'shelf'],[2070,750,'crate'],[2475,570,'locker'],
+      [2850,930,'shelf'],[1050,1680,'crate'],[1800,1500,'safe'],
+      [2550,1680,'locker'],[540,520,'safe'],[510,1780,'locker'],
+      [1190,1260,'shelf'],[1700,1920,'crate'],[3240,1600,'safe']],
+    forest:[
+      [750,930,'shelf'],[1170,600,'crate'],[1800,930,'safe'],
+      [2850,930,'shelf'],[1050,1680,'crate'],[2550,1680,'locker'],
+      [1710,1830,'safe'],[2650,430,'locker'],[3150,1580,'shelf']],
+    factory:[
+      [750,570,'shelf'],[1800,540,'locker'],[2850,570,'crate'],
+      [720,1200,'crate'],[1500,1200,'shelf'],[2100,1200,'safe'],
+      [2850,1200,'locker'],[750,1830,'crate'],[1800,1830,'shelf'],
+      [2850,1830,'safe'],[1330,1590,'safe'],[2520,870,'locker'],
+      [1150,940,'shelf'],[330,960,'crate'],[2260,1650,'safe']]
   };
   var SHOP_ITEMS=[
     {type:1,amount:4,price:300,label:'高貫通弾 +4発'},
@@ -950,7 +987,9 @@
     if(searching.progress>=searching.duration)completeSearch();
   }
   function drawContainers(){
+    var vw=VIEW_W/zoom,vh=VIEW_H/zoom;
     containers.forEach(function(c){
+      if(c.x<camX-80||c.x>camX+vw+80||c.y<camY-80||c.y>camY+vh+80)return;
       var t=CONTAINER_TYPES[c.type],x=c.x-t.w/2,y=c.y-t.h/2;
       ctx.save();
       if(!c.searched){
@@ -1466,15 +1505,15 @@
     this.reloads=0;this.burstLeft=0;this.bloom=0; // リロード回数は累積（敵は共有脳）
     this.ammoSwitches=0;this.armorAssigned=[0,0,0,0];this.armorLevelDowns=0;
     this.facing=side===0?[1,0]:[-1,0];
-    this.visible=false;this.detect=0;this.lastSeenX=1200;this.lastSeenY=800;
-    this.trackX=1200;this.trackY=800;
+    this.visible=false;this.detect=0;this.lastSeenX=1800;this.lastSeenY=1200;
+    this.trackX=1800;this.trackY=1200;
     this.lastSeenVx=0;this.lastSeenVy=0;this.lastSeenTime=0;
-    this.searchX=1200;this.searchY=800;this.searchTimer=0;this.unseenTime=0;
+    this.searchX=1800;this.searchY=1200;this.searchTimer=0;this.unseenTime=0;
     this.heardCount=0;this.footstepTimer=0;
     this.strafe=side===0?1:-1;
     this.strafeTimer=2;
     this.alive=true;this.maxHp=100;this.shortName=name;this.meleeTarget=null;
-    this.spawnX=2100;this.spawnY=800;
+    this.spawnX=3150;this.spawnY=1200;
     this.handledFeintDodgeAt=-1;this.handledPredictedAttackAt=-1;
     this.resetPosition(false); // 生成時はまだラウンド開始ではない（防具の内訳に数えない）
   }
@@ -1491,7 +1530,7 @@
     this.pendingState=-1;this.pendingAction=-1;this.pendingReward=0;
   };
   Agent.prototype.resetPosition=function(countEquipment,preserveEstimate){
-    this.x=this.side===0?300:this.spawnX;this.y=this.side===0?800:this.spawnY;
+    this.x=this.side===0?450:this.spawnX;this.y=this.side===0?1200:this.spawnY;
     this.vx=0;this.vy=0;this.r=17;
     this.maxHp=this.side===0?100:diffEnemyHp()-(this.personality===5?5:0);
     this.hp=this.maxHp;
@@ -1601,18 +1640,18 @@
     aliveEnemies().forEach(function(en){if(en.detect>m)m=en.detect;});
     return m;
   }
-  // 出現地点はプレイヤー（300,800）から離れたマップ各所。障害物と重ならない。
+  // 出現地点はプレイヤー（450,1200）から離れたマップ各所。障害物と重ならない。
   function spawnPointsForMode(mode){
-    if(mode==='1')return [[2100,800]];
-    if(mode==='5')return [[2100,300],[2100,800],[2100,1300],[1500,220],[1500,1380]];
-    return [[2100,300],[2100,1300],[1650,800]]; // 3体・無限ウェーブ
+    if(mode==='1')return [[3150,1200]];
+    if(mode==='5')return [[3150,450],[3150,1200],[3150,1950],[2250,330],[2250,2070]];
+    return [[3150,450],[3150,1950],[2475,1200]]; // 3体・無限ウェーブ
   }
-  var WAVE_SPAWN_POINTS=[[2100,300],[2100,800],[2100,1300],[1650,800],
-    [1500,220],[1500,1380],[900,180],[900,1420],[1850,460],[1850,1140]];
+  var WAVE_SPAWN_POINTS=[[3150,450],[3150,1200],[3150,1950],[2475,1200],
+    [2250,330],[2250,2070],[1350,270],[1350,2130],[2775,690],[2775,1710]];
   function chooseWaveSpawn(){
     var alive=aliveEnemies();
     var candidates=WAVE_SPAWN_POINTS.filter(function(pt){
-      if(len(pt[0]-A.x,pt[1]-A.y)<750)return false;
+      if(len(pt[0]-A.x,pt[1]-A.y)<1000)return false;
       return alive.every(function(en){return len(pt[0]-en.x,pt[1]-en.y)>220;});
     });
     if(candidates.length)return candidates[Math.floor(rand()*candidates.length)];
@@ -2013,7 +2052,7 @@
     });
     refreshRepresentative();
   }
-  // 現在の地域の地形。地域の定義は REGIONS（草原が従来の障害物12・草むら8）。
+  // 現在の地域の地形。地域の定義は REGIONS（3600x2400、障害物・草むら多め）。
   // 出撃時（resetRound）に applyRegion で選んだ地域へ切り替える。
   var OBSTACLES=regionInfo(loadout.region).obstacles;
   var GRASS=regionInfo(loadout.region).grass;
@@ -2478,7 +2517,7 @@
       if(len(bestGrass[0]-self.x,bestGrass[1]-self.y)<12){
         vx=0;vy=0;ambushStopped=true;
         // 狙撃型はステージ中央、暗殺型・接近型は知覚している相手位置を向いて待つ。
-        ambushFacing=self.personality===3?[1200,800]:pp;
+        ambushFacing=self.personality===3?[1800,1200]:pp;
       }else{
         var gu=norm(bestGrass[0]-self.x,bestGrass[1]-self.y);
         vx=gu[0]*165;vy=gu[1]*165;
@@ -3086,12 +3125,12 @@
       else if(side===2){x=inset;y=along;}
       else{x=WORLD_W-inset;y=along;}
       if(pointInObstacle(x,y,75))continue;
-      if(len(x-300,y-800)<520)continue; // プレイヤー出現地点の近くは避ける
+      if(len(x-450,y-1200)<700)continue; // プレイヤー出現地点の近くは避ける
       if(containers.some(function(c){return len(c.x-x,c.y-y)<130;}))continue;
-      if(placed.some(function(e){return len(e.x-x,e.y-y)<750;}))continue;
+      if(placed.some(function(e){return len(e.x-x,e.y-y)<1100;}))continue;
       placed.push({x:x,y:y});
     }
-    while(placed.length<2)placed.push({x:placed.length?2250:150,y:placed.length?1450:150});
+    while(placed.length<2)placed.push({x:placed.length?3375:225,y:placed.length?2175:225});
     return placed;
   }
   function escapeConditionText(){
@@ -3506,9 +3545,9 @@
       for(var x=fx0;x<=camX+vw;x+=200){ctx.beginPath();ctx.moveTo(x,camY);ctx.lineTo(x,camY+vh);ctx.stroke();}
       for(var y=fy0;y<=camY+vh;y+=200){ctx.beginPath();ctx.moveTo(camX,y);ctx.lineTo(camX+vw,y);ctx.stroke();}
       ctx.strokeStyle='rgba(250,204,21,.20)';ctx.lineWidth=7;ctx.setLineDash([46,30]);
-      ctx.beginPath();ctx.moveTo(0,800);ctx.lineTo(WORLD_W,800);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(0,WORLD_H/2);ctx.lineTo(WORLD_W,WORLD_H/2);ctx.stroke();
       ctx.setLineDash([]);
-      for(var i=0;i<26;i++){
+      for(var i=0;i<58;i++){
         var px2=fxHash(i,7)*WORLD_W,py2=fxHash(3,i)*WORLD_H;
         if(px2<camX-90||px2>camX+vw+90||py2<camY-60||py2>camY+vh+60)continue;
         var pud=ctx.createRadialGradient(px2,py2,2,px2,py2,54);
@@ -3520,7 +3559,7 @@
     }else if(region==='ruins'){
       // ひび割れと瓦礫
       ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=1.6;
-      for(var i2=0;i2<40;i2++){
+      for(var i2=0;i2<90;i2++){
         var rx=fxHash(i2,11)*WORLD_W,ry=fxHash(13,i2)*WORLD_H;
         if(rx<camX-80||rx>camX+vw+80||ry<camY-80||ry>camY+vh+80)continue;
         ctx.beginPath();ctx.moveTo(rx,ry);
@@ -3528,7 +3567,7 @@
         for(var sg=0;sg<seg;sg++){rx+=(fxHash(i2,sg)-0.3)*46;ry+=(fxHash(sg,i2)-0.5)*36;ctx.lineTo(rx,ry);}
         ctx.stroke();
       }
-      for(var j=0;j<70;j++){
+      for(var j=0;j<158;j++){
         var bx=fxHash(j,21)*WORLD_W,by=fxHash(23,j)*WORLD_H;
         if(bx<camX-40||bx>camX+vw+40||by<camY-40||by>camY+vh+40)continue;
         var bs=4+fxHash(j,j)*11;
@@ -3541,7 +3580,7 @@
     }else{
       // 土のむら・小石・草の房（森林は濃く）
       var dense=region==='forest'?2:1;
-      for(var k=0;k<90*dense;k++){
+      for(var k=0;k<200*dense;k++){
         var dx=fxHash(k,31)*WORLD_W,dy=fxHash(37,k)*WORLD_H;
         if(dx<camX-70||dx>camX+vw+70||dy<camY-50||dy>camY+vh+50)continue;
         ctx.fillStyle=fxHash(k,3)>0.45?'rgba(0,0,0,.16)':'rgba(120,90,50,.13)';
@@ -3550,7 +3589,7 @@
         ctx.fill();
       }
       ctx.lineWidth=1.7;ctx.lineCap='round';
-      for(var t=0;t<150*dense;t++){
+      for(var t=0;t<338*dense;t++){
         var tx=fxHash(t,41)*WORLD_W,ty=fxHash(43,t)*WORLD_H;
         if(tx<camX-20||tx>camX+vw+20||ty<camY-20||ty>camY+vh+20)continue;
         var sway=Math.sin(now*1.8+tx*0.05+ty*0.03)*2.4;
@@ -3567,7 +3606,7 @@
       }
       if(region==='forest'){
         // 木の影と樹冠（半透明。視界は遮らない見た目だけ）
-        for(var tr=0;tr<34;tr++){
+        for(var tr=0;tr<76;tr++){
           var trx=fxHash(tr,61)*WORLD_W,try2=fxHash(67,tr)*WORLD_H;
           if(trx<camX-130||trx>camX+vw+130||try2<camY-130||try2>camY+vh+130)continue;
           if(pointInObstacle(trx,try2,26))continue;
@@ -3596,7 +3635,9 @@
     ctx.strokeRect(0,0,WORLD_W,WORLD_H);
   }
   function drawGrassPatches(){
+    var vw=VIEW_W/zoom,vh=VIEW_H/zoom;
     GRASS.forEach(function(r,ri){
+      if(r.x+r.w<camX-30||r.x>camX+vw+30||r.y+r.h<camY-30||r.y>camY+vh+30)return;
       var base=ctx.createLinearGradient(r.x,r.y,r.x,r.y+r.h);
       base.addColorStop(0,'rgba(34,197,94,.34)');
       base.addColorStop(1,'rgba(21,128,61,.30)');
@@ -3606,7 +3647,7 @@
       ctx.fill();
       ctx.strokeStyle='rgba(74,222,128,.5)';ctx.lineWidth=2;ctx.stroke();
       ctx.lineCap='round';
-      var blades=Math.floor(r.w*r.h/260);
+      var blades=Math.min(420,Math.floor(r.w*r.h/300));
       for(var i=0;i<blades;i++){
         var bx=r.x+6+fxHash(ri*131+i,7)*(r.w-12);
         var by=r.y+12+fxHash(ri*137+i,11)*(r.h-16);
@@ -3626,7 +3667,9 @@
   function drawObstacles(){
     var region=loadout.region;
     var info=regionInfo(region);
+    var vw=VIEW_W/zoom,vh=VIEW_H/zoom;
     OBSTACLES.forEach(function(r,ri){
+      if(r.x+r.w<camX-40||r.x>camX+vw+40||r.y+r.h<camY-40||r.y>camY+vh+40)return;
       // 落ち影
       ctx.fillStyle='rgba(0,0,0,.42)';
       ctx.beginPath();
