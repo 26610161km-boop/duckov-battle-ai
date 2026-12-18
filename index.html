@@ -2003,6 +2003,7 @@
     GRASS=region.grass;
   }
   function resetRound(winner){
+    mapOpen=false;
     // winner: 'player' | 'enemy' | null（出撃・仕切り直し）
     applyRegion(); // 選んだ地域の地形で戦う
     var killsBefore=killsThisRound;
@@ -2764,6 +2765,12 @@
   var rollQueuedUntil=0,meleeQueued=false;
   var portraitBlocked=false,resumeAfterPortrait=false;
   var touchUiVisible=false;
+  var mapOpen=false,minimapRect=null,largeMapRect=null; // Mキー／ミニマップタップで開く拡大マップ
+  function toggleMap(){
+    if(!started||!running||prepOpen||portraitBlocked)return;
+    mapOpen=!mapOpen;
+  }
+  function pointInRect(x,y,r){return !!r&&x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h;}
   var stickZone=document.getElementById('va-stick-zone');
   var stickBase=document.getElementById('va-stick-base');
   var stickKnob=document.getElementById('va-stick-knob');
@@ -2849,6 +2856,7 @@
     if(e.key==='1'||e.key==='2'||e.key==='3')selectAmmo(Number(e.key)-1,true);
     if((e.key==='e'||e.key==='E')&&!e.repeat)interact(); // 漁る／脱出口で脱出
     if((e.key==='r'||e.key==='R')&&!e.repeat)startReload(A,true); // リロード
+    if((e.key==='m'||e.key==='M')&&!e.repeat)toggleMap(); // マップ拡大の開閉
     if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault();
   });
   root.addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false;});
@@ -2871,7 +2879,11 @@
     updateAim();
   });
   canvas.addEventListener('pointerdown',function(e){
-    if(e.pointerType==='touch')return;
+    if(e.pointerType==='touch'){
+      var tapPos2=canvasPos(e);
+      if(mapOpen&&pointInRect(tapPos2[0],tapPos2[1],largeMapRect)){e.preventDefault();mapOpen=false;}
+      return;
+    }
     root.focus();
     var pos=canvasPos(e);mouseScreenX=pos[0];mouseScreenY=pos[1];
     aimTouch=false;
@@ -2935,6 +2947,11 @@
   }
   aimLayer.addEventListener('pointerdown',function(e){
     if(e.pointerType==='mouse'){aimMouseForward(e);return;}
+    var tapPos=canvasPos(e);
+    if(started&&running&&!prepOpen&&(pointInRect(tapPos[0],tapPos[1],minimapRect)
+        ||(mapOpen&&pointInRect(tapPos[0],tapPos[1],largeMapRect)))){
+      e.preventDefault();toggleMap();return; // ミニマップ／拡大マップのタップで開閉
+    }
     if(aimPointerId!==null)return;
     e.preventDefault();
     aimPointerId=e.pointerId;
@@ -4019,6 +4036,101 @@
     vg.addColorStop(1,'rgba(0,0,0,0.28)');
     ctx.fillStyle=vg;ctx.fillRect(0,0,VIEW_W,VIEW_H);
   }
+  // マップ表示（ミニマップ／Mキーの拡大マップ共通）: 地形・収納・脱出口・
+  // 自分の位置と向き・表示範囲だけを描く。敵の位置は出さない。
+  function drawMapTerrain(mx,my,mw,mh,large,now){
+    var region=regionInfo(loadout.region);
+    var sx=mw/WORLD_W,sy=mh/WORLD_H;
+    ctx.save();
+    ctx.beginPath();ctx.rect(mx,my,mw,mh);ctx.clip();
+    ctx.fillStyle=region.floor;ctx.fillRect(mx,my,mw,mh);
+    // 草むら
+    ctx.fillStyle='rgba(34,197,94,.38)';
+    GRASS.forEach(function(g){
+      ctx.fillRect(mx+g.x*sx,my+g.y*sy,Math.max(2,g.w*sx),Math.max(2,g.h*sy));
+    });
+    // 障害物
+    OBSTACLES.forEach(function(o){
+      ctx.fillStyle=region.wall;
+      ctx.fillRect(mx+o.x*sx,my+o.y*sy,Math.max(1.6,o.w*sx),Math.max(1.6,o.h*sy));
+      if(large){
+        ctx.strokeStyle=region.wallEdge;ctx.lineWidth=1;
+        ctx.strokeRect(mx+o.x*sx,my+o.y*sy,Math.max(1.6,o.w*sx),Math.max(1.6,o.h*sy));
+      }
+    });
+    // 収納（未調査=金色の点、調査済み=薄い灰色）
+    containers.forEach(function(c){
+      var cx=mx+c.x*sx,cy=my+c.y*sy;
+      ctx.beginPath();ctx.arc(cx,cy,c.searched?(large?3:1.8):(large?4.5:2.6),0,Math.PI*2);
+      ctx.fillStyle=c.searched?'rgba(148,163,184,.45)':'#fbbf24';ctx.fill();
+      if(!c.searched){ctx.strokeStyle='rgba(69,39,4,.9)';ctx.lineWidth=1;ctx.stroke();}
+    });
+    // 表示範囲
+    ctx.strokeStyle='rgba(56,189,248,.9)';ctx.lineWidth=large?2:1.5;
+    ctx.strokeRect(mx+camX*sx,my+camY*sy,(VIEW_W/zoom)*sx,(VIEW_H/zoom)*sy);
+    // 脱出口
+    exits.forEach(function(ex){
+      var exx=mx+ex.x*sx,exy=my+ex.y*sy;
+      var es=large?15:7;
+      if(escapeUnlocked){
+        ctx.beginPath();ctx.arc(exx,exy,es+5+2.5*Math.sin(now*5),0,Math.PI*2);
+        ctx.strokeStyle='rgba(74,222,128,.75)';ctx.lineWidth=2;ctx.stroke();
+      }
+      ctx.fillStyle=escapeUnlocked?'#22c55e':'rgba(185,28,28,.9)';
+      ctx.strokeStyle='#fff';ctx.lineWidth=1.5;
+      ctx.fillRect(exx-es,exy-es,es*2,es*2);ctx.strokeRect(exx-es,exy-es,es*2,es*2);
+      ctx.fillStyle='#fff';ctx.font='bold '+(large?17:9)+'px sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText('脱',exx,exy+0.5);
+    });
+    // 自分（向き付きの矢印）
+    var px2=mx+A.x*sx,py2=my+A.y*sy;
+    var fa2=Math.atan2(A.facing[1],A.facing[0]);
+    var as=large?13:7;
+    ctx.save();ctx.translate(px2,py2);ctx.rotate(fa2);
+    ctx.beginPath();
+    ctx.moveTo(as,0);ctx.lineTo(-as*0.75,-as*0.62);ctx.lineTo(-as*0.35,0);ctx.lineTo(-as*0.75,as*0.62);
+    ctx.closePath();
+    ctx.fillStyle='#38bdf8';ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=large?2:1.5;ctx.stroke();
+    ctx.restore();
+    ctx.restore();
+    ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1;
+    ctx.strokeRect(mx,my,mw,mh);
+  }
+  function drawLargeMap(now){
+    var panelW=Math.min(1120,VIEW_W-72);
+    var mapW=panelW-32,mapH=mapW*WORLD_H/WORLD_W;
+    var panelH=mapH+96;
+    var panelX=(VIEW_W-panelW)/2,panelY=(VIEW_H-panelH)/2;
+    largeMapRect={x:panelX,y:panelY,w:panelW,h:panelH};
+    ctx.save();
+    ctx.fillStyle='rgba(2,6,23,.48)';ctx.fillRect(0,0,VIEW_W,VIEW_H);
+    ctx.fillStyle='rgba(8,15,28,.88)';
+    ctx.beginPath();
+    if(ctx.roundRect)ctx.roundRect(panelX,panelY,panelW,panelH,16);else ctx.rect(panelX,panelY,panelW,panelH);
+    ctx.fill();
+    ctx.strokeStyle='rgba(125,211,252,.55)';ctx.lineWidth=1.5;ctx.stroke();
+    ctx.fillStyle='#fff';ctx.font='bold 21px sans-serif';
+    ctx.textAlign='left';ctx.textBaseline='middle';
+    ctx.fillText('マップ：'+regionInfo(loadout.region).name,panelX+18,panelY+27);
+    ctx.fillStyle='rgba(255,255,255,.72)';ctx.font='13px sans-serif';ctx.textAlign='right';
+    ctx.fillText(touchUiVisible?'タップで閉じる':'M / Esc で閉じる（ゲームは進行中）',panelX+panelW-18,panelY+27);
+    drawMapTerrain(panelX+16,panelY+48,mapW,mapH,true,now);
+    // 凡例
+    var ly=panelY+48+mapH+24,lx=panelX+18;
+    ctx.font='bold 13px sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
+    var legend=[['#64748b','障害物'],['rgba(34,197,94,.7)','草むら'],['#fbbf24','収納'],
+      [escapeUnlocked?'#22c55e':'#b91c1c','脱出口'+(escapeUnlocked?'（開放中）':'（ロック中）')],['#38bdf8','あなた']];
+    legend.forEach(function(item){
+      ctx.fillStyle=item[0];ctx.fillRect(lx,ly-7,14,14);
+      ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1;ctx.strokeRect(lx,ly-7,14,14);
+      ctx.fillStyle='rgba(255,255,255,.9)';
+      ctx.fillText(item[1],lx+20,ly);
+      lx+=20+ctx.measureText(item[1]).width+26;
+    });
+    ctx.restore();
+  }
   function draw(){
     updateCamera();updateAim();
     // 画面シェイク（射撃・被弾・撃破で増え、毎フレーム減衰）
@@ -4151,12 +4263,19 @@
       ctx.fillStyle=vg2;ctx.fillRect(0,0,VIEW_W,VIEW_H);
     }
     drawLootPrompt(px,py);
+    // HUD配置: ミニマップは右上（アイコン列の下）、HP・弾薬は左下。
+    // アイコン列はCSSピクセル基準なので、表示倍率で換算して重ならないようにする。
+    var cssScale=VIEW_W/Math.max(1,canvas.clientWidth||VIEW_W);
+    var mmW=240,mmH=160,mmX=VIEW_W-mmW-14;
+    var mmY=Math.min(176,Math.max(64,56*cssScale+8));
+    minimapRect={x:mmX,y:mmY,w:mmW,h:mmH};
     // 開いた脱出口の方向表示（視野外・画面外でも分かる）
     if(escapeUnlocked&&started){
       exits.forEach(function(ex){
         var sx=(ex.x-camX)*zoom,sy=(ex.y-camY)*zoom;
         var off=sx<40||sx>VIEW_W-40||sy<176||sy>VIEW_H-40;
         var mx=clamp(sx,46,VIEW_W-46),my=clamp(sy,182,VIEW_H-46);
+        if(mx>mmX-52&&my<mmY+mmH+34)mx=mmX-52; // ミニマップと重ねない
         var ang=Math.atan2(sy-py,sx-px);
         var distM=Math.round(len(ex.x-A.x,ex.y-A.y)/10);
         ctx.save();
@@ -4261,6 +4380,7 @@
       ctx.measureText(hudEnemies).width,
       ctx.measureText(hudLoot).width,
       ctx.measureText(hudExit).width)+22;
+    if(px<hudW+46&&py<150)ctx.globalAlpha=0.38; // 自分が下に来たら薄くして見えるように
     var hudGrad=ctx.createLinearGradient(10,10,10,116);
     hudGrad.addColorStop(0,'rgba(15,23,42,.78)');
     hudGrad.addColorStop(1,'rgba(2,6,23,.62)');
@@ -4279,10 +4399,12 @@
     ctx.fillText(hudLoot,21,81);
     ctx.fillStyle=escapeUnlocked?'#4ade80':'#fca5a5';
     ctx.fillText(hudExit,21,105);
+    ctx.globalAlpha=1;
     // 左下のHP・弾薬パネル
     if(started){
       var bpW=312,bpH=112;
-      var bpX=14,bpY=touchUiVisible?VIEW_H-bpH-196:VIEW_H-bpH-14;
+      var bpX=14,bpY=VIEW_H-bpH-14-(touchUiVisible?Math.min(340,182*cssScale):0);
+      if(px<bpX+bpW+36&&py>bpY-36)ctx.globalAlpha=0.38;
       var bpGrad=ctx.createLinearGradient(bpX,bpY,bpX,bpY+bpH);
       bpGrad.addColorStop(0,'rgba(15,23,42,.82)');
       bpGrad.addColorStop(1,'rgba(2,6,23,.7)');
@@ -4350,30 +4472,17 @@
       ctx.font='11px sans-serif';
       ctx.fillText(A.reloading>0?'リロード中…':(magNow<=0?'Rでリロード':'所持金 '+money+'金'),bpX+bpW-14,bpY+103);
     }
-    // ミニマップ: 自分の位置と表示範囲だけ。AIの位置は出さない。
-    // スマホ用UI表示中は右下のボタンと重なるので右上へ移す。
-    var mmW=240,mmH=160,mmX=VIEW_W-mmW-14,mmY=touchUiVisible?110:VIEW_H-mmH-14;
-    var mmScale=mmW/WORLD_W;
-    ctx.fillStyle='rgba(2,6,23,.72)';ctx.fillRect(mmX,mmY,mmW,mmH);
-    ctx.strokeStyle='rgba(255,255,255,.45)';ctx.lineWidth=1;
-    ctx.strokeRect(mmX,mmY,mmW,mmH);
-    ctx.strokeStyle='rgba(56,189,248,.9)';ctx.lineWidth=1.5;
-    ctx.strokeRect(mmX+camX*mmScale,mmY+camY*mmScale,(VIEW_W/zoom)*mmScale,(VIEW_H/zoom)*mmScale);
-    ctx.beginPath();ctx.arc(mmX+A.x*mmScale,mmY+A.y*mmScale,4,0,Math.PI*2);
-    ctx.fillStyle='#38bdf8';ctx.fill();
-    ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
-    exits.forEach(function(ex){
-      var exx=mmX+ex.x*mmScale,exy=mmY+ex.y*mmScale;
-      ctx.fillStyle=escapeUnlocked?'#22c55e':'rgba(185,28,28,.85)';
-      ctx.strokeStyle='#fff';ctx.lineWidth=1.5;
-      ctx.fillRect(exx-6,exy-6,12,12);ctx.strokeRect(exx-6,exy-6,12,12);
-      ctx.fillStyle='#fff';ctx.font='bold 9px sans-serif';
-      ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.fillText('脱',exx,exy+0.5);
-    });
-    ctx.fillStyle='rgba(255,255,255,.75)';ctx.font='bold 13px sans-serif';
+    ctx.globalAlpha=1;
+    // ミニマップ（右上）: 地形・収納・脱出口・自分の位置と向き・表示範囲。
+    // 敵の位置は出さない。自分が下に来たら薄くしてキャラが見えるようにする。
+    if(px>mmX-36&&py<mmY+mmH+36)ctx.globalAlpha=0.38;
+    ctx.fillStyle='rgba(2,6,23,.72)';ctx.fillRect(mmX-3,mmY-3,mmW+6,mmH+6);
+    drawMapTerrain(mmX,mmY,mmW,mmH,false,now);
+    ctx.fillStyle='rgba(255,255,255,.8)';ctx.font='bold 12px sans-serif';
     ctx.textAlign='left';ctx.textBaseline='alphabetic';
-    ctx.fillText('MAP',mmX+8,mmY+18);
+    ctx.fillText(touchUiVisible?'MAP（タップで拡大）':'MAP（Mで拡大）',mmX+7,mmY+16);
+    ctx.globalAlpha=1;
+    if(mapOpen&&started)drawLargeMap(now);
     // 全員撃破後の案内バナー（時間制限なし。漁ってから脱出）
     if(allCleared&&started){
       var clearTitle='全員撃破！';
@@ -4662,6 +4771,7 @@
     sortieBtn.disabled=portraitBlocked||!hasAmmo;
   }
   function openPrep(mode,message){
+    mapOpen=false;
     prepMode=mode;
     prepOpen=true;
     prepWasRunning=running;
@@ -4749,7 +4859,7 @@
   function togglePause(){
     if(!started||portraitBlocked||prepOpen)return;
     if(running){
-      running=false;
+      running=false;mapOpen=false;
       mouseDown=false;scopeHeld=false;
       Object.keys(keys).forEach(function(k){keys[k]=false;});
       resetTouchInputs();
@@ -4775,6 +4885,7 @@
     if(tag==='SELECT'||tag==='INPUT'||tag==='TEXTAREA')return;
     if(!started||portraitBlocked||prepOpen)return; // 準備フェーズ中はEscで何も起きない
     e.preventDefault();
+    if(mapOpen){mapOpen=false;return;} // 拡大マップ表示中はEscでマップを閉じるだけ
     togglePause();
   });
   // ---- チュートリアル本 ----
@@ -4785,7 +4896,8 @@
       '<b>右クリック長押し</b> 覗き込みスコープ（銃を構えてカメラが照準方向へ寄り、前方が広く見える。ブレが減り、距離も表示される）',
       '<b>Shift</b> ローリング / <b>F</b> 近接 / <b>R</b> リロード',
       '<b>E</b> 漁る・脱出 / <b>1・2・3</b> 弾切り替え / <b>Esc</b> ポーズ',
-      'スマホは横画面で、スティックとボタン操作。スコープボタンで覗き込みのON/OFF。'
+      '<b>M</b> マップ拡大（もう一度<b>M</b>か<b>Esc</b>で閉じる。開いている間もゲームは進む）。右上のミニマップには地形・収納・脱出口が出る（敵は出ない）。',
+      'スマホは横画面で、スティックとボタン操作。スコープボタンで覗き込みのON/OFF、ミニマップのタップでマップ拡大。'
     ]},
     {title:'拠点での準備',items:[
       '<b>武器庫</b>：武器6種から1つ選ぶ。',
