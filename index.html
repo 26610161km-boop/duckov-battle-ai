@@ -167,10 +167,10 @@
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
     <div>
       <div style="font-weight:700;font-size:17px">学習するAIと対戦</div>
-      <div style="font-size:12px;color:var(--muted)">WASD/矢印で移動、マウスで照準、クリック/Spaceで射撃、右クリック長押し：スコープ、Shiftでローリング、Fで近接、1/2/3で弾切り替え。画面をクリックしてから操作。スマホは横画面で、左スティック移動・右ドラッグで照準回転・ボタンで射撃/ロール/近接/スコープ/弾切り替え</div>
+      <div style="font-size:12px;color:var(--muted)">WASD/矢印で移動、マウスで照準、クリック/Spaceで射撃、右クリック長押し：スコープ、Shiftでローリング、Fで近接、1/2/3で弾切り替え、Esc：ポーズ。画面をクリックしてから操作。スマホは横画面で、左スティック移動・右ドラッグで照準回転・ボタンで射撃/ロール/近接/スコープ/弾切り替え</div>
     </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
-      <button id="va-pause" style="border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:99px;padding:7px 12px;font:inherit;cursor:pointer">一時停止</button>
+      <button id="va-pause" style="border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:99px;padding:7px 12px;font:inherit;cursor:pointer">ポーズ</button>
       <button id="va-speed" style="border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:99px;padding:7px 12px;font:inherit;cursor:pointer">速度 1倍</button>
       <button id="va-switch" style="border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:99px;padding:7px 12px;font:inherit;cursor:pointer">攻撃変更 ON</button>
       <button id="va-data-toggle" aria-expanded="false" style="border:1px solid var(--accent);background:var(--surface);color:var(--accent);border-radius:99px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer">対戦データ</button>
@@ -239,8 +239,8 @@
         </div>
       </div>
       <div id="va-pause-panel" hidden>
-        <div id="va-overlay-title" class="va-overlay-title">一時停止中</div>
-        <div class="va-overlay-sub">WASD移動 / マウス照準（視野150度・視野外は黒） / クリック射撃 / 右クリック長押し：スコープ（約1.8倍・視野90度・移動0.6倍・ブレ半分） / Shiftローリング / F近接 / 1・2・3で弾切り替え<br>通常弾で試し撃ちしてAIの防具を推定し、高ければ高貫通弾、薄ければ高火力弾へ</div>
+        <div id="va-overlay-title" class="va-overlay-title">ポーズ中</div>
+        <div class="va-overlay-sub">WASD移動 / マウス照準（視野150度・視野外は黒） / クリック射撃 / 右クリック長押し：スコープ（約1.8倍・視野90度・移動0.6倍・ブレ半分） / Shiftローリング / F近接 / 1・2・3で弾切り替え / Esc：ポーズ解除<br>通常弾で試し撃ちしてAIの防具を推定し、高ければ高貫通弾、薄ければ高火力弾へ</div>
         <button id="va-resume" class="va-start-btn" type="button">▶ 再開</button>
         <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
           <button id="va-pause-gear" class="va-overlay-restart" type="button">装備変更</button>
@@ -2730,7 +2730,7 @@
         showOverlay(null);
         cornerRestart.hidden=false;
         gearCorner.hidden=false;
-        pauseBtn.textContent='一時停止';
+        pauseBtn.textContent='ポーズ';
       }
     }
   }
@@ -2753,7 +2753,7 @@
     cornerRestart.hidden=false;
     gearCorner.hidden=false;
     pauseBtn.disabled=false;
-    pauseBtn.textContent='一時停止';
+    pauseBtn.textContent='ポーズ';
     root.focus();
   }
   // ---- 準備フェーズ ----
@@ -2822,7 +2822,7 @@
         :'装備を選んで出撃しよう。AIの装備はランダム。');
     renderPrep();
     showOverlay('prep');
-    pauseBtn.disabled=true; // 準備中は一時停止ボタンを使わない
+    pauseBtn.disabled=true; // 準備中はポーズボタンを使わない
   }
   sortieBtn.addEventListener('click',function(){
     if(portraitBlocked||!prepDraft)return; // 縦画面では出撃できない
@@ -2873,18 +2873,30 @@
   }
   cornerRestart.addEventListener('click',restartFromCanvas);
   overlayRestart.addEventListener('click',restartFromCanvas);
-  pauseBtn.addEventListener('click',function(){
+  // ポーズの切り替えはボタンとEscキーで共通。準備フェーズ中・出撃前・
+  // 縦画面ブロック中は何も起きない。ポーズ中は中央に再開・装備変更・
+  // リスタートのポーズ画面を表示し、もう一度Esc（または再開）で戻る。
+  function togglePause(){
     if(!started||portraitBlocked||prepOpen)return;
-    running=!running;
-    this.textContent=running?'一時停止':'再開';
     if(running){
-      showOverlay(null);
-      cornerRestart.hidden=false;
-      gearCorner.hidden=false;
-      root.focus();
-    }else{
+      running=false;
+      mouseDown=false;scopeHeld=false;
+      Object.keys(keys).forEach(function(k){keys[k]=false;});
+      resetTouchInputs();
+      pauseBtn.textContent='再開';
       showOverlay('pause');
+    }else{
+      beginPlay(); // 再開（ポーズボタンの表示も「ポーズ」に戻る）
     }
+  }
+  pauseBtn.addEventListener('click',togglePause);
+  window.addEventListener('keydown',function(e){
+    if(e.key!=='Escape'||e.repeat)return;
+    var tag=e.target&&e.target.tagName;
+    if(tag==='SELECT'||tag==='INPUT'||tag==='TEXTAREA')return;
+    if(!started||portraitBlocked||prepOpen)return; // 準備フェーズ中はEscで何も起きない
+    e.preventDefault();
+    togglePause();
   });
   document.getElementById('va-speed').addEventListener('click',function(){
     speed=speed===1?2:(speed===2?4:1);
