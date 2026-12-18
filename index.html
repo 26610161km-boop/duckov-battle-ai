@@ -496,22 +496,17 @@
   var WORLD_W=2400,WORLD_H=1600; // ワールド（マップ）サイズ
   var W=WORLD_W,H=WORLD_H; // 既存ロジックの境界はワールド座標
   var camX=0,camY=0; // カメラ左上のワールド座標
-  // スコープ（覗き込み式/ADS）: 右クリック長押しで頬付けして構える。
-  // 拡大は約1.22倍だけに抑え（強いズームは見づらいため）、代わりに
-  // カメラを照準方向へ大きく寄せて前方を広く見せる。zoomは滑らかに追随し、
-  // scopeAmount(0〜1)が視野角・カメラの寄り・移動速度・構え・画面端の
-  // ぼかしを連動させる。硬いスコープ枠や円は付けない。
-  var ZOOM_MAX=1.22,zoom=1,scopeHeld=false;
-  function scopeAmount(){return clamp((zoom-1)/(ZOOM_MAX-1),0,1);}
-  function fovHalfRad(){return (75-12*scopeAmount())*Math.PI/180;} // 150度→約126度（軽く絞るだけ）
+  // スコープ（小窓式/PiP）: 右クリック長押しで照準位置に円形の拡大窓が出る。
+  // メイン画面は等倍のまま（ズームもカメラ寄せもしない）。窓の中身は
+  // 視野マスク適用後の画面を切り取って約2倍に拡大するので、視野外の敵は
+  // 窓でも見えない。scopeAmount(0〜1)が窓の出現・移動速度・ブレ・構えを連動させる。
+  var zoom=1,scopeHeld=false,scopeAmt=0;
+  var SCOPE_MAG=2,SCOPE_R=120; // 窓の倍率と半径(px)
+  function scopeAmount(){return clamp(scopeAmt,0,1);}
+  function fovHalfRad(){return (75-4*scopeAmount())*Math.PI/180;} // 150度→約142度（わずかに絞るだけ）
   function updateCamera(){
-    var vw=VIEW_W/zoom,vh=VIEW_H/zoom,amt=scopeAmount();
-    // スコープ中は照準方向へカメラ中心を寄せて、覗き込んでいる感を出す
-    var fx=(typeof A!=='undefined'&&A.facing)?A.facing[0]:1;
-    var fy=(typeof A!=='undefined'&&A.facing)?A.facing[1]:0;
-    var cx=A.x+fx*265*amt,cy=A.y+fy*265*amt; // 自分は画面後方へ、前方が広く見える
-    camX=clamp(cx-vw/2,0,Math.max(0,WORLD_W-vw));
-    camY=clamp(cy-vh/2,0,Math.max(0,WORLD_H-vh));
+    camX=clamp(A.x-VIEW_W/2,0,Math.max(0,WORLD_W-VIEW_W));
+    camY=clamp(A.y-VIEW_H/2,0,Math.max(0,WORLD_H-VIEW_H));
   }
   var DIRS=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1],[0,0]];
   var DIR_NAMES=['右','右下','下','左下','左','左上','上','右上','停止'];
@@ -2999,7 +2994,7 @@
     }
     if(!stepRoll(A,dt)){
       if(A.meleeWindup>=0){vx=0;vy=0;}
-      else{var spd=205*(1-0.25*scopeAmount())*(A.reloading>0?0.7:1)*speedFactor;vx=move[0]*spd;vy=move[1]*spd;} // 覗き込み中0.75倍・リロード中0.7倍
+      else{var spd=205*(1-0.25*scopeAmount())*(A.reloading>0?0.7:1)*speedFactor;vx=move[0]*spd;vy=move[1]*spd;} // スコープ中0.75倍・リロード中0.7倍
       A.vx=vx;A.vy=vy;
       A.x+=vx*dt;A.y+=vy*dt;
       clampActor(A);
@@ -3896,6 +3891,10 @@
   var lightCanvas=document.createElement('canvas');lightCanvas.width=VIEW_W;lightCanvas.height=VIEW_H;
   var lightCtx=lightCanvas.getContext('2d');
   var maskCanvas=document.createElement('canvas');maskCanvas.width=VIEW_W;maskCanvas.height=VIEW_H;
+  // 小窓スコープ用: マスク適用後の照準周辺を切り取る一時キャンバス
+  var scopeCanvas=document.createElement('canvas');scopeCanvas.width=256;scopeCanvas.height=256;
+  var scopeCtx=scopeCanvas.getContext('2d');
+  var scopeSnap=null; // {srcX,srcY,srcSize} 今フレームの切り取り範囲
   var maskCtx=maskCanvas.getContext('2d');
   function rayHitDist(ox,oy,dx,dy){
     var best=1800;
@@ -4035,6 +4034,17 @@
     var aimDist=len(mouseX-A.x,mouseY-A.y);
     var fa=aimDist>5?Math.atan2(mouseY-A.y,mouseX-A.x):Math.atan2(A.facing[1],A.facing[0]);
     drawFovMask(fa);
+    // 小窓スコープ用に、マスク適用後の画面から照準周辺を切り取っておく
+    // （この時点の絵なので視野外・遮蔽の裏は窓でも見えない）
+    scopeSnap=null;
+    if(started&&scopeAmount()>0.02){
+      var sSize=Math.ceil(SCOPE_R*2/SCOPE_MAG);
+      var sX=clamp(Math.round(mouseScreenX-sSize/2),0,VIEW_W-sSize);
+      var sY=clamp(Math.round(mouseScreenY-sSize/2),0,VIEW_H-sSize);
+      scopeCtx.clearRect(0,0,sSize,sSize);
+      scopeCtx.drawImage(canvas,sX,sY,sSize,sSize,0,0,sSize,sSize);
+      scopeSnap={srcX:sX,srcY:sY,srcSize:sSize};
+    }
     // 視野外で聞いた音の方向インジケーター
     soundIndicators.forEach(function(si){
       var alpha=(Math.max(0,Math.min(1,si.life))*0.9).toFixed(2);
@@ -4132,14 +4142,84 @@
         ctx.fillText('脱出 '+distM+'m',mx,my+24);
       });
     }
-    // 覗き込み中は画面端だけ暗くぼかして（被写界深度風）、中央はクリアに保つ
+    // 小窓スコープ: 照準位置に円形の拡大窓（中身はマスク適用後の切り取りを2倍表示）
     var adsAmt=scopeAmount();
-    if(started&&adsAmt>0.02){
-      var avg=ctx.createRadialGradient(VIEW_W/2,VIEW_H/2,VIEW_H*0.30,VIEW_W/2,VIEW_H/2,VIEW_H*0.82);
-      avg.addColorStop(0,'rgba(2,6,23,0)');
-      avg.addColorStop(0.72,'rgba(2,6,23,'+(0.16*adsAmt).toFixed(2)+')');
-      avg.addColorStop(1,'rgba(2,6,23,'+(0.42*adsAmt).toFixed(2)+')');
-      ctx.fillStyle=avg;ctx.fillRect(0,0,VIEW_W,VIEW_H);
+    if(started&&adsAmt>0.02&&scopeSnap){
+      var ease=adsAmt*adsAmt*(3-2*adsAmt);
+      var winR=SCOPE_R*(0.55+0.45*ease);
+      var cxw=mouseScreenX,cyw=mouseScreenY;
+      ctx.save();
+      ctx.globalAlpha=Math.min(1,adsAmt*1.5);
+      // 窓の影
+      ctx.beginPath();ctx.arc(cxw,cyw+4,winR+3,0,Math.PI*2);
+      ctx.fillStyle='rgba(0,0,0,.45)';ctx.fill();
+      ctx.beginPath();ctx.arc(cxw,cyw,winR,0,Math.PI*2);ctx.clip();
+      ctx.fillStyle='#000';ctx.fillRect(cxw-winR,cyw-winR,winR*2,winR*2);
+      // 照準点が窓中心に来るよう配置（切り取りが画面端で寄った分も補正）
+      var dw=scopeSnap.srcSize*SCOPE_MAG*(winR/SCOPE_R);
+      var dxw=cxw-(mouseScreenX-scopeSnap.srcX)*SCOPE_MAG*(winR/SCOPE_R);
+      var dyw=cyw-(mouseScreenY-scopeSnap.srcY)*SCOPE_MAG*(winR/SCOPE_R);
+      ctx.imageSmoothingEnabled=true;
+      ctx.drawImage(scopeCanvas,0,0,scopeSnap.srcSize,scopeSnap.srcSize,dxw,dyw,dw,dw);
+      // 内側の縁の陰影（レンズ風）
+      var lens=ctx.createRadialGradient(cxw,cyw,winR*0.72,cxw,cyw,winR);
+      lens.addColorStop(0,'rgba(0,0,0,0)');
+      lens.addColorStop(1,'rgba(0,0,0,.38)');
+      ctx.fillStyle=lens;ctx.fillRect(cxw-winR,cyw-winR,winR*2,winR*2);
+      // レティクル（十字線＋目盛り、中心は空ける）
+      ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1.2;
+      [[0,-1],[0,1],[-1,0],[1,0]].forEach(function(d){
+        ctx.beginPath();
+        ctx.moveTo(cxw+d[0]*winR*0.14,cyw+d[1]*winR*0.14);
+        ctx.lineTo(cxw+d[0]*winR*0.92,cyw+d[1]*winR*0.92);
+        ctx.stroke();
+      });
+      ctx.fillStyle='rgba(255,255,255,.8)';
+      [0.38,0.62].forEach(function(f){
+        [[0,-1],[0,1],[-1,0],[1,0]].forEach(function(d){
+          ctx.beginPath();
+          ctx.arc(cxw+d[0]*winR*f,cyw+d[1]*winR*f,1.8,0,Math.PI*2);ctx.fill();
+        });
+      });
+      // 距離表示（射線上の敵がいればその距離を優先。敵の位置自体は明かさない）
+      var aimDx=mouseX-A.x,aimDy=mouseY-A.y;
+      var aimLen=len(aimDx,aimDy)||1;
+      var ux=aimDx/aimLen,uy=aimDy/aimLen;
+      var bestT=null;
+      aliveEnemies().forEach(function(en){
+        var ex=en.x-A.x,ey=en.y-A.y;
+        var t=ex*ux+ey*uy;
+        if(t<=0)return;
+        // 視野外・遮蔽の裏の敵は距離表示でも明かさない
+        var angDiff=Math.atan2(ey,ex)-fa;
+        while(angDiff>Math.PI)angDiff-=Math.PI*2;
+        while(angDiff<-Math.PI)angDiff+=Math.PI*2;
+        if(Math.abs(angDiff)>fovHalfRad()||lineBlocked(A.x,A.y,en.x,en.y))return;
+        var perp=Math.abs(ex*uy-ey*ux);
+        if(perp<34&&(bestT===null||t<bestT))bestT=t;
+      });
+      var distLabel=Math.round((bestT!==null?bestT:aimLen)/10)+'m';
+      ctx.font='bold 13px sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      var dlW=ctx.measureText(distLabel).width+14;
+      ctx.fillStyle='rgba(2,6,23,.72)';
+      ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(cxw-dlW/2,cyw+winR*0.62,dlW,21,6);
+      else ctx.rect(cxw-dlW/2,cyw+winR*0.62,dlW,21);
+      ctx.fill();
+      ctx.strokeStyle=bestT!==null?'rgba(248,113,113,.8)':'rgba(125,211,252,.55)';
+      ctx.lineWidth=1;ctx.stroke();
+      ctx.fillStyle=bestT!==null?'#fecaca':'#e0f2fe';
+      ctx.fillText(distLabel,cxw,cyw+winR*0.62+11);
+      ctx.restore();
+      // 細いスコープリング
+      ctx.save();
+      ctx.globalAlpha=Math.min(1,adsAmt*1.5);
+      ctx.beginPath();ctx.arc(cxw,cyw,winR,0,Math.PI*2);
+      ctx.strokeStyle='rgba(15,23,42,.95)';ctx.lineWidth=5;ctx.stroke();
+      ctx.beginPath();ctx.arc(cxw,cyw,winR+2.5,0,Math.PI*2);
+      ctx.strokeStyle='rgba(148,163,184,.65)';ctx.lineWidth=1.2;ctx.stroke();
+      ctx.restore();
     }
     if(started&&running){
       var moveSpread=clamp(len(A.vx||0,A.vy||0)/205,0,1)*7;
@@ -4163,37 +4243,6 @@
       });
       ctx.beginPath();ctx.arc(mouseScreenX,mouseScreenY,1.9,0,Math.PI*2);
       ctx.fillStyle='#fff';ctx.fill();
-      // 覗き込み中は照準の脇に距離表示（射線上の敵がいればその距離を優先）
-      if(adsAmt>0.15){
-        var aimDx=mouseX-A.x,aimDy=mouseY-A.y;
-        var aimLen=len(aimDx,aimDy)||1;
-        var ux=aimDx/aimLen,uy=aimDy/aimLen;
-        var bestT=null;
-        aliveEnemies().forEach(function(en){
-          var ex=en.x-A.x,ey=en.y-A.y;
-          var t=ex*ux+ey*uy;
-          if(t<=0)return;
-          var perp=Math.abs(ex*uy-ey*ux);
-          if(perp<34&&(bestT===null||t<bestT))bestT=t;
-        });
-        var distPx=bestT!==null?bestT:aimLen;
-        var distLabel=Math.round(distPx/10)+'m';
-        ctx.font='bold 13px sans-serif';
-        var dlW=ctx.measureText(distLabel).width+14;
-        var dlX=clamp(mouseScreenX+20,8,VIEW_W-dlW-8);
-        var dlY=clamp(mouseScreenY+16,8,VIEW_H-30);
-        ctx.globalAlpha=Math.min(1,adsAmt*1.4);
-        ctx.fillStyle='rgba(2,6,23,.72)';
-        ctx.beginPath();
-        if(ctx.roundRect)ctx.roundRect(dlX,dlY,dlW,21,6);else ctx.rect(dlX,dlY,dlW,21);
-        ctx.fill();
-        ctx.strokeStyle=bestT!==null?'rgba(248,113,113,.8)':'rgba(125,211,252,.55)';
-        ctx.lineWidth=1;ctx.stroke();
-        ctx.fillStyle=bestT!==null?'#fecaca':'#e0f2fe';
-        ctx.textAlign='center';ctx.textBaseline='middle';
-        ctx.fillText(distLabel,dlX+dlW/2,dlY+11);
-        ctx.globalAlpha=1;
-      }
     }
     ctx.font='17px sans-serif';ctx.textAlign='left';ctx.textBaseline='alphabetic';
     var hudText='第'+rounds+'ラウンド / '+regionInfo(loadout.region).name+'（'+acoustics().label+'） / '+now.toFixed(0)+'秒';
@@ -4385,15 +4434,15 @@
     var dt=Math.min(0.05,(t-last)/1000);
     last=t;
     checkOrientation();
-    var zoomTarget=((scopeHeld||touchScope)&&started&&running&&!portraitBlocked)?ZOOM_MAX:1;
+    var scopeTarget=((scopeHeld||touchScope)&&started&&running&&!portraitBlocked)?1:0;
     // ロール・近接のクールダウン中はボタンを薄くする
     rollBtn.classList.toggle('cooling',A.dashCooldown>0||A.rollTimer>0);
     meleeBtn.classList.toggle('cooling',A.meleeCooldown>0);
     lootBtn.classList.toggle('cooling',!started||!running||(!nearestLootTarget()&&!nearExit()));
     reloadBtn.classList.toggle('cooling',!started||!running||A.reloading>0
       ||A.mags[playerAmmoType]>=WEAPONS[playerWeapon].mag||A.ammo[playerAmmoType]<=0);
-    zoom+=(zoomTarget-zoom)*Math.min(1,dt*9);
-    if(Math.abs(zoomTarget-zoom)<0.002)zoom=zoomTarget;
+    scopeAmt+=(scopeTarget-scopeAmt)*Math.min(1,dt*10);
+    if(Math.abs(scopeTarget-scopeAmt)<0.003)scopeAmt=scopeTarget;
     if(running){
       var steps=speed;
       for(var i=0;i<steps;i++)update(dt);
@@ -4731,7 +4780,7 @@
   var BOOK_PAGES=[
     {title:'操作',items:[
       '<b>WASD</b> 移動 / <b>マウス</b> 照準 / <b>クリック</b> 射撃',
-      '<b>右クリック長押し</b> 覗き込み（構えて前方を広く見て、ブレが減る。距離も表示）',
+      '<b>右クリック長押し</b> 小窓スコープ（照準の先が円形の窓で拡大され、ブレが減る。距離も表示。視野外は窓でも見えない）',
       '<b>Shift</b> ローリング / <b>F</b> 近接 / <b>R</b> リロード',
       '<b>E</b> 漁る・脱出 / <b>1・2・3</b> 弾切り替え / <b>Esc</b> ポーズ',
       'スマホは横画面で、スティックとボタン操作。'
