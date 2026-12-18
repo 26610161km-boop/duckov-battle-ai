@@ -496,52 +496,21 @@
   var WORLD_W=2400,WORLD_H=1600; // ワールド（マップ）サイズ
   var W=WORLD_W,H=WORLD_H; // 既存ロジックの境界はワールド座標
   var camX=0,camY=0; // カメラ左上のワールド座標
-  // スコープ（小窓式/PiP）: 右クリック長押しで照準位置に円形の拡大窓が出る。
-  // メイン画面は等倍のまま（ズームもカメラ寄せもしない）。窓の中身は
-  // 視野マスク適用後の画面を切り取って約2倍に拡大するので、視野外の敵は
-  // 窓でも見えない。scopeAmount(0〜1)が窓の出現・移動速度・ブレ・構えを連動させる。
+  // スコープ（覗き込み式/ADS）: 右クリック長押しで銃を頬付けして構え、
+  // カメラが照準方向へ寄って前方を広く見せる。ズームは約1.22倍と弱めで、
+  // 画面の端だけ軽く暗くなる（枠や円は出さない）。
+  // scopeAmount(0〜1)がズーム・カメラ寄せ・視野角・移動速度・ブレ・構えを連動させる。
   var zoom=1,scopeHeld=false,scopeAmt=0;
-  var SCOPE_MAG=2,SCOPE_R=120; // 窓の倍率と半径(px)
   function scopeAmount(){return clamp(scopeAmt,0,1);}
-  // 息止め: スコープ中は照準がゆっくり揺れる（リサージュ風の漂い）。
-  // Shift長押し（スマホはスコープ中のロールボタン）で息を止めると揺れが収まるが、
-  // 息ゲージ約3秒を使い切ると強制的に息を吐いてしばらく大きく揺れる。
-  var BREATH_MAX=3,breath=BREATH_MAX,breathTouchHeld=false;
-  var breathHolding=false,breathExhale=0;
-  var swayX=0,swayY=0,swayAmp=0,swayTime=0;
-  function aimScreenX(){return mouseScreenX+swayX;}
-  function aimScreenY(){return mouseScreenY+swayY;}
-  function updateBreath(dt){
-    var scoped=scopeAmount()>0.35;
-    var want=scoped&&(keys['shift']||breathTouchHeld);
-    breathHolding=false;
-    if(breathExhale>0)breathExhale=Math.max(0,breathExhale-dt);
-    if(want&&breath>0&&breathExhale<=0){
-      breathHolding=true;
-      breath=Math.max(0,breath-dt);
-      if(breath<=0){breathExhale=1.2;breathHolding=false;} // 息切れ: 強制呼気
-    }else if(!want){
-      // 息を止めていない間だけ回復（スコープ中は遅め）
-      breath=Math.min(BREATH_MAX,breath+dt*(scoped?0.75:1.5));
-    }
-    swayTime+=dt*(breathHolding?0.35:1);
-    var moveFactor=clamp(len(A.vx||0,A.vy||0)/205,0,1);
-    var target=0;
-    if(scoped){
-      target=9+5*moveFactor; // 静止時約9px・移動時約14px
-      if(breathExhale>0)target=24+8*moveFactor; // 呼気中は大きく揺れる
-      if(breathHolding)target=0.8; // 息止めでほぼ静止
-    }
-    var rate=breathHolding?7:(target>swayAmp?2.2:3.5); // 息止め時は素早く収まる
-    swayAmp+=(target-swayAmp)*Math.min(1,dt*rate);
-    var a=swayAmp*scopeAmount();
-    swayX=(Math.sin(swayTime*1.7)+0.55*Math.sin(swayTime*2.9+1.3))/1.55*a;
-    swayY=(Math.sin(swayTime*2.3+0.7)+0.55*Math.cos(swayTime*1.3))/1.55*a;
-  }
-  function fovHalfRad(){return (75-4*scopeAmount())*Math.PI/180;} // 150度→約142度（わずかに絞るだけ）
+  function fovHalfRad(){return (75-12*scopeAmount())*Math.PI/180;} // 150度→約126度
   function updateCamera(){
-    camX=clamp(A.x-VIEW_W/2,0,Math.max(0,WORLD_W-VIEW_W));
-    camY=clamp(A.y-VIEW_H/2,0,Math.max(0,WORLD_H-VIEW_H));
+    var amt=scopeAmount();
+    zoom=1+0.22*amt; // 最大約1.22倍
+    var vw=VIEW_W/zoom,vh=VIEW_H/zoom;
+    // 照準方向へ最大265px寄せて、自分は画面後方へ下がり前方が広く見える
+    var cx=A.x+A.facing[0]*265*amt,cy=A.y+A.facing[1]*265*amt;
+    camX=clamp(cx-vw/2,0,Math.max(0,WORLD_W-vw));
+    camY=clamp(cy-vh/2,0,Math.max(0,WORLD_H-vh));
   }
   var DIRS=[[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1],[0,0]];
   var DIR_NAMES=['右','右下','下','左下','左','左上','上','右上','停止'];
@@ -2009,7 +1978,6 @@
     createEnemies(true); // 敵の数設定どおりに再出現（性格・防具はランダム）
     spawnContainers(); // 収納はラウンドごとに中身を抽選し直す
     corpses=[];searching=null;fxClear();
-    breath=BREATH_MAX;breathExhale=0;breathHolding=false;breathTouchHeld=false;swayAmp=0;swayX=0;swayY=0;
     // 脱出口は出撃ごとにランダム配置し直してロックする
     exits=spawnExits();escapeUnlocked=false;allCleared=false;
     escapeNeedKills=loadout.enemyMode==='wave'?5
@@ -2821,7 +2789,7 @@
     ammoBtn.classList.remove('active');
     reloadBtn.classList.remove('active');
     lootBtn.classList.remove('active');
-    rollQueuedUntil=0;meleeQueued=false;breathTouchHeld=false;
+    rollQueuedUntil=0;meleeQueued=false;
   }
   // 画面座標のマウス位置を、カメラを足してワールド座標の照準に変換する。
   // カメラが動いても画面上の照準位置がそのまま狙いになる。
@@ -2976,10 +2944,7 @@
     firePointerId=null;touchFiring=false;
   });
   bindTouchButton(rollBtn,function(){
-    if(touchScope){breathTouchHeld=true;return;} // スコープ中は息止めボタン
     rollQueuedUntil=performance.now()+350; // クールダウン明け直後でも拾えるよう少しだけ保持
-  },function(){
-    breathTouchHeld=false;
   });
   bindTouchButton(meleeBtn,function(){
     meleeQueued=true;
@@ -3013,7 +2978,6 @@
     A.fireTimer-=dt;
     updateReload(A,dt);
     A.bloom=Math.max(0,A.bloom-dt*0.09); // 連射のブレ（リコイル）は時間で収まる
-    updateBreath(dt);
     A.trail=A.trail.filter(function(t){t.life-=dt;return t.life>0;});
     var vx=0,vy=0,speedFactor=1;
     if(keys['a']||keys['arrowleft'])vx-=1;
@@ -3025,9 +2989,9 @@
       vx=stickVecX;vy=stickVecY;speedFactor=stickMag;
     }
     var move=norm(vx,vy);
-    A.facing=norm(mouseX+swayX/zoom-A.x,mouseY+swayY/zoom-A.y); // 照準の揺れ込み
+    A.facing=norm(mouseX-A.x,mouseY-A.y);
     A.visible=true;
-    if(!(scopeHeld||touchScope)&&(keys['shift']||performance.now()<rollQueuedUntil)&&A.dashCooldown<=0&&A.rollTimer<=0){ // スコープ中Shiftは息止め
+    if((keys['shift']||performance.now()<rollQueuedUntil)&&A.dashCooldown<=0&&A.rollTimer<=0){
       var dir=len(move[0],move[1])>0&&speedFactor>0?move:A.facing;
       startRoll(A,aliveEnemies(),dir[0],dir[1]);
       rollQueuedUntil=0;
@@ -3071,7 +3035,7 @@
       A.ammoUsed[ammoType]++;
       var nearEn=nearestEnemy();
       var dist=nearEn?len(nearEn.x-A.x,nearEn.y-A.y):999;
-      var angle=Math.atan2(mouseY+swayY/zoom-A.y,mouseX+swayX/zoom-A.x); // 揺れた照準へ撃つ
+      var angle=Math.atan2(mouseY-A.y,mouseX-A.x);
       var closeFactor=Math.max(0,Math.min(1,(200-dist)/200));
       // プレイヤーの照準ブレは近距離ブレ×武器のブレ倍率の半分。
       // ショットガンの0.3倍もそのまま相対的に効く。
@@ -3931,10 +3895,6 @@
   var lightCanvas=document.createElement('canvas');lightCanvas.width=VIEW_W;lightCanvas.height=VIEW_H;
   var lightCtx=lightCanvas.getContext('2d');
   var maskCanvas=document.createElement('canvas');maskCanvas.width=VIEW_W;maskCanvas.height=VIEW_H;
-  // 小窓スコープ用: マスク適用後の照準周辺を切り取る一時キャンバス
-  var scopeCanvas=document.createElement('canvas');scopeCanvas.width=256;scopeCanvas.height=256;
-  var scopeCtx=scopeCanvas.getContext('2d');
-  var scopeSnap=null; // {srcX,srcY,srcSize} 今フレームの切り取り範囲
   var maskCtx=maskCanvas.getContext('2d');
   function rayHitDist(ox,oy,dx,dy){
     var best=1800;
@@ -4071,20 +4031,9 @@
     ctx.restore();
     // 視野マスク: 照準方向150度と気配範囲以外を黒く塗る。
     // AIの視界扇形・発見度リング・弾・音の輪はマスクの下なので視野内でのみ見える。
-    var aimDist=len(mouseX+swayX/zoom-A.x,mouseY+swayY/zoom-A.y);
-    var fa=aimDist>5?Math.atan2(mouseY+swayY/zoom-A.y,mouseX+swayX/zoom-A.x):Math.atan2(A.facing[1],A.facing[0]);
+    var aimDist=len(mouseX-A.x,mouseY-A.y);
+    var fa=aimDist>5?Math.atan2(mouseY-A.y,mouseX-A.x):Math.atan2(A.facing[1],A.facing[0]);
     drawFovMask(fa);
-    // 小窓スコープ用に、マスク適用後の画面から照準周辺を切り取っておく
-    // （この時点の絵なので視野外・遮蔽の裏は窓でも見えない）
-    scopeSnap=null;
-    if(started&&scopeAmount()>0.02){
-      var sSize=Math.ceil(SCOPE_R*2/SCOPE_MAG);
-      var sX=clamp(Math.round(aimScreenX()-sSize/2),0,VIEW_W-sSize);
-      var sY=clamp(Math.round(aimScreenY()-sSize/2),0,VIEW_H-sSize);
-      scopeCtx.clearRect(0,0,sSize,sSize);
-      scopeCtx.drawImage(canvas,sX,sY,sSize,sSize,0,0,sSize,sSize);
-      scopeSnap={srcX:sX,srcY:sY,srcSize:sSize};
-    }
     // 視野外で聞いた音の方向インジケーター
     soundIndicators.forEach(function(si){
       var alpha=(Math.max(0,Math.min(1,si.life))*0.9).toFixed(2);
@@ -4182,47 +4131,20 @@
         ctx.fillText('脱出 '+distM+'m',mx,my+24);
       });
     }
-    // 小窓スコープ: 照準位置に円形の拡大窓（中身はマスク適用後の切り取りを2倍表示）
+    // 覗き込み式スコープ: 画面端だけ軽く暗くぼけるヴィネット（枠や円なし）と、
+    // クロスヘア脇の距離表示。中央はクリアなまま。
     var adsAmt=scopeAmount();
-    if(started&&adsAmt>0.02&&scopeSnap){
+    if(started&&adsAmt>0.02){
       var ease=adsAmt*adsAmt*(3-2*adsAmt);
-      var winR=SCOPE_R*(0.55+0.45*ease);
-      var cxw=aimScreenX(),cyw=aimScreenY(); // 窓も照準の揺れに追随
       ctx.save();
-      ctx.globalAlpha=Math.min(1,adsAmt*1.5);
-      // 窓の影
-      ctx.beginPath();ctx.arc(cxw,cyw+4,winR+3,0,Math.PI*2);
-      ctx.fillStyle='rgba(0,0,0,.45)';ctx.fill();
-      ctx.beginPath();ctx.arc(cxw,cyw,winR,0,Math.PI*2);ctx.clip();
-      ctx.fillStyle='#000';ctx.fillRect(cxw-winR,cyw-winR,winR*2,winR*2);
-      // 照準点が窓中心に来るよう配置（切り取りが画面端で寄った分も補正）
-      var dw=scopeSnap.srcSize*SCOPE_MAG*(winR/SCOPE_R);
-      var dxw=cxw-(aimScreenX()-scopeSnap.srcX)*SCOPE_MAG*(winR/SCOPE_R);
-      var dyw=cyw-(aimScreenY()-scopeSnap.srcY)*SCOPE_MAG*(winR/SCOPE_R);
-      ctx.imageSmoothingEnabled=true;
-      ctx.drawImage(scopeCanvas,0,0,scopeSnap.srcSize,scopeSnap.srcSize,dxw,dyw,dw,dw);
-      // 内側の縁の陰影（レンズ風）
-      var lens=ctx.createRadialGradient(cxw,cyw,winR*0.72,cxw,cyw,winR);
-      lens.addColorStop(0,'rgba(0,0,0,0)');
-      lens.addColorStop(1,'rgba(0,0,0,.38)');
-      ctx.fillStyle=lens;ctx.fillRect(cxw-winR,cyw-winR,winR*2,winR*2);
-      // レティクル（十字線＋目盛り、中心は空ける）
-      ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1.2;
-      [[0,-1],[0,1],[-1,0],[1,0]].forEach(function(d){
-        ctx.beginPath();
-        ctx.moveTo(cxw+d[0]*winR*0.14,cyw+d[1]*winR*0.14);
-        ctx.lineTo(cxw+d[0]*winR*0.92,cyw+d[1]*winR*0.92);
-        ctx.stroke();
-      });
-      ctx.fillStyle='rgba(255,255,255,.8)';
-      [0.38,0.62].forEach(function(f){
-        [[0,-1],[0,1],[-1,0],[1,0]].forEach(function(d){
-          ctx.beginPath();
-          ctx.arc(cxw+d[0]*winR*f,cyw+d[1]*winR*f,1.8,0,Math.PI*2);ctx.fill();
-        });
-      });
-      // 距離表示（射線上の敵がいればその距離を優先。敵の位置自体は明かさない）
-      var aimDx=mouseX+swayX/zoom-A.x,aimDy=mouseY+swayY/zoom-A.y;
+      var vg2=ctx.createRadialGradient(VIEW_W/2,VIEW_H/2,Math.min(VIEW_W,VIEW_H)*0.34,
+        VIEW_W/2,VIEW_H/2,Math.max(VIEW_W,VIEW_H)*0.72);
+      vg2.addColorStop(0,'rgba(0,0,0,0)');
+      vg2.addColorStop(1,'rgba(0,0,0,'+(0.42*ease).toFixed(3)+')');
+      ctx.fillStyle=vg2;ctx.fillRect(0,0,VIEW_W,VIEW_H);
+      ctx.restore();
+      // 距離表示（射線上の敵がいればその距離を優先。視野外・遮蔽の裏の敵は明かさない）
+      var aimDx=mouseX-A.x,aimDy=mouseY-A.y;
       var aimLen=len(aimDx,aimDy)||1;
       var ux=aimDx/aimLen,uy=aimDy/aimLen;
       var bestT=null;
@@ -4230,7 +4152,6 @@
         var ex=en.x-A.x,ey=en.y-A.y;
         var t=ex*ux+ey*uy;
         if(t<=0)return;
-        // 視野外・遮蔽の裏の敵は距離表示でも明かさない
         var angDiff=Math.atan2(ey,ex)-fa;
         while(angDiff>Math.PI)angDiff-=Math.PI*2;
         while(angDiff<-Math.PI)angDiff+=Math.PI*2;
@@ -4239,45 +4160,22 @@
         if(perp<34&&(bestT===null||t<bestT))bestT=t;
       });
       var distLabel=Math.round((bestT!==null?bestT:aimLen)/10)+'m';
+      ctx.save();
+      ctx.globalAlpha=Math.min(1,adsAmt*1.5);
       ctx.font='bold 13px sans-serif';
       ctx.textAlign='center';ctx.textBaseline='middle';
       var dlW=ctx.measureText(distLabel).width+14;
+      var dlX=clamp(mouseScreenX+34,dlW/2+6,VIEW_W-dlW/2-6);
+      var dlY=clamp(mouseScreenY+30,16,VIEW_H-16);
       ctx.fillStyle='rgba(2,6,23,.72)';
       ctx.beginPath();
-      if(ctx.roundRect)ctx.roundRect(cxw-dlW/2,cyw+winR*0.62,dlW,21,6);
-      else ctx.rect(cxw-dlW/2,cyw+winR*0.62,dlW,21);
+      if(ctx.roundRect)ctx.roundRect(dlX-dlW/2,dlY-10.5,dlW,21,6);
+      else ctx.rect(dlX-dlW/2,dlY-10.5,dlW,21);
       ctx.fill();
       ctx.strokeStyle=bestT!==null?'rgba(248,113,113,.8)':'rgba(125,211,252,.55)';
       ctx.lineWidth=1;ctx.stroke();
       ctx.fillStyle=bestT!==null?'#fecaca':'#e0f2fe';
-      ctx.fillText(distLabel,cxw,cyw+winR*0.62+11);
-      ctx.restore();
-      // 細いスコープリング
-      ctx.save();
-      ctx.globalAlpha=Math.min(1,adsAmt*1.5);
-      ctx.beginPath();ctx.arc(cxw,cyw,winR,0,Math.PI*2);
-      ctx.strokeStyle='rgba(15,23,42,.95)';ctx.lineWidth=5;ctx.stroke();
-      ctx.beginPath();ctx.arc(cxw,cyw,winR+2.5,0,Math.PI*2);
-      ctx.strokeStyle='rgba(148,163,184,.65)';ctx.lineWidth=1.2;ctx.stroke();
-      ctx.restore();
-      // 息ゲージ（窓の下。息止め中は減り、息切れの呼気中は赤く点滅）
-      ctx.save();
-      ctx.globalAlpha=Math.min(1,adsAmt*1.5);
-      var bgW=92,bgH=7,bgX=clamp(cxw-bgW/2,8,VIEW_W-bgW-8);
-      var bgY=Math.min(cyw+winR+14,VIEW_H-20);
-      ctx.fillStyle='rgba(2,6,23,.72)';
-      ctx.beginPath();
-      if(ctx.roundRect)ctx.roundRect(bgX-16,bgY-3,bgW+22,bgH+6,6);else ctx.rect(bgX-16,bgY-3,bgW+22,bgH+6);
-      ctx.fill();
-      ctx.fillStyle='rgba(255,255,255,.75)';ctx.font='bold 10px sans-serif';
-      ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.fillText('息',bgX-8,bgY+bgH/2+0.5);
-      ctx.fillStyle='rgba(255,255,255,.22)';ctx.fillRect(bgX,bgY,bgW,bgH);
-      var breathRatio=clamp(breath/BREATH_MAX,0,1);
-      ctx.fillStyle=breathExhale>0
-        ?(Math.sin(now*14)>0?'#f87171':'#b91c1c')
-        :(breathHolding?'#7dd3fc':'rgba(186,230,253,.85)');
-      if(breathRatio>0)ctx.fillRect(bgX,bgY,bgW*breathRatio,bgH);
+      ctx.fillText(distLabel,dlX,dlY+0.5);
       ctx.restore();
     }
     if(started&&running){
@@ -4285,7 +4183,7 @@
       var gap=6+fxCrosshairKick+moveSpread+A.bloom*260-(scopeAmount()*4.5);
       gap=Math.max(2.5,gap);
       var tick=9;
-      var chX=aimScreenX(),chY=aimScreenY(); // クロスヘアも揺れに追随
+      var chX=mouseScreenX,chY=mouseScreenY;
       ctx.strokeStyle='rgba(2,6,23,.75)';ctx.lineWidth=3.4;ctx.lineCap='round';
       [[0,-1],[0,1],[-1,0],[1,0]].forEach(function(d){
         ctx.beginPath();
@@ -4496,8 +4394,8 @@
     checkOrientation();
     var scopeTarget=((scopeHeld||touchScope)&&started&&running&&!portraitBlocked)?1:0;
     // ロール・近接のクールダウン中はボタンを薄くする
-    rollBtn.textContent=touchScope?'息止め':'ロール';
-    rollBtn.classList.toggle('cooling',!touchScope&&(A.dashCooldown>0||A.rollTimer>0));
+    rollBtn.textContent='ロール';
+    rollBtn.classList.toggle('cooling',A.dashCooldown>0||A.rollTimer>0);
     meleeBtn.classList.toggle('cooling',A.meleeCooldown>0);
     lootBtn.classList.toggle('cooling',!started||!running||(!nearestLootTarget()&&!nearExit()));
     reloadBtn.classList.toggle('cooling',!started||!running||A.reloading>0
@@ -4841,11 +4739,10 @@
   var BOOK_PAGES=[
     {title:'操作',items:[
       '<b>WASD</b> 移動 / <b>マウス</b> 照準 / <b>クリック</b> 射撃',
-      '<b>右クリック長押し</b> 小窓スコープ（照準の先が円形の窓で拡大され、ブレが減る。距離も表示。視野外は窓でも見えない）',
-      'スコープ中は照準が呼吸で揺れる。<b>Shift長押し</b>で息を止めると揺れが収まる（息は約3秒。使い切ると息を吐いて大きく揺れる）。',
-      '<b>Shift</b> ローリング（スコープ中は息止め） / <b>F</b> 近接 / <b>R</b> リロード',
+      '<b>右クリック長押し</b> 覗き込みスコープ（銃を構えてカメラが照準方向へ寄り、前方が広く見える。ブレが減り、距離も表示される）',
+      '<b>Shift</b> ローリング / <b>F</b> 近接 / <b>R</b> リロード',
       '<b>E</b> 漁る・脱出 / <b>1・2・3</b> 弾切り替え / <b>Esc</b> ポーズ',
-      'スマホは横画面で、スティックとボタン操作。スコープ中はロールボタンが息止めになる。'
+      'スマホは横画面で、スティックとボタン操作。スコープボタンで覗き込みのON/OFF。'
     ]},
     {title:'拠点での準備',items:[
       '<b>武器庫</b>：武器6種から1つ選ぶ。',
@@ -5076,7 +4973,6 @@
       history:[{round:1,level:5,change:0,reason:'リスタート'}]};
     roundDamageTaken=0;
     corpses=[];searching=null;fxClear();
-    breath=BREATH_MAX;breathExhale=0;breathHolding=false;breathTouchHeld=false;swayAmp=0;swayX=0;swayY=0;
     createEnemies(false);
     spawnContainers();
     exits=spawnExits();
