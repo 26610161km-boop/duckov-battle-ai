@@ -286,7 +286,7 @@
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
     <div>
       <div style="font-weight:700;font-size:17px">学習するAIと対戦</div>
-      <div style="font-size:12px;color:var(--muted)">WASD/矢印で移動、マウスで照準、クリック/Spaceで射撃（フルオート武器は長押し）、右クリック長押し：スコープ、Shiftでローリング、Fで近接、Rでリロード、Eで収納・死体を漁る／開いた脱出口から脱出、1/2/3で弾切り替え、Esc：ポーズ。脱出口は敵を半数以上倒す（無限ウェーブは5体）か90秒経過で開き、脱出すると拠点に戻る。画面をクリックしてから操作。スマホは横画面で、左スティック移動・右ドラッグで照準回転・ボタンで射撃/ロール/近接/スコープ/弾切り替え/リロード/調べる（脱出も調べるボタン）</div>
+      <div style="font-size:12px;color:var(--muted)">WASD移動・マウス照準・クリック射撃・右クリック長押しでスコープ・Shiftローリング・F近接・Rリロード・E漁る／脱出・1/2/3弾切り替え・Escポーズ。スマホは横画面でスティックとボタン操作。</div>
     </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
       <button id="va-mute" aria-pressed="false" style="border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:99px;padding:7px 12px;font:inherit;cursor:pointer">音 ON</button>
@@ -302,11 +302,11 @@
     <span style="font-weight:700;color:#38bdf8">あなた</span>
     <span style="color:var(--muted)">vs</span>
     <span style="font-weight:700;color:#fb7185">敵（性格6種からランダム）</span>
-    <span style="color:var(--muted)">視野は照準方向150度だけ（周囲95pxは気配）。視野外と障害物の裏は黒く、音は黄色い方向表示で分かる。右クリック長押しでスコープ（約1.8倍・視野90度・移動0.6倍・ブレ半分）。敵はあなたの動き・攻撃・フェイント・ローリングを学習する（全敵で共有）。静止や草むらでは気づかれにくいが、速い動きや発砲で位置がばれる。狙撃・暗殺・接近型は草むらに潜伏しやすい。敵の数は拠点で1体／3体／5体／無限ウェーブから選べる（初期値3体）。地域も拠点の作戦ボードで草原（障害物12・草むら8）／廃墟（障害物18・草むら3、遮蔽の多い近距離戦）／森林（障害物6・草むら14、潜伏しやすい）／工場跡（壁の区画・草むらなし、室内戦寄り）から選べて地形が変わる。マップの棚・木箱・金庫・ロッカー（草原6・廃墟10・森林6・工場跡10か所）や倒した敵の死体は、近づいてEキー（スマホは「調べる」ボタン）で1.5秒かけて漁れる（移動や被弾で中断）。中身は弾薬と金銭で、地域で傾向が変わる（草原=通常弾と少額／廃墟=金銭多め／森林=高火力弾多め／工場跡=高貫通弾多め）。敵の防具Lvが自分より高ければ漁るときに交換できる。金銭はラウンドをまたいで保持し、拠点の商店で弾を買える（買った弾は次の出撃の配分に上乗せ）。各敵の性格と防具はランダムで、学習は全敵で共有する。無限ウェーブは同時に最大3体で、倒すたびに補充される。20秒ダメージがなければ最も近い敵が探しに来る。武器・防具Lv0〜3・弾配分は拠点で自由に選べる（敵の装備はランダムで、自分の防具レベルと耐久だけ表示される）。貫通力が防具に足りないとダメージは50%（1段階下）/20%（2段階以上下）に減り、貫通しない命中8発で防具が1段階壊れる。弾は通常弾（貫通1・最大120発）／高貫通弾（貫通3）／高火力弾（威力1.6倍・貫通1か2）の3種類で、特殊弾は合計16発まで。敵は通常弾の試し撃ちであなたの防具を推定して切り替えてくる。敵同士は味方で同士討ちはしない。近接・背後奇襲は防具を無視する。武器は実銃寄りの発射レートとマガジン制で、撃ち切るとリロードが要る（Rキー／空マガジンで自動、リロード中は射撃不可・移動0.7倍）。弾の種類を切り替えるとマガジンも入れ替わり、残弾は種類ごとに保持される。敵も性格に対応した武器（慎重=AR／フェイント=SMG／連射=LMG／狙撃=スナイパー／接近=ショットガン／暗殺=サプレッサーピストル）を持ち、バースト射撃とリロードの隙がある。マップの端寄りに脱出口が2か所あり、敵を半数以上倒す（無限ウェーブは5体撃破）か90秒経過で開く（全員倒せば即開放）。開いた脱出口でEキーを押すと脱出成功で拠点に戻り、金銭と漁った物を持ち帰れる。全員倒しても即クリアにはならず、自由に漁ってから脱出する。倒れたら敗北で拠点に戻る。</span>
+    <span style="color:var(--muted)">視野は照準方向だけ。敵はあなたの癖を学習する。収納や死体を漁って弾と金銭を集め、開いた脱出口から拠点へ戻ろう。</span>
   </div>
   <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:12px">
     <div style="font-weight:700;font-size:14px">弾を選択</div>
-    <div style="font-size:11px;color:var(--muted)">キー1/2/3でも切り替え（マガジンも入れ替わり残弾は種類ごとに保持）。Rキーでリロード。所持数は拠点で配分し、出撃ごとにその配分で補充（商店で買った弾は予備に上乗せ、漁った弾はその場で予備に加わる）</div>
+    <div style="font-size:11px;color:var(--muted)">キー1/2/3でも切り替え。Rでリロード。</div>
   </div>
   <div id="va-ammo" class="va-ammo" role="group" aria-label="弾を選択">
     <button id="va-ammo-0" class="va-ammo-card selected" type="button" aria-pressed="true">
@@ -409,7 +409,7 @@
               <div>
                 <div class="va-board-label">地域 <span class="hint">地形が変わる</span></div>
                 <div id="va-prep-regions" class="va-prep-enemies" role="group" aria-label="地域を選択"></div>
-                <div class="va-board-note">収納の中身も地域で変わる：草原=通常弾と少額／廃墟=金銭多め／森林=高火力弾多め／工場跡=高貫通弾多め</div>
+                <div class="va-board-note">収納の中身も地域で変わる</div>
               </div>
               <div>
                 <div class="va-board-label">難易度 <span class="hint">プレイヤーの強さで自動調整</span></div>
@@ -426,7 +426,7 @@
             <div id="va-prep-frame" class="va-prep-frame"></div>
           </section>
         </div>
-        <div class="va-base-controls">操作：WASD移動 / マウス照準 / クリック射撃（フルオートは長押し、ピストルはセミオート） / 右クリック長押し：スコープ / Shiftローリング / F近接 / R：リロード / E：収納・死体を漁る（1.5秒、移動・被弾で中断）／開いた脱出口で脱出 / 1・2・3で弾切り替え / Esc：ポーズ。脱出口は半数撃破（ウェーブは5体）か90秒で開放。スマホ（横画面のみ）：左スティック移動 / 右ドラッグ照準 / 各ボタン（リロード・調べるボタンあり）。</div>
+        <div class="va-base-controls">操作：WASD移動 / マウス照準 / クリック射撃 / 右クリック長押しスコープ / Shiftローリング / F近接 / Rリロード / E漁る・脱出 / 1・2・3弾切り替え / Escポーズ</div>
         <div class="va-prep-footer">
           <div id="va-prep-summary" class="va-prep-summary"></div>
           <div class="va-prep-actions">
@@ -437,7 +437,7 @@
       </div>
       <div id="va-pause-panel" hidden>
         <div id="va-overlay-title" class="va-overlay-title">ポーズ中</div>
-        <div class="va-overlay-sub">WASD移動 / マウス照準（視野150度・視野外は黒） / クリック射撃 / 右クリック長押し：スコープ（約1.8倍・視野90度・移動0.6倍・ブレ半分） / Shiftローリング / F近接 / R：リロード / E：収納・死体を漁る／開いた脱出口で脱出 / 1・2・3で弾切り替え / Esc：ポーズ解除<br>通常弾で試し撃ちして敵の防具を推定し、高ければ高貫通弾、薄ければ高火力弾へ</div>
+        <div class="va-overlay-sub">WASD移動 / マウス照準 / クリック射撃 / Rリロード / E漁る・脱出 / Escポーズ解除</div>
         <button id="va-resume" class="va-start-btn" type="button">▶ 再開</button>
         <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
           <button id="va-pause-gear" class="va-overlay-restart" type="button">装備変更</button>
@@ -579,7 +579,7 @@
   // 1500,220・1500,1380／ウェーブ補充地点）と重ならない配置にしてある。
   // 収納の中身も地域で変わる（CONTAINER_LAYOUTS と rollContainerContents 参照）。
   var REGIONS=[
-    {id:'grassland',name:'草原',desc:'障害物12・草むら8。標準の地形、収納6（通常弾と少額）。屋外：音は素直に届く',
+    {id:'grassland',name:'草原',desc:'標準の地形・屋外',
      floor:'#182642',wall:'#334155',wallEdge:'#64748b',
      obstacles:[
        {x:560,y:300,w:180,h:60},{x:560,y:1240,w:180,h:60},
@@ -595,7 +595,7 @@
        {x:820,y:400,w:200,h:120},{x:1380,y:400,w:200,h:120},
        {x:820,y:1080,w:200,h:120},{x:1380,y:1080,w:200,h:120}
      ]},
-    {id:'ruins',name:'廃墟',desc:'障害物18・草むら3。遮蔽の多い近距離戦、収納10（金銭多め）。半屋内：音が少し響き、遠くまで届くが方向がぼやける',
+    {id:'ruins',name:'廃墟',desc:'遮蔽多め・金銭多め・半屋内',
      floor:'#211d24',wall:'#4b4038',wallEdge:'#8a7968',
      obstacles:[
        {x:560,y:260,w:170,h:55},{x:560,y:1285,w:170,h:55},
@@ -612,7 +612,7 @@
        {x:120,y:120,w:220,h:140},{x:2060,y:1340,w:220,h:140},
        {x:820,y:1080,w:200,h:120}
      ]},
-    {id:'forest',name:'森林',desc:'障害物6・草むら14。潜伏しやすい、収納6（高火力弾多め）。屋外：音は素直に届く',
+    {id:'forest',name:'森林',desc:'草むら多め・潜伏向き・屋外',
      floor:'#10241b',wall:'#2f4034',wallEdge:'#5b7a63',
      obstacles:[
        {x:900,y:650,w:90,h:300},{x:1410,y:650,w:90,h:300},
@@ -628,7 +628,7 @@
        {x:420,y:960,w:200,h:120},{x:1780,y:920,w:200,h:120},
        {x:1020,y:560,w:240,h:110},{x:1020,y:930,w:240,h:110}
      ]},
-    {id:'factory',name:'工場跡',desc:'壁の区画・草むらなし。室内戦寄り、収納10（高貫通弾多め）。室内：音が反響して遠くまで届くが、位置はかなりぼやける',
+    {id:'factory',name:'工場跡',desc:'壁の区画・室内で音が響く',
      floor:'#1a1f28',wall:'#3d4654',wallEdge:'#7c8aa0',
      obstacles:[
        {x:780,y:120,w:36,h:440},{x:780,y:720,w:36,h:360},{x:780,y:1240,w:36,h:240},
