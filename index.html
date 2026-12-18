@@ -17,43 +17,25 @@
     }
   }
   *{box-sizing:border-box}
-  body{margin:0;padding:12px 12px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+  body{margin:0;padding:8px;background:var(--bg);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+  #va-root{width:min(1600px,100%);margin:0 auto}
   #va-root button,#va-root select{min-height:40px}
   #va-root:focus{outline:none}
   #va-canvas{touch-action:none;cursor:none}
-  .va-data{margin-top:12px;border:1px solid var(--border);border-radius:14px;background:var(--surface);padding:14px}
-  .va-data h3{margin:18px 0 8px;font-size:14px}
-  .va-data h3:first-of-type{margin-top:6px}
-  .va-data .note{font-size:12px;color:var(--muted);line-height:1.6}
-  .va-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
-  .va-card{border:1px solid var(--border);border-radius:10px;padding:9px 10px;background:var(--bg)}
-  .va-card .k{font-size:11px;color:var(--muted)}
-  .va-card .v{font-size:19px;font-weight:700;margin-top:2px}
-  .va-card .s{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.5}
-  .va-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11px;text-align:center}
-  .va-table th,.va-table td{border:1px solid var(--border);padding:4px 1px;overflow:hidden}
-  .va-table th{background:var(--bg);color:var(--muted);font-weight:600}
-  .va-table td.max{font-weight:800;box-shadow:inset 0 0 0 2px var(--accent)}
-  .va-table tr.current td:first-child{font-weight:800;color:var(--accent)}
-  .va-bars{display:grid;gap:5px;font-size:12px}
-  .va-bar-row{display:grid;grid-template-columns:86px 1fr 64px;gap:8px;align-items:center}
-  .va-bar{height:10px;border-radius:99px;background:var(--border);overflow:hidden}
-  .va-bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
-  .va-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
-  .va-tab{border:1px solid var(--border);background:var(--bg);color:var(--muted);border-radius:99px;padding:7px 14px;font:inherit;font-weight:700;cursor:pointer}
-  .va-tab.selected{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
-  .va-hints{margin:0;padding-left:20px;line-height:1.7;font-size:13px}
-  .va-hints li{margin:4px 0}
-  .va-ammo{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
-  .va-ammo-card{border:1px solid var(--border);border-radius:12px;padding:8px 10px;background:var(--surface);color:var(--text);font:inherit;text-align:left;cursor:pointer}
-  .va-ammo-card:hover{border-color:var(--accent)}
-  .va-ammo-card.selected{border:2px solid var(--accent);padding:7px 9px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--accent)}
-  .va-ammo-card.empty{opacity:.45}
-  .va-ammo-card .aname{font-weight:700;font-size:14px}
-  .va-ammo-card .afeat{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.5}
-  .va-ammo-card .acount{font-size:12px;margin-top:4px}
-  .va-ammo-card .acount b{color:var(--accent);font-size:15px}
-  .va-stage{position:relative;margin:10px auto 0;width:min(100%,calc(85dvh*1.63636))}
+position:relative;margin:0 auto;width:min(100%,calc((100dvh - 16px)*1.63636))}
+  #va-canvas{box-shadow:0 18px 48px rgba(0,0,0,.38)}
+  /* 右上の最小コントロール（音・ポーズ・装備変更・リスタート） */
+  .va-system-controls{position:absolute;top:10px;right:10px;z-index:4;display:flex;gap:6px;align-items:center}
+  #va-root .va-icon-btn{width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;
+    border:1px solid rgba(255,255,255,.38);background:rgba(15,23,42,.68);color:#fff;cursor:pointer;
+    display:inline-flex;align-items:center;justify-content:center;
+    box-shadow:0 6px 18px rgba(0,0,0,.34);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .va-icon-btn:hover:not(:disabled){border-color:#fff;background:rgba(30,41,59,.86)}
+  .va-icon-btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  .va-icon-btn:disabled{opacity:.42;cursor:not-allowed}
+  .va-icon-btn svg{width:19px;height:19px;display:block}
+  #va-mute[data-state="off"] .icon-sound-on,#va-mute[data-state="on"] .icon-sound-off,
+  #va-pause[data-state="play"] .icon-pause,#va-pause[data-state="pause"] .icon-play{display:none}
   .va-overlay{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(0,0,0,.45);border-radius:14px;text-align:center;padding:20px}
   .va-overlay[hidden]{display:none}
   .va-overlay-title{color:#fff;font-weight:800;font-size:clamp(22px,5vw,34px);line-height:1.3}
@@ -63,9 +45,8 @@
   .va-start-btn:focus-visible,.va-overlay-restart:focus-visible,.va-corner-restart:focus-visible{outline:3px solid #fff;outline-offset:2px}
   .va-overlay-restart{border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.1);color:#fff;border-radius:99px;padding:8px 22px;font:inherit;font-weight:700;cursor:pointer}
   .va-overlay-restart[hidden]{display:none}
-  .va-corner-restart{position:absolute;top:10px;right:10px;z-index:3;border:1px solid rgba(255,255,255,.35);background:rgba(15,23,42,.65);color:#fff;border-radius:99px;padding:5px 12px;font:inherit;font-size:12px;cursor:pointer}
+  .va-corner-restart{height:38px;min-height:38px;border:1px solid rgba(255,255,255,.35);background:rgba(15,23,42,.68);color:#fff;border-radius:99px;padding:5px 12px;font:inherit;font-size:12px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.34);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
   .va-corner-restart[hidden]{display:none}
-  #va-gear-corner{right:118px}
   /* 拠点（準備フェーズ）: 室内の壁・床・照明の中で装備を整えて出撃ゲートへ。
      武器庫・防具棚・弾薬箱・作戦ボードの設備パネルと、中央のプレイヤーキャラ。 */
   .va-overlay.prep{justify-content:flex-start;overflow-y:auto;padding:10px 12px;text-align:left;
@@ -276,68 +257,41 @@
   #va-sortie{animation:va-gate-pulse 2.2s ease-in-out infinite}
   @keyframes va-gate-pulse{0%,100%{box-shadow:0 0 16px rgba(34,197,94,.4),0 10px 24px rgba(0,0,0,.5)}
     50%{box-shadow:0 0 30px rgba(34,197,94,.75),0 10px 24px rgba(0,0,0,.5)}}
-  .va-ammo-card{box-shadow:0 3px 10px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.25)}
-  .va-ammo-card.selected{box-shadow:0 0 0 1px var(--accent),0 6px 16px rgba(37,99,235,.28)}
   .va-portrait-title{color:#fff;font-weight:800;font-size:clamp(22px,6vw,32px);line-height:1.3}
   .va-portrait-sub{color:rgba(255,255,255,.85);font-size:13px;line-height:1.7}
   .va-start-btn:disabled{opacity:.45;cursor:not-allowed}
   /* スマホ横画面では戦闘画面が画面の高さに収まるよう幅を絞る（スティックとボタンが同時に見える） */
   @media (pointer:coarse) and (orientation:landscape){
     body{padding:6px}
-    #va-root{max-width:min(1400px,calc((100dvh - 12px)*1.63636))!important}
+    #va-root{width:min(1600px,100%,calc((100dvh - 12px)*1.63636))}
     .va-stage{width:min(100%,calc((100dvh - 12px)*1.63636))}
+    .va-system-controls{top:6px;right:6px}
   }
-  @media (max-width:520px){
-    .va-table{font-size:10px}
-    .va-bar-row{grid-template-columns:72px 1fr 56px}
+  @media (max-width:1320px){
+    .va-base-head{padding-right:94px} /* 右上アイコンと所持金・ラウンド表示の重なり回避 */
+  }
+  @media (max-width:760px){
+    .va-overlay.prep{padding-top:54px}
+    .va-base-head{padding-right:0}
   }
 </style>
 </head>
 <body>
-<div id="va-root" tabindex="0" style="font-family:inherit;color:var(--text);max-width:1400px;margin:0 auto">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-    <div>
-      <div style="font-weight:700;font-size:17px">学習するAIと対戦</div>
-      <div style="font-size:12px;color:var(--muted)">WASD移動・マウス照準・クリック射撃・右クリック長押しでスコープ・Shiftローリング・F近接・Rリロード・E漁る／脱出・1/2/3弾切り替え・Escポーズ。スマホは横画面でスティックとボタン操作。</div>
-    </div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap">
-      <button id="va-mute" aria-pressed="false" style="border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:99px;padding:7px 12px;font:inherit;cursor:pointer">音 ON</button>
-      <button id="va-pause" style="border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:99px;padding:7px 12px;font:inherit;cursor:pointer">ポーズ</button>
-      <button id="va-speed" style="border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:99px;padding:7px 12px;font:inherit;cursor:pointer">速度 1倍</button>
-      <button id="va-switch" style="border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:99px;padding:7px 12px;font:inherit;cursor:pointer">攻撃変更 ON</button>
-      <button id="va-reset" style="border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:99px;padding:7px 12px;font:inherit;cursor:pointer">学習リセット</button>
-    </div>
-  </div>
-
-  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px;font-size:13px">
-    <span style="font-weight:700;color:#38bdf8">あなた</span>
-    <span style="color:var(--muted)">vs</span>
-    <span style="font-weight:700;color:#fb7185">敵（性格6種からランダム）</span>
-    <span style="color:var(--muted)">視野は照準方向だけ。敵はあなたの癖を学習する。収納や死体を漁って弾と金銭を集め、開いた脱出口から拠点へ戻ろう。</span>
-  </div>
-  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:12px">
-    <div style="font-weight:700;font-size:14px">弾を選択</div>
-    <div style="font-size:11px;color:var(--muted)">キー1/2/3でも切り替え。Rでリロード。</div>
-  </div>
-  <div id="va-ammo" class="va-ammo" role="group" aria-label="弾を選択">
-    <button id="va-ammo-0" class="va-ammo-card selected" type="button" aria-pressed="true">
-      <div class="aname">通常弾 <span style="color:var(--muted);font-weight:400">[1]</span></div>
-      <div class="afeat">貫通力1。試し撃ちと主力</div>
-      <div class="acount">マガジン／予備 <b id="va-ammo-count-0">120</b></div>
-    </button>
-    <button id="va-ammo-1" class="va-ammo-card" type="button" aria-pressed="false">
-      <div class="aname">高貫通弾 <span style="color:var(--muted);font-weight:400">[2]</span></div>
-      <div class="afeat">貫通力3・通常と同威力。高防具用</div>
-      <div class="acount">マガジン／予備 <b id="va-ammo-count-1">8</b></div>
-    </button>
-    <button id="va-ammo-2" class="va-ammo-card" type="button" aria-pressed="false">
-      <div class="aname">高火力弾 <span style="color:var(--muted);font-weight:400">[3]</span></div>
-      <div class="afeat">威力1.6倍・貫通力<span id="va-ammo-pen-2">1か2</span>。薄い防具用</div>
-      <div class="acount">マガジン／予備 <b id="va-ammo-count-2">8</b></div>
-    </button>
-  </div>
+<div id="va-root" tabindex="0" style="font-family:inherit;color:var(--text)">
   <div class="va-stage">
-    <canvas id="va-canvas" width="1440" height="880" style="display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:14px;background:#0f172a"></canvas>
+    <canvas id="va-canvas" width="1440" height="880" style="display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:16px;background:#0f172a"></canvas>
+ aria-label="システム">
+      <button id="va-mute" class="va-icon-btn" type="button" data-state="on" aria-pressed="false" aria-label="音をオフにする" title="音 ON/OFF">
+        <svg class="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
+        <svg class="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="m16 9 5 6"/><path d="m21 9-5 6"/></svg>
+      </button>
+      <button id="va-pause" class="va-icon-btn" type="button" data-state="pause" aria-label="ポーズ" title="ポーズ (Esc)" disabled>
+        <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+      </button>
+      <button id="va-gear-corner" class="va-corner-restart" type="button" hidden>装備変更</button>
+      <button id="va-restart-corner" class="va-corner-restart" type="button" hidden>↻ リスタート</button>
+    </div>
     <div id="va-overlay" class="va-overlay prep">
       <div id="va-prep" aria-label="拠点（準備フェーズ）">
         <div class="va-base-head">
@@ -460,8 +414,6 @@
         </div>
       </div>
     </div>
-    <button id="va-gear-corner" class="va-corner-restart" type="button" hidden>装備変更</button>
-    <button id="va-restart-corner" class="va-corner-restart" type="button" hidden>↻ リスタート</button>
     <div id="va-touch-ui" aria-label="スマホ用操作">
       <div id="va-aim-layer" aria-hidden="true"></div>
       <div id="va-stick-zone" aria-label="移動スティック">
@@ -4150,13 +4102,6 @@
     var hudEnemies=loadout.enemyMode==='wave'
       ? '無限ウェーブ / 撃破 '+killsThisRound+'体（累計 '+totalKills+'体）/ 敵 '+aliveEnemies().length+'体'
       : '敵 '+enemyModeInfo(loadout.enemyMode).label+' / 残り '+aliveEnemies().length+'体 / 撃破 '+killsThisRound+'体';
-    var hudArmor='防具 Lv'+A.armorLevel+(A.armorLevel>0?'（耐久 あと'+(8-A.armorNonPenHits)+'発）':'');
-    var hudWeapon=WEAPONS[playerWeapon].name+' マガジン '+A.mags[playerAmmoType]
-      +'/'+WEAPONS[playerWeapon].mag+'（'+AMMO_TYPES[playerAmmoType].name+'）'
-      +(A.reloading>0?' リロード中…':'');
-    var hudAmmo='予備 '+AMMO_TYPES.map(function(t,i){
-      return (i===playerAmmoType?'▶':'')+t.short+' 予備'+A.ammo[i]+'（装填'+A.mags[i]+'）';
-    }).join(' / ');
     var hudLoot='所持金 '+money+'金 / 収納 残り'
       +containers.filter(function(c){return !c.searched;}).length+'/'+containers.length
       +' / 漁り '+(lootStats.containersSearched+lootStats.corpsesLooted)+'回 / 脱出 '+escapeStats.escapes+'回';
@@ -4165,34 +4110,29 @@
       :'脱出口：ロック中（'+escapeConditionText()+'）';
     var hudW=Math.max(ctx.measureText(hudText).width,
       ctx.measureText(hudEnemies).width,
-      ctx.measureText(hudArmor+'　'+hudWeapon).width,
-      ctx.measureText(hudAmmo).width,
       ctx.measureText(hudLoot).width,
       ctx.measureText(hudExit).width)+22;
-    var hudGrad=ctx.createLinearGradient(10,10,10,164);
+    var hudGrad=ctx.createLinearGradient(10,10,10,116);
     hudGrad.addColorStop(0,'rgba(15,23,42,.78)');
     hudGrad.addColorStop(1,'rgba(2,6,23,.62)');
     ctx.fillStyle=hudGrad;
     ctx.beginPath();
-    if(ctx.roundRect)ctx.roundRect(10,10,hudW,154,12);else ctx.rect(10,10,hudW,154);
+    if(ctx.roundRect)ctx.roundRect(10,10,hudW,106,14);else ctx.rect(10,10,hudW,106);
     ctx.fill();
     ctx.strokeStyle='rgba(125,211,252,.35)';ctx.lineWidth=1.2;ctx.stroke();
     ctx.fillStyle='rgba(56,189,248,.85)';
-    ctx.fillRect(10,22,3.5,130);
+    ctx.fillRect(10,22,3.5,82);
     ctx.fillStyle='rgba(255,255,255,.85)';
     ctx.fillText(hudText,21,33);
     ctx.fillStyle='#fda4af';
     ctx.fillText(hudEnemies,21,57);
-    ctx.fillStyle=A.mags[playerAmmoType]<=3?'#f87171':'#fde68a';
-    ctx.fillText(hudArmor+'　'+hudWeapon,21,81);
     ctx.fillStyle='#fde68a';
-    ctx.fillText(hudAmmo,21,105);
-    ctx.fillText(hudLoot,21,129);
+    ctx.fillText(hudLoot,21,81);
     ctx.fillStyle=escapeUnlocked?'#4ade80':'#fca5a5';
-    ctx.fillText(hudExit,21,153);
+    ctx.fillText(hudExit,21,105);
     // 左下のHP・弾薬パネル
     if(started){
-      var bpW=252,bpH=74;
+      var bpW=312,bpH=112;
       var bpX=14,bpY=touchUiVisible?VIEW_H-bpH-196:VIEW_H-bpH-14;
       var bpGrad=ctx.createLinearGradient(bpX,bpY,bpX,bpY+bpH);
       bpGrad.addColorStop(0,'rgba(15,23,42,.82)');
@@ -4225,19 +4165,41 @@
       ctx.textAlign='right';
       ctx.fillStyle='#facc15';
       ctx.fillText('防具 Lv'+A.armorLevel,bpX+bpW-16,bpY+20.5);
+      // 使用中の弾種と残弾（マガジン／予備）を大きく表示する
+      var ammoColors=['#38bdf8','#e0f2fe','#fbbf24'];
+      var magNow=A.mags[playerAmmoType];
       ctx.textAlign='left';
       ctx.fillStyle='rgba(255,255,255,.85)';ctx.font='bold 13px sans-serif';
-      ctx.fillText(WEAPONS[playerWeapon].name,bpX+14,bpY+47);
+      ctx.fillText(WEAPONS[playerWeapon].name,bpX+14,bpY+44);
+      ctx.fillStyle=ammoColors[playerAmmoType];ctx.font='bold 18px sans-serif';
+      ctx.fillText('['+(playerAmmoType+1)+'] '+AMMO_TYPES[playerAmmoType].name,bpX+14,bpY+70);
+      ctx.fillStyle='rgba(255,255,255,.58)';ctx.font='11px sans-serif';
+      ctx.fillText('貫通'+ammoPenetration(A,playerAmmoType),bpX+14,bpY+88);
+      var reserveText='/ '+A.ammo[playerAmmoType];
+      ctx.font='bold 16px sans-serif';
+      var reserveW=ctx.measureText(reserveText).width;
       ctx.textAlign='right';
-      var magNow=A.mags[playerAmmoType];
+      ctx.fillStyle='rgba(255,255,255,.68)';
+      ctx.fillText(reserveText,bpX+bpW-14,bpY+72);
       ctx.fillStyle=magNow<=3?'#f87171':'#fff';
-      ctx.font='bold 25px sans-serif';
-      ctx.fillText(magNow+'',bpX+bpW-64,bpY+49);
-      ctx.fillStyle='rgba(255,255,255,.65)';ctx.font='bold 14px sans-serif';
-      ctx.fillText('/ '+A.ammo[playerAmmoType]+'（'+AMMO_TYPES[playerAmmoType].short+'）',bpX+bpW-12,bpY+52);
-      ctx.textAlign='left';
-      ctx.fillStyle='rgba(255,255,255,.55)';ctx.font='11px sans-serif';
-      ctx.fillText(A.reloading>0?'リロード中…':(magNow<=0?'Rでリロード':'所持金 '+money+'金'),bpX+14,bpY+65);
+      ctx.font='bold 34px sans-serif';
+      ctx.fillText(magNow+'',bpX+bpW-20-reserveW,bpY+68);
+      ctx.fillStyle='rgba(255,255,255,.5)';ctx.font='10px sans-serif';
+      ctx.fillText('マガジン／予備',bpX+bpW-14,bpY+88);
+      // 他の弾種はキー番号付きで小さく表示する（切替は1/2/3キー・スマホの弾ボタン）
+      ctx.textAlign='left';ctx.font='bold 12px sans-serif';
+      var otherX=bpX+14;
+      [0,1,2].forEach(function(type){
+        if(type===playerAmmoType)return;
+        var label='['+(type+1)+'] '+AMMO_TYPES[type].short+' '+A.mags[type]+'/'+A.ammo[type];
+        ctx.fillStyle=totalAmmo(A,type)>0?ammoColors[type]:'rgba(148,163,184,.55)';
+        ctx.fillText(label,otherX,bpY+103);
+        otherX+=ctx.measureText(label).width+16;
+      });
+      ctx.textAlign='right';
+      ctx.fillStyle=A.reloading>0?'#facc15':'rgba(255,255,255,.55)';
+      ctx.font='11px sans-serif';
+      ctx.fillText(A.reloading>0?'リロード中…':(magNow<=0?'Rでリロード':'所持金 '+money+'金'),bpX+bpW-14,bpY+103);
     }
     // ミニマップ: 自分の位置と表示範囲だけ。AIの位置は出さない。
     // スマホ用UI表示中は右下のボタンと重なるので右上へ移す。
@@ -4319,16 +4281,7 @@
   }
   function updateHud(){
     refreshRepresentative();
-    // 弾カードとスマホ用弾ボタンの表示を残弾・選択状態に合わせる
-    [0,1,2].forEach(function(type){
-      var card=document.getElementById('va-ammo-'+type);
-      card.classList.toggle('selected',type===playerAmmoType);
-      card.classList.toggle('empty',totalAmmo(A,type)<=0);
-      card.setAttribute('aria-pressed',type===playerAmmoType?'true':'false');
-      document.getElementById('va-ammo-count-'+type).textContent=
-        A.mags[type]+'発／'+A.ammo[type]+'発';
-    });
-    document.getElementById('va-ammo-pen-2').textContent=A.highFirePen;
+    // 弾数・弾種はキャンバス内HUDに描画する。スマホ用弾ボタンだけ同期する。
     ammoBtn.innerHTML='弾 '+AMMO_TYPES[playerAmmoType].short+'<br>'+A.mags[playerAmmoType]+'/'+A.ammo[playerAmmoType];
   }
 
@@ -4356,11 +4309,6 @@
     updateHud();
     requestAnimationFrame(frame);
   }
-  document.getElementById('va-switch').addEventListener('click',function(){
-    attackSwitch=!attackSwitch;
-    this.textContent='攻撃変更 '+(attackSwitch?'ON':'OFF');
-    setStatus(attackSwitch?'攻撃変更をONにした。相手に25発分覚えられると攻撃スタイルを変える。':'攻撃変更をOFFにした。同じ攻撃を続けるので、だんだん読まれる。');
-  });
   var overlay=document.getElementById('va-overlay');
   var prepPanel=document.getElementById('va-prep');
   var pausePanel=document.getElementById('va-pause-panel');
@@ -4387,6 +4335,13 @@
   var resumeBtn=document.getElementById('va-resume');
   var portraitOverlay=document.getElementById('va-portrait');
   var pauseBtn=document.getElementById('va-pause');
+  function syncPauseButton(){
+    if(!pauseBtn)return;
+    var label=running?'ポーズ':'再開';
+    pauseBtn.dataset.state=running?'pause':'play';
+    pauseBtn.setAttribute('aria-label',label);
+    pauseBtn.title=label+' (Esc)';
+  }
   var prepDraft=null,prepWasRunning=false;
   var prepWeaponBtns=[],prepArmorBtns=[],prepAmmoControls=[],prepEnemyBtns=[],prepRegionBtns=[],shopBtns=[];
   var baseMoneyEl=document.getElementById('va-base-money');
@@ -4420,7 +4375,7 @@
         showOverlay(null);
         cornerRestart.hidden=false;
         gearCorner.hidden=false;
-        pauseBtn.textContent='ポーズ';
+        syncPauseButton();
       }
     }
   }
@@ -4443,7 +4398,7 @@
     cornerRestart.hidden=false;
     gearCorner.hidden=false;
     pauseBtn.disabled=false;
-    pauseBtn.textContent='ポーズ';
+    syncPauseButton();
     root.focus();
   }
   // ---- 準備フェーズ ----
@@ -4630,7 +4585,7 @@
       running=false;
       showOverlay('pause');
       pauseBtn.disabled=false;
-      pauseBtn.textContent='再開';
+      syncPauseButton();
     }
     setStatus('装備変更をやめて対戦に戻った。装備は'+loadoutSummary(loadout)+'のまま。');
   });
@@ -4661,7 +4616,7 @@
       mouseDown=false;scopeHeld=false;
       Object.keys(keys).forEach(function(k){keys[k]=false;});
       resetTouchInputs();
-      pauseBtn.textContent='再開';
+      syncPauseButton();
       showOverlay('pause');
     }else{
       beginPlay(); // 再開（ポーズボタンの表示も「ポーズ」に戻る）
@@ -4671,8 +4626,9 @@
   var muteBtn=document.getElementById('va-mute');
   if(muteBtn)muteBtn.addEventListener('click',function(){
     audioMuted=!audioMuted;
-    muteBtn.textContent=audioMuted?'音 OFF':'音 ON';
+    muteBtn.dataset.state=audioMuted?'off':'on';
     muteBtn.setAttribute('aria-pressed',audioMuted?'true':'false');
+    muteBtn.setAttribute('aria-label',audioMuted?'音をオンにする':'音をオフにする');
     if(!audioMuted)ensureAudio();
     if(audioMaster)audioMaster.gain.value=audioMuted?0:0.9;
   });
@@ -4683,10 +4639,6 @@
     if(!started||portraitBlocked||prepOpen)return; // 準備フェーズ中はEscで何も起きない
     e.preventDefault();
     togglePause();
-  });
-  document.getElementById('va-speed').addEventListener('click',function(){
-    speed=speed===1?2:(speed===2?4:1);
-    this.textContent='速度 '+speed+'倍';
   });
   // 武器は準備フェーズでのみ選ぶ。出撃時にここで反映する。
   function selectWeapon(i){
@@ -4819,13 +4771,6 @@
     shopItemsEl.appendChild(btn);
     shopBtns.push(btn);
   });
-  [0,1,2].forEach(function(type){
-    document.getElementById('va-ammo-'+type).addEventListener('click',function(){
-      if(prepOpen)return; // 準備中は配分で決める
-      selectAmmo(type,true);
-      root.focus();
-    });
-  });
   function restartMatch(message){
     A=new Agent('P',1,'#0284c7',0);
     brain=freshBrain(); // 共有学習をリセット
@@ -4847,11 +4792,6 @@
     setStatus((message||('あなた vs 敵'+enemyModeInfo(loadout.enemyMode).label+'。敵はまだあなたの癖を知らない。'))
       +' 拠点で装備を整えて出撃しよう（今の設定は'+loadoutSummary(loadout)+'）。');
   }
-  // 学習リセットもリスタートとして準備フェーズから始める
-  document.getElementById('va-reset').addEventListener('click',function(){
-    restartMatch('学習をリセットした。敵はあなたの癖を忘れた。');
-    openPrep('restart');
-  });
   refreshTouchUI();
   openPrep('initial');
   checkOrientation();
