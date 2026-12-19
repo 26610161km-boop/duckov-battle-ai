@@ -372,6 +372,44 @@
     .va-login-card{padding:22px 18px 18px}
     .va-login-actions{grid-template-columns:1fr}
   }
+  /* 自由移動の拠点: 部屋はキャンバスに描き、HTMLは上部バーと設備パネルだけ重ねる */
+  .va-overlay.prep{background:none;overflow:visible;pointer-events:none;padding:10px 12px}
+  .va-overlay.prep::before{display:none}
+  #va-prep{max-width:none;height:100%}
+  .va-base-head{pointer-events:auto}
+  .va-prep-sub{pointer-events:auto;display:inline-block;padding:6px 12px;border-radius:8px;
+    background:rgba(15,23,42,.85);border:1px solid rgba(253,224,71,.5);max-width:92%}
+  .va-prep-sub[hidden]{display:none}
+  .va-base-grid{display:block;margin:0}
+  .va-base-stage{display:none}
+  .va-armor-shop{display:contents}
+  .va-facility{display:none}
+  .va-facility.active{display:block;position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);
+    width:min(740px,94%);max-height:80%;overflow-y:auto;pointer-events:auto;z-index:3;
+    background:rgba(13,22,38,.96)}
+  .va-prep-footer{display:none}
+  #va-station-close{position:absolute;left:50%;top:calc(54% + 41%);transform:translate(-50%,6px);z-index:4;
+    pointer-events:auto;padding:7px 22px;border-radius:99px;cursor:pointer;font:inherit;font-weight:800;
+    color:#fff;background:rgba(15,23,42,.9);border:1px solid rgba(255,255,255,.55)}
+  #va-station-close[hidden]{display:none}
+  .va-craft-grid,.va-quest-list{display:grid;gap:6px}
+  #va-prep .va-craft-btn,#va-prep .va-quest-btn{border:1px solid rgba(255,255,255,.35);border-radius:9px;
+    padding:7px 10px;min-height:0;background:rgba(255,255,255,.07);color:#fff;font:inherit;
+    text-align:left;cursor:pointer;width:100%}
+  .va-craft-btn:hover:not(:disabled),.va-quest-btn:hover:not(:disabled){border-color:#fff}
+  .va-craft-btn:disabled,.va-quest-btn:disabled{opacity:.42;cursor:not-allowed}
+  .va-craft-btn .cname,.va-quest-btn .qname{font-weight:800;font-size:13px}
+  .va-craft-btn .csub,.va-quest-btn .qsub{font-size:11px;color:rgba(255,255,255,.75);line-height:1.45}
+  .va-quest-head{font-weight:800;font-size:12.5px;color:#fde68a;margin:8px 0 4px}
+  .va-quest-head:first-child{margin-top:0}
+  #va-root.va-base-mode #va-canvas{cursor:default}
+  #va-root.va-base-mode #va-btn-fire,#va-root.va-base-mode #va-btn-roll,
+  #va-root.va-base-mode #va-btn-melee,#va-root.va-base-mode #va-btn-scope,
+  #va-root.va-base-mode #va-btn-ammo,#va-root.va-base-mode #va-btn-reload,
+  #va-root.va-base-mode #va-aim-layer{display:none}
+  .fac-craft{--fac:#4ade80}.fac-quest{--fac:#fde68a}.fac-door{--fac:#22c55e}
+  #va-door-info{font-size:12.5px;font-weight:700;color:#bbf7d0;line-height:1.6;margin:6px 0}
+  .fac-door #va-sortie{display:none}
 </style>
 </head>
 <body>
@@ -394,7 +432,7 @@
       <div id="va-prep" aria-label="拠点（準備フェーズ）">
         <div class="va-base-head">
           <div class="va-base-sign"><span class="va-base-title">拠点</span><span class="va-base-sign-sub">BASE ・ 準備フェーズ</span></div>
-          <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center"><button id="va-book-open" class="va-book-btn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>チュートリアル本</button><div id="va-account-summary" class="va-account-summary">未ログイン</div><button id="va-logout" class="va-logout-btn" type="button">ログアウト</button><div id="va-base-money" class="va-base-money">所持金 0金</div><div id="va-prep-round" class="va-base-round"></div></div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center"><button id="va-book-open" class="va-book-btn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>チュートリアル本</button><div id="va-account-summary" class="va-account-summary">未ログイン</div><button id="va-prep-cancel" class="va-overlay-restart" type="button" hidden>← 対戦に戻る</button><button id="va-logout" class="va-logout-btn" type="button">ログアウト</button><div id="va-base-money" class="va-base-money">所持金 0金</div><div id="va-prep-round" class="va-base-round"></div></div>
         </div>
         <div id="va-prep-sub" class="va-prep-sub" hidden></div>
         <div class="va-base-grid">
@@ -470,18 +508,26 @@
             </div>
             <div class="va-board-groups">
               <div>
-                <div class="va-board-label">敵の数</div>
-                <div id="va-prep-enemies" class="va-prep-enemies" role="group" aria-label="敵の数を選択"></div>
-              </div>
-              <div>
-                <div class="va-board-label">地域</div>
-                <div id="va-prep-regions" class="va-prep-enemies" role="group" aria-label="地域を選択"></div>
-              </div>
-              <div>
-                <div class="va-board-label">難易度</div>
+                <div class="va-board-label">難易度（敵の数は難易度で決まる）</div>
                 <div id="va-prep-difficulty"></div>
               </div>
             </div>
+          </section>
+          <section class="va-facility fac-craft" aria-label="クラフト台">
+            <div class="va-facility-head"><span class="va-facility-name">クラフト台</span>
+              <span id="va-craft-materials" class="va-shop-money"></span></div>
+            <div id="va-craft-items" class="va-craft-grid"></div>
+          </section>
+          <section class="va-facility fac-quest" aria-label="クエストボード">
+            <div class="va-facility-head"><span class="va-facility-name">クエストボード</span></div>
+            <div id="va-quest-list" class="va-quest-list"></div>
+          </section>
+          <section class="va-facility fac-door" aria-label="出撃ドア">
+            <div class="va-facility-head"><span class="va-facility-name">出撃ドア</span></div>
+            <div class="va-board-label">行き先を選ぶと出撃する</div>
+            <div id="va-prep-regions" class="va-prep-enemies" role="group" aria-label="行き先を選択して出撃"></div>
+            <div id="va-door-info"></div>
+            <div id="va-prep-summary" class="va-prep-summary"></div>
           </section>
           <section class="va-facility fac-ammo" aria-label="弾薬箱">
             <div class="va-facility-head">
@@ -492,11 +538,10 @@
             <div id="va-prep-frame" class="va-prep-frame"></div>
           </section>
         </div>
+        <button id="va-station-close" type="button" hidden>閉じる（Esc）</button>
         <div class="va-prep-footer">
-          <div id="va-prep-summary" class="va-prep-summary"></div>
           <div class="va-prep-actions">
-            <button id="va-prep-cancel" class="va-overlay-restart" type="button" hidden>← 対戦に戻る</button>
-            <button id="va-sortie" class="va-start-btn" type="button"><span class="gate-main">▶ 出撃ゲート</span><span class="gate-sub">装備を整えて出撃</span></button>
+            <button id="va-sortie" class="va-start-btn" type="button"><span class="gate-main">▶ 出撃</span><span class="gate-sub">行き先を選んで出撃</span></button>
           </div>
         </div>
       </div>
@@ -648,17 +693,14 @@
     {name:'高火力弾',short:'高火力',penetration:null,count:8,damageMult:1.6}
   ];
   var ARMOR_DESCS=['全弾フル','貫通0を半減','貫通1を半減','貫通2を半減'];
-  // 敵の数: 1体（従来）／3体／5体／無限ウェーブ（同時最大3体・倒すたび補充）。
-  var ENEMY_MODES=[
-    {id:'1',label:'1体',count:1,desc:'倒すか90秒で脱出口開放'},
-    {id:'3',label:'3体',count:3,desc:'2体倒すか90秒で脱出口開放'},
-    {id:'5',label:'5体',count:5,desc:'3体倒すか90秒で脱出口開放'},
-    {id:'wave',label:'無限ウェーブ',count:3,desc:'同時最大3体・5体撃破か90秒で脱出口開放'}
-  ];
-  function enemyModeInfo(id){
-    for(var i=0;i<ENEMY_MODES.length;i++)if(ENEMY_MODES[i].id===id)return ENEMY_MODES[i];
-    return ENEMY_MODES[1];
+  // 敵の数はプレイヤーが選べず、難易度Lvで決まる（Lv1-2=1体 … Lv9-10=5体）。
+  // BASE_CORE_START
+  function enemyCountForLevel(lv){
+    lv=Math.max(1,Math.min(10,Math.floor(Number(lv))||5));
+    return Math.ceil(lv/2);
   }
+  function currentEnemyCount(){return enemyCountForLevel(difficultyLevel());}
+  // BASE_CORE_END
   // 地域: 作戦ボードで選び、戦闘マップの地形（障害物・草むら）が変わる。
   // 障害物は視線と弾を遮り、草むらは潜伏場所（通り抜け・射撃はできる）。
   // 出現地点（プレイヤー450,1200／敵3150,450・3150,1200・3150,1950・2475,1200・
@@ -855,20 +897,19 @@
     });
   }
   // 準備フェーズで選んだ装備と敵の数。初期値は実験と同じ配分・防具Lv1・敵3体。
-  var loadout={weapon:0,armor:1,ammo:[120,8,8],enemyMode:'3',region:'grassland'};
+  var loadout={weapon:0,armor:1,ammo:[120,8,8],region:'grassland'};
   function loadoutSummary(lo){
     return WEAPONS[lo.weapon].name+' / 防具Lv'+lo.armor
       +' / 通常'+lo.ammo[0]+'・高貫通'+lo.ammo[1]+'・高火力'+lo.ammo[2]+'発'
-      +' / 敵'+enemyModeInfo(lo.enemyMode).label+' / 地域 '+regionInfo(lo.region).name;
+      +' / 敵'+currentEnemyCount()+'体（難易度Lv'+difficultyLevel()+'） / 地域 '+regionInfo(lo.region).name;
   }
   function loadoutData(){
     return {
       weapon:WEAPONS[loadout.weapon].name,
       weaponIndex:loadout.weapon,
       armorLevel:loadout.armor,
-      enemyMode:loadout.enemyMode,
-      enemyCountSetting:enemyModeInfo(loadout.enemyMode).label,
-      simultaneousEnemies:enemyModeInfo(loadout.enemyMode).count,
+      enemyCountByDifficulty:currentEnemyCount(),
+      simultaneousEnemies:currentEnemyCount(),
       region:loadout.region,
       regionName:regionInfo(loadout.region).name,
       regionFeature:regionInfo(loadout.region).desc,
@@ -943,7 +984,9 @@
     medkit:{name:'医療キット',icon:'🧰',weight:0.8,heal:60,channel:5,color:'#f87171'},
     ration:{name:'食料',icon:'🍞',weight:0.4,heal:15,channel:0,color:'#fbbf24'},
     valuable:{name:'貴重品',icon:'◆',weight:0.5,color:'#e2e8f0'},
-    ammobox:{name:'弾薬箱',icon:'▦',weight:1.0,color:'#7dd3fc'}
+    ammobox:{name:'弾薬箱',icon:'▦',weight:1.0,color:'#7dd3fc'},
+    cloth:{name:'布',icon:'🧵',weight:0.1,color:'#f9a8d4'},
+    scrap:{name:'金属片',icon:'⚙',weight:0.3,color:'#cbd5e1'}
   };
   var RARITIES=[
     {name:'白',color:'#e2e8f0',min:100,max:150,weight:0.5},
@@ -1019,10 +1062,10 @@
   }
   // 地域の傾向: 森林=包帯多め／工場跡=医療キット・貴重品／廃墟=貴重品／草原=食料
   var ITEM_DROP_WEIGHTS={
-    grassland:{bandage:15,medkit:5,ration:35,valuable:20,ammobox:25},
-    forest:{bandage:40,medkit:10,ration:20,valuable:10,ammobox:20},
-    ruins:{bandage:15,medkit:10,ration:10,valuable:45,ammobox:20},
-    factory:{bandage:10,medkit:30,ration:5,valuable:35,ammobox:20}
+    grassland:{bandage:12,medkit:4,ration:28,valuable:16,ammobox:18,cloth:14,scrap:8},
+    forest:{bandage:32,medkit:8,ration:16,valuable:8,ammobox:14,cloth:16,scrap:6},
+    ruins:{bandage:12,medkit:8,ration:8,valuable:36,ammobox:14,cloth:10,scrap:12},
+    factory:{bandage:8,medkit:24,ration:4,valuable:28,ammobox:14,cloth:6,scrap:16}
   };
   function rollItemDrop(regionId){
     var table=ITEM_DROP_WEIGHTS[regionId]||ITEM_DROP_WEIGHTS.grassland;
@@ -1084,7 +1127,8 @@
           var sub=item.kind==='valuable'
             ?'売値 '+item.value+'金・'+itemWeight(item).toFixed(1)+'kg'
             :(def.heal?'HP+'+def.heal+(def.channel?'（'+def.channel+'秒）':'（即時）')
-              :(item.kind==='ammobox'?'現在の弾 +20/+4':''))
+              :(item.kind==='ammobox'?'現在の弾 +20/+4'
+                :((item.kind==='cloth'||item.kind==='scrap')?'クラフト素材':'')))
               +'・'+itemWeight(item).toFixed(1)+'kg';
           btn.style.borderColor=color;
           btn.innerHTML='<span class="va-inv-icon" style="color:'+color+'">'+def.icon+'</span>'
@@ -1156,6 +1200,10 @@
     var def=ITEM_DEFS[item.kind];
     if(item.kind==='valuable'){
       invMessage(itemName(item)+'：脱出すると'+item.value+'金で売れる。倒れると失う。');
+      return;
+    }
+    if(item.kind==='cloth'||item.kind==='scrap'){
+      invMessage(itemName(item)+'：拠点のクラフト台で使う素材。');
       return;
     }
     if(!started||prepOpen){
@@ -1244,6 +1292,133 @@
       ctx.restore();
     });
   }
+
+  // ---- クラフトとクエスト ----
+  // 素材（布・金属片）は収納・死体から出る。クラフト台で回復・弾薬箱・特殊弾に変える。
+  // BASE_CORE2_START
+  var CRAFT_RECIPES=[
+    {id:'bandage',label:'包帯',cost:{cloth:2},product:{kind:'bandage'}},
+    {id:'medkit',label:'医療キット',cost:{cloth:2,scrap:1},product:{kind:'medkit'}},
+    {id:'ammobox',label:'弾薬箱',cost:{scrap:2},product:{kind:'ammobox'}},
+    {id:'ap',label:'高貫通弾 +4（次回出撃に上乗せ）',cost:{scrap:2},bonusType:1,bonusAmount:4},
+    {id:'hf',label:'高火力弾 +4（次回出撃に上乗せ）',cost:{scrap:2},bonusType:2,bonusAmount:4}
+  ];
+  function craftCostText(recipe){
+    return Object.keys(recipe.cost).map(function(k){
+      return ITEM_DEFS[k].name+'×'+recipe.cost[k];
+    }).join(' + ');
+  }
+  function canCraftWith(items,recipe){
+    if(recipe.product&&items.length>=INV_SLOTS)return false;
+    return Object.keys(recipe.cost).every(function(k){
+      return items.filter(function(it){return it.kind===k;}).length>=recipe.cost[k];
+    });
+  }
+  function craftWith(items,bonus,recipe){
+    if(!canCraftWith(items,recipe))return false;
+    Object.keys(recipe.cost).forEach(function(k){
+      var need=recipe.cost[k];
+      for(var i=items.length-1;i>=0&&need>0;i--){
+        if(items[i].kind===k){items.splice(i,1);need--;}
+      }
+    });
+    if(recipe.product)items.push({kind:recipe.product.kind});
+    if(recipe.bonusType!==undefined)bonus[recipe.bonusType]+=recipe.bonusAmount;
+    return true;
+  }
+  // クエスト: ボードに3件提示、最大3件まで受注。達成したらボードで報酬を受け取る。
+  var QUEST_TYPES=['kill','escapeRegion','valuable','container'];
+  var questSeq=0;
+  function makeQuest(type){
+    questSeq++;
+    var q={id:'q'+Date.now().toString(36)+'-'+questSeq,type:type,progress:0,
+      target:1,region:null,rewardMoney:200,rewardItem:null};
+    if(type==='kill'){q.target=2+Math.floor(rand()*4);q.rewardMoney=200+q.target*60;}
+    else if(type==='escapeRegion'){
+      q.region=REGIONS[Math.floor(rand()*REGIONS.length)].id;
+      q.rewardMoney=300+Math.floor(rand()*4)*100;
+    }else if(type==='valuable'){q.target=[300,500,800][Math.floor(rand()*3)];q.rewardMoney=250+Math.floor(q.target/2);}
+    else{q.target=3+Math.floor(rand()*5);q.rewardMoney=150+q.target*40;}
+    if(rand()<0.35){q.rewardItem=['bandage','medkit','ration','ammobox'][Math.floor(rand()*4)];}
+    return q;
+  }
+  function questText(q){
+    if(q.type==='kill')return '敵を'+q.target+'体倒す';
+    if(q.type==='escapeRegion')return regionInfo(q.region).name+'から脱出する';
+    if(q.type==='valuable')return '貴重品を合計'+q.target+'金分持ち帰る';
+    return '収納を'+q.target+'個漁る';
+  }
+  function questRewardText(q){
+    return q.rewardMoney+'金'+(q.rewardItem?' + '+ITEM_DEFS[q.rewardItem].name:'');
+  }
+  function questDone(q){return q.progress>=q.target;}
+  function sanitizeQuest(raw){
+    if(!raw||typeof raw!=='object'||QUEST_TYPES.indexOf(raw.type)<0)return null;
+    var q={id:String(raw.id||('q'+Math.random().toString(36).slice(2,8))),
+      type:raw.type,
+      target:Math.max(1,Math.min(10000,Math.floor(Number(raw.target))||1)),
+      progress:Math.max(0,Math.min(10000,Math.floor(Number(raw.progress))||0)),
+      region:['grassland','ruins','forest','factory'].indexOf(raw.region)>=0?raw.region:null,
+      rewardMoney:Math.max(0,Math.min(100000,Math.floor(Number(raw.rewardMoney))||0)),
+      rewardItem:ITEM_DEFS[raw.rewardItem]?raw.rewardItem:null};
+    if(q.type==='escapeRegion'&&!q.region)q.region='grassland';
+    q.progress=Math.min(q.progress,q.target);
+    return q;
+  }
+  function sanitizeQuestState(raw){
+    var out={offers:[],active:[]};
+    if(raw&&typeof raw==='object'){
+      if(Array.isArray(raw.offers))out.offers=raw.offers.map(sanitizeQuest).filter(Boolean).slice(0,3);
+      if(Array.isArray(raw.active))out.active=raw.active.map(sanitizeQuest).filter(Boolean).slice(0,3);
+    }
+    return out;
+  }
+  // BASE_CORE2_END
+  var questState={offers:[],active:[]};
+  function ensureQuestOffers(){
+    var guard=0;
+    while(questState.offers.length<3&&guard++<20){
+      var used=questState.offers.concat(questState.active).map(function(q){return q.type;});
+      var candidates=QUEST_TYPES.filter(function(t){return used.indexOf(t)<0;});
+      var type=candidates.length?candidates[Math.floor(rand()*candidates.length)]
+        :QUEST_TYPES[Math.floor(rand()*QUEST_TYPES.length)];
+      questState.offers.push(makeQuest(type));
+    }
+  }
+  function questProgress(type,amount,regionId){
+    var changed=false;
+    questState.active.forEach(function(q){
+      if(q.type!==type||questDone(q))return;
+      if(type==='escapeRegion'&&q.region!==regionId)return;
+      q.progress=Math.min(q.target,q.progress+amount);
+      changed=true;
+      if(questDone(q))addFloater(A.x,A.y-92,'クエスト達成！拠点のボードで報酬を受け取ろう','#fde68a',2.2);
+    });
+    if(changed)saveAccountRecord();
+  }
+  function acceptQuest(id){
+    if(questState.active.length>=3)return false;
+    var i=questState.offers.findIndex(function(q){return q.id===id;});
+    if(i<0)return false;
+    questState.active.push(questState.offers.splice(i,1)[0]);
+    ensureQuestOffers();
+    saveAccountRecord();
+    return true;
+  }
+  function claimQuest(id){
+    var i=questState.active.findIndex(function(q){return q.id===id;});
+    if(i<0||!questDone(questState.active[i]))return null;
+    var q=questState.active[i];
+    if(q.rewardItem&&inventory.length>=INV_SLOTS)return 'full';
+    questState.active.splice(i,1);
+    money+=q.rewardMoney;
+    lootStats.moneyEarned+=q.rewardMoney;
+    if(q.rewardItem)inventory.push({kind:q.rewardItem});
+    ensureQuestOffers();
+    saveAccountRecord();
+    return q;
+  }
+
   function freshLootStats(){
     return {containersSearched:0,corpsesLooted:0,moneyEarned:0,moneySpent:0,
       ammoGained:[0,0,0],armorSwaps:0,purchases:0,itemsFound:0,valuablesSold:0};
@@ -1381,6 +1556,7 @@
     if(target.kind==='container'){
       obj.searched=true;
       lootStats.containersSearched++;
+      questProgress('container',1);
     }else{
       obj.looted=true;
       lootStats.corpsesLooted++;
@@ -2078,26 +2254,13 @@
     return m;
   }
   // 出現地点はプレイヤー（450,1200）から離れたマップ各所。障害物と重ならない。
-  function spawnPointsForMode(mode){
-    if(mode==='1')return [[3150,1200]];
-    if(mode==='5')return [[3150,450],[3150,1200],[3150,1950],[2250,330],[2250,2070]];
-    return [[3150,450],[3150,1950],[2475,1200]]; // 3体・無限ウェーブ
-  }
-  var WAVE_SPAWN_POINTS=[[3150,450],[3150,1200],[3150,1950],[2475,1200],
-    [2250,330],[2250,2070],[1350,270],[1350,2130],[2775,690],[2775,1710]];
-  function chooseWaveSpawn(){
-    var alive=aliveEnemies();
-    var candidates=WAVE_SPAWN_POINTS.filter(function(pt){
-      if(len(pt[0]-A.x,pt[1]-A.y)<1000)return false;
-      return alive.every(function(en){return len(pt[0]-en.x,pt[1]-en.y)>220;});
-    });
-    if(candidates.length)return candidates[Math.floor(rand()*candidates.length)];
-    var best=WAVE_SPAWN_POINTS[0],bestD=-1;
-    WAVE_SPAWN_POINTS.forEach(function(pt){
-      var d=len(pt[0]-A.x,pt[1]-A.y);
-      if(d>bestD){bestD=d;best=pt;}
-    });
-    return best;
+  var ENEMY_SPAWN_POINTS=[[3150,450],[3150,1200],[3150,1950],[2250,330],[2250,2070]];
+  function spawnPointsForCount(count){
+    if(count<=1)return [[3150,1200]];
+    if(count===2)return [[3150,450],[3150,1950]];
+    if(count===3)return [[3150,450],[3150,1950],[2475,1200]];
+    if(count===4)return [[3150,450],[3150,1200],[3150,1950],[2475,1200]];
+    return ENEMY_SPAWN_POINTS.slice();
   }
   function createEnemy(point,countEquipment,preserveEstimate){
     enemySpawnSeq++;
@@ -2120,7 +2283,7 @@
   }
   function createEnemies(countEquipment){
     enemySpawnSeq=0;killsThisRound=0;
-    enemies=spawnPointsForMode(loadout.enemyMode).map(function(pt){
+    enemies=spawnPointsForCount(currentEnemyCount()).map(function(pt){
       return createEnemy(pt,countEquipment,false);
     });
     refreshRepresentative();
@@ -2133,7 +2296,7 @@
   // AIは草むら待ち伏せをやめてプレイヤーの位置へ索敵に来る。
   var stallTimer=0;
   // 脱出口: マップの端寄りに2か所、ランダム配置。最初はロック状態で、
-  // 敵を半数以上倒す（無限ウェーブは5体撃破）か90秒経過で開く。
+  // 敵を半数以上倒すか90秒経過で開く。
   // 全員倒しても即クリアにはならず、自由に漁ってからEキーで脱出して
   // 拠点（準備画面）に戻る。倒れたら敗北で拠点に戻る。
   var ESCAPE_TIME_SECONDS=90;
@@ -2174,8 +2337,8 @@
     var change=0,reasons=[];
     if(result==='player'){
       change+=1;reasons.push('脱出成功+1');
-      var total=enemyModeInfo(loadout.enemyMode).count;
-      var allKilled=loadout.enemyMode!=='wave'&&killsThisRound>=total;
+      var total=currentEnemyCount();
+      var allKilled=killsThisRound>=total;
       if(allKilled){change+=1;reasons.push('全員撃破+1');}
       // 被ダメージが少ないほど、撃破が多いほど追加で上がりやすい
       var bonusChance=0;
@@ -2461,14 +2624,13 @@
       rounds++;
     }
     A.resetPosition(true);
-    createEnemies(true); // 敵の数設定どおりに再出現（性格・防具はランダム）
+    createEnemies(true); // 難易度で決まる敵の数で再出現（性格・防具はランダム）
     spawnContainers(); // 収納はラウンドごとに中身を抽選し直す
     corpses=[];searching=null;groundItems=[];healChannel=null;fxClear();
     if(invOpen){invOpen=false;document.getElementById('va-inv-overlay').hidden=true;}
     // 脱出口は出撃ごとにランダム配置し直してロックする
     exits=spawnExits();escapeUnlocked=false;allCleared=false;
-    escapeNeedKills=loadout.enemyMode==='wave'?5
-      :Math.ceil(enemyModeInfo(loadout.enemyMode).count/2);
+    escapeNeedKills=Math.ceil(currentEnemyCount()/2);
     // 金銭と商店の購入分（bonusAmmo）は保持する
     // 弾の選択は毎ラウンド配分のある最初の種類に戻す（通常弾があれば試し撃ちから）
     playerAmmoType=A.currentAmmo;
@@ -3313,7 +3475,14 @@
       if(!e.repeat)toggleInventory();
       return;
     }
-    if(prepOpen)return; // 準備フェーズ中は戦闘操作を受け付けない（スライダー操作を優先）
+    if(prepOpen){
+      // 拠点ではWASD・矢印で歩き、Eで設備を開く。パネル表示中は歩けない。
+      if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(e.key.toLowerCase()))e.preventDefault();
+      if(stationOpen)return;
+      keys[e.key.toLowerCase()]=true;
+      if((e.key==='e'||e.key==='E')&&!e.repeat)baseInteract();
+      return;
+    }
     keys[e.key.toLowerCase()]=true;
     if(e.key==='1'||e.key==='2'||e.key==='3')selectAmmo(Number(e.key)-1,true);
     if(e.key==='4'&&!e.repeat)useItemByKind('bandage');
@@ -3477,7 +3646,8 @@
     cycleAmmo(); // 残弾のある弾を順に切り替える
   });
   bindTouchButton(lootBtn,function(){
-    interact(); // 近くの収納・死体を漁る／開いた脱出口で脱出
+    if(prepOpen)baseInteract(); // 拠点では設備を開く
+    else interact(); // 近くの収納・死体を漁る／開いた脱出口で脱出
   });
   bindTouchButton(reloadBtn,function(){
     startReload(A,true); // リロード
@@ -3673,7 +3843,9 @@
       money+=sold;
       lootStats.moneyEarned+=sold;
       lootStats.valuablesSold+=soldCount;
+      questProgress('valuable',sold);
     }
+    questProgress('escapeRegion',1,loadout.region);
     endRoundToBase('player','脱出成功！（撃破 '+killsThisRound+'体・脱出 '+escapeStats.escapes
       +'回目）'+(sold>0?'貴重品'+soldCount+'点を売却 +'+sold+'金。':'')
       +'所持金 '+money+'金');
@@ -3707,13 +3879,13 @@
 
   // 死亡処理と脱出口の開放判定。ラウンドが終わって拠点へ戻ったら true。
   // 全員倒しても即クリアにはならず、脱出口が開いて自由に漁ってから脱出する。
-  // 無限ウェーブは倒すたび補充し、脱出するか倒れるまで続く。
   function handleDeathsAndRoundEnd(){
     var playerDead=A.hp<=0;
     var dead=enemies.filter(function(en){return en.alive&&en.hp<=0;});
     dead.forEach(function(en){
       en.alive=false;
       killsThisRound++;totalKills++;
+      questProgress('kill',1);
       en.finishTactic(-50);
       addFloater(en.x,en.y-en.r-26,'撃破！','#facc15');
       fxOnKill(en);
@@ -3745,20 +3917,6 @@
         +(lostCount>0?'貴重品'+lostCount+'点（'+lostValue+'金分）を失った。':'')
         +'所持金 '+money+'金と学習は保持している。装備を整えて再出撃しよう。');
       return true;
-    }
-    if(loadout.enemyMode==='wave'){
-      var spawned=false;
-      while(aliveEnemies().length<3){
-        enemies.push(createEnemy(chooseWaveSpawn(),true,true));
-        spawned=true;
-      }
-      if(dead.length&&spawned){
-        if(!escapeUnlocked&&killsThisRound>=escapeNeedKills)unlockEscape();
-        else setStatus('敵を撃破（このラウンド '+killsThisRound+'体目）。新たな敵が出現した。'
-          +(escapeUnlocked?'脱出口は開放中。':'脱出口は'+escapeConditionText()+'。'));
-      }
-      refreshRepresentative();
-      return false;
     }
     if(aliveEnemies().length===0){
       // 全員撃破でも即クリアにはしない。脱出口が開き、自由に漁ってから脱出する。
@@ -4693,7 +4851,261 @@
     }
     return w;
   }
+
+  // ---- 自由移動の拠点 ----
+  // 部屋はキャンバス座標（1440x880）で描き、設備に近づいてE／調べるボタンで
+  // その設備のパネル（既存の選択UI）を開く。出撃ドアで行き先を選ぶと出撃する。
+  var BASE_STATIONS=[
+    {id:'weapons',name:'武器庫',icon:'🔫',x:90,y:150,w:230,h:110,color:'#f59e0b',sel:'.fac-weapons'},
+    {id:'armor',name:'防具棚',icon:'🛡',x:390,y:140,w:210,h:100,color:'#38bdf8',sel:'.fac-armor'},
+    {id:'ammo',name:'弾薬箱',icon:'▦',x:670,y:140,w:210,h:100,color:'#fb923c',sel:'.fac-ammo'},
+    {id:'shop',name:'商店',icon:'🛒',x:950,y:140,w:230,h:100,color:'#facc15',sel:'.fac-shop'},
+    {id:'craft',name:'クラフト台',icon:'🔨',x:90,y:560,w:230,h:110,color:'#4ade80',sel:'.fac-craft'},
+    {id:'quest',name:'クエストボード',icon:'📋',x:390,y:570,w:240,h:110,color:'#fde68a',sel:'.fac-quest'},
+    {id:'board',name:'作戦ボード',icon:'🗺',x:700,y:570,w:230,h:110,color:'#fb7185',sel:'.fac-board'},
+    {id:'book',name:'チュートリアル本',icon:'📖',x:1000,y:570,w:220,h:110,color:'#fcd34d',sel:null},
+    {id:'door',name:'出撃ドア',icon:'🚪',x:1260,y:300,w:120,h:260,color:'#22c55e',sel:'.fac-door'}
+  ];
+  var basePlayer={x:720,y:430,dir:1,walk:0};
+  var stationOpen=null;
+  function nearestStation(){
+    var best=null,bestD=86;
+    BASE_STATIONS.forEach(function(st){
+      var cx=Math.max(st.x,Math.min(st.x+st.w,basePlayer.x));
+      var cy=Math.max(st.y,Math.min(st.y+st.h,basePlayer.y));
+      var d=len(basePlayer.x-cx,basePlayer.y-cy);
+      if(d<bestD){bestD=d;best=st;}
+    });
+    return best;
+  }
+  function baseBlocked(x,y){
+    if(x<64||x>1376||y<116||y>816)return true;
+    return BASE_STATIONS.some(function(st){
+      return x>st.x-16&&x<st.x+st.w+16&&y>st.y-14&&y<st.y+st.h+16;
+    });
+  }
+  function updateBase(dt){
+    if(!prepOpen||stationOpen||invOpen||portraitBlocked)return;
+    if(typeof bookOverlay!=='undefined'&&bookOverlay&&!bookOverlay.hidden)return;
+    if(typeof currentAccount!=='undefined'&&!currentAccount)return;
+    var vx=0,vy=0,factor=1;
+    if(keys['a']||keys['arrowleft'])vx-=1;
+    if(keys['d']||keys['arrowright'])vx+=1;
+    if(keys['w']||keys['arrowup'])vy-=1;
+    if(keys['s']||keys['arrowdown'])vy+=1;
+    if(stickPointerId!==null){vx=stickVecX;vy=stickVecY;factor=stickMag;}
+    var m=norm(vx,vy);
+    if((m[0]||m[1])&&factor>0){
+      var spd=260*factor;
+      var nx=basePlayer.x+m[0]*spd*dt,ny=basePlayer.y+m[1]*spd*dt;
+      if(!baseBlocked(nx,basePlayer.y))basePlayer.x=nx;
+      if(!baseBlocked(basePlayer.x,ny))basePlayer.y=ny;
+      if(m[0])basePlayer.dir=m[0]>0?1:-1;
+      basePlayer.walk+=dt*10;
+    }
+  }
+  function openStation(id){
+    var st=BASE_STATIONS.filter(function(x){return x.id===id;})[0];
+    if(!st)return;
+    if(id==='book'){openBook();return;}
+    stationOpen=id;
+    document.querySelectorAll('#va-prep .va-facility').forEach(function(el){
+      el.classList.toggle('active',el.matches(st.sel));
+    });
+    var closeBtn=document.getElementById('va-station-close');
+    if(closeBtn)closeBtn.hidden=false;
+    if(id==='craft')renderCraft();
+    if(id==='quest')renderQuests();
+    renderPrep();
+  }
+  function closeStation(){
+    stationOpen=null;
+    document.querySelectorAll('#va-prep .va-facility.active').forEach(function(el){
+      el.classList.remove('active');
+    });
+    var closeBtn=document.getElementById('va-station-close');
+    if(closeBtn)closeBtn.hidden=true;
+    Object.keys(keys).forEach(function(k){keys[k]=false;});
+    root.focus();
+  }
+  function baseInteract(){
+    if(!prepOpen||stationOpen||portraitBlocked)return;
+    var st=nearestStation();
+    if(st)openStation(st.id);
+  }
+  function drawBaseRoom(){
+    ctx.clearRect(0,0,VIEW_W,VIEW_H);
+    var g=ctx.createLinearGradient(0,0,0,VIEW_H);
+    g.addColorStop(0,'#263650');g.addColorStop(0.14,'#1b2940');
+    g.addColorStop(0.16,'#141f31');g.addColorStop(1,'#0a111f');
+    ctx.fillStyle=g;ctx.fillRect(0,0,VIEW_W,VIEW_H);
+    // 床のタイル
+    ctx.strokeStyle='rgba(148,163,184,.10)';ctx.lineWidth=1;
+    for(var tx=40;tx<VIEW_W-40;tx+=72){ctx.beginPath();ctx.moveTo(tx,110);ctx.lineTo(tx,VIEW_H-36);ctx.stroke();}
+    for(var ty=110;ty<VIEW_H-36;ty+=56){ctx.beginPath();ctx.moveTo(40,ty);ctx.lineTo(VIEW_W-40,ty);ctx.stroke();}
+    // 壁
+    ctx.strokeStyle='rgba(125,142,168,.8)';ctx.lineWidth=4;
+    ctx.strokeRect(40,104,VIEW_W-80,VIEW_H-140);
+    var glow=ctx.createRadialGradient(720,110,10,720,110,520);
+    glow.addColorStop(0,'rgba(253,224,71,.20)');glow.addColorStop(1,'rgba(253,224,71,0)');
+    ctx.fillStyle=glow;ctx.fillRect(40,104,VIEW_W-80,VIEW_H-140);
+    var near=stationOpen?null:nearestStation();
+    BASE_STATIONS.forEach(function(st){
+      var isDoor=st.id==='door';
+      ctx.save();
+      ctx.fillStyle=isDoor?'rgba(6,40,24,.92)':'rgba(13,22,38,.9)';
+      ctx.strokeStyle=near===st?'#ffffff':st.color;
+      ctx.lineWidth=near===st?3.5:2;
+      ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(st.x,st.y,st.w,st.h,10);else ctx.rect(st.x,st.y,st.w,st.h);
+      ctx.fill();ctx.stroke();
+      ctx.fillStyle=st.color;ctx.fillRect(st.x,st.y,st.w,5);
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.font=(isDoor?'44px':'34px')+' sans-serif';
+      ctx.fillText(st.icon,st.x+st.w/2,st.y+st.h/2-20);
+      ctx.fillStyle='#fff';ctx.font='bold 19px sans-serif';
+      ctx.fillText(st.name,st.x+st.w/2,st.y+st.h/2+22);
+      if(st.id==='quest'&&questState.active.some(questDone)){
+        ctx.fillStyle='#facc15';ctx.font='bold 15px sans-serif';
+        ctx.fillText('報酬あり！',st.x+st.w/2,st.y+st.h/2+46);
+      }
+      if(st.id==='door'){
+        ctx.fillStyle='#bbf7d0';ctx.font='bold 14px sans-serif';
+        ctx.fillText('敵'+currentEnemyCount()+'体',st.x+st.w/2,st.y+st.h/2+46);
+      }
+      ctx.restore();
+    });
+    // プレイヤーキャラ（装備を反映）
+    var bob=Math.sin(basePlayer.walk)*2.2;
+    ctx.save();
+    ctx.translate(basePlayer.x,basePlayer.y+bob*0.4);
+    ctx.fillStyle='rgba(0,0,0,.45)';
+    ctx.beginPath();ctx.ellipse(0,26,30,9,0,0,Math.PI*2);ctx.fill();
+    ctx.scale(basePlayer.dir,1);
+    var draft=prepDraft||loadout;
+    var gunLen=[38,28,42,56,36,20][draft.weapon]||34;
+    ctx.fillStyle='#e2e8f0';ctx.fillRect(16,-3.5,gunLen,7);
+    ctx.fillStyle='#0c4a6e';ctx.fillRect(-30,-16,15,32);
+    ctx.beginPath();ctx.arc(0,0,25,0,Math.PI*2);
+    ctx.fillStyle='#0284c7';ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.stroke();
+    if(draft.armor>0){
+      ctx.beginPath();ctx.arc(0,0,31,-Math.PI/2,-Math.PI/2+draft.armor/4*Math.PI*2);
+      ctx.strokeStyle='#facc15';ctx.lineWidth=4;ctx.stroke();
+    }
+    ctx.fillStyle='#bae6fd';
+    ctx.beginPath();ctx.ellipse(11,-4,9,6.5,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#0f172a';
+    ctx.beginPath();ctx.arc(14,-4,2.4,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='bold 15px sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText('P',-4,1);
+    ctx.restore();
+    // 近くの設備の案内
+    if(near){
+      var label=(touchUiVisible?'調べるボタン':'E')+'：'+near.name+'を開く'
+        +(near.id==='door'?'（行き先を選んで出撃）':'');
+      ctx.font='bold 17px sans-serif';
+      var w=measureCached(label)+30;
+      var bx=clamp(basePlayer.x-w/2,12,VIEW_W-w-12),by=basePlayer.y-86;
+      ctx.fillStyle='rgba(2,6,23,.85)';
+      ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(bx,by,w,34,9);else ctx.rect(bx,by,w,34);
+      ctx.fill();
+      ctx.strokeStyle=near.color;ctx.lineWidth=1.5;ctx.stroke();
+      ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(label,bx+w/2,by+18);
+    }
+    if(!stationOpen){
+      ctx.fillStyle='rgba(255,255,255,.75)';ctx.font='bold 15px sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(touchUiVisible?'スティックで移動／設備の前で調べるボタン'
+        :'WASD・矢印キーで移動／設備の前でEキー',VIEW_W/2,VIEW_H-58);
+    }
+  }
+  function renderCraft(){
+    var el=document.getElementById('va-craft-items');
+    var matEl=document.getElementById('va-craft-materials');
+    if(!el)return;
+    if(matEl)matEl.textContent='布×'+inventoryCount('cloth')
+      +'・金属片×'+inventoryCount('scrap')+'・バッグ '+inventory.length+'/'+INV_SLOTS;
+    el.innerHTML='';
+    CRAFT_RECIPES.forEach(function(recipe){
+      var btn=document.createElement('button');
+      btn.type='button';btn.className='va-craft-btn';
+      var ok=canCraftWith(inventory,recipe);
+      btn.disabled=!ok;
+      var lack=Object.keys(recipe.cost).filter(function(k){
+        return inventoryCount(k)<recipe.cost[k];
+      }).map(function(k){return ITEM_DEFS[k].name+'が足りない';}).join('・');
+      var full=recipe.product&&inventory.length>=INV_SLOTS;
+      btn.innerHTML='<div class="cname">'+recipe.label+'を作る</div>'
+        +'<div class="csub">素材：'+craftCostText(recipe)
+        +(ok?'':('（'+(full?'バッグがいっぱい':lack)+'）'))+'</div>';
+      btn.addEventListener('click',function(){
+        if(craftWith(inventory,bonusAmmo,recipe)){
+          sfxLoot();
+          setStatus('クラフト台で'+recipe.label+'を作った。');
+          renderCraft();renderPrep();saveAccountRecord();
+        }
+      });
+      el.appendChild(btn);
+    });
+  }
+  function renderQuests(){
+    var el=document.getElementById('va-quest-list');
+    if(!el)return;
+    ensureQuestOffers();
+    el.innerHTML='';
+    function head(text){
+      var h=document.createElement('div');h.className='va-quest-head';h.textContent=text;
+      el.appendChild(h);
+    }
+    head('受注中（'+questState.active.length+'/3）');
+    if(!questState.active.length){
+      var none=document.createElement('div');none.className='va-quest-btn';
+      none.innerHTML='<div class="qsub">まだ受注していない。下から受けよう。</div>';
+      el.appendChild(none);
+    }
+    questState.active.forEach(function(q){
+      var btn=document.createElement('button');
+      btn.type='button';btn.className='va-quest-btn';
+      var done=questDone(q);
+      btn.disabled=!done;
+      btn.innerHTML='<div class="qname">'+questText(q)+'（'+q.progress+'/'+q.target+'）</div>'
+        +'<div class="qsub">報酬：'+questRewardText(q)
+        +(done?'　→ クリックで受け取る':'')+'</div>';
+      btn.addEventListener('click',function(){
+        var claimed=claimQuest(q.id);
+        if(claimed==='full'){setStatus('バッグがいっぱいで報酬アイテムを受け取れない。');return;}
+        if(claimed){
+          sfxLoot();
+          setStatus('クエスト報酬を受け取った：'+questRewardText(claimed)+'。所持金 '+money+'金。');
+          renderQuests();renderPrep();
+        }
+      });
+      el.appendChild(btn);
+    });
+    head('新しいクエスト');
+    questState.offers.forEach(function(q){
+      var btn=document.createElement('button');
+      btn.type='button';btn.className='va-quest-btn';
+      btn.disabled=questState.active.length>=3;
+      btn.innerHTML='<div class="qname">'+questText(q)+'</div>'
+        +'<div class="qsub">報酬：'+questRewardText(q)
+        +(questState.active.length>=3?'（受注上限3件）':'　→ クリックで受注')+'</div>';
+      btn.addEventListener('click',function(){
+        if(acceptQuest(q.id)){
+          setStatus('クエストを受注した：'+questText(q)+'。');
+          renderQuests();renderPrep();
+        }
+      });
+      el.appendChild(btn);
+    });
+  }
+
   function draw(){
+    if(prepOpen){drawBaseRoom();return;}
     updateCamera();updateAim();
     // 画面シェイク（射撃・被弾・撃破で増え、毎フレーム減衰）
     fxShake*=0.86;
@@ -4939,9 +5351,8 @@
     }
     ctx.font='17px sans-serif';ctx.textAlign='left';ctx.textBaseline='alphabetic';
     var hudText='第'+rounds+'ラウンド / '+regionInfo(loadout.region).name+'（'+acoustics().label+'） / '+now.toFixed(0)+'秒';
-    var hudEnemies=loadout.enemyMode==='wave'
-      ? '無限ウェーブ / 撃破 '+killsThisRound+'体（累計 '+totalKills+'体）/ 敵 '+aliveEnemies().length+'体'
-      : '敵 '+enemyModeInfo(loadout.enemyMode).label+' / 残り '+aliveEnemies().length+'体 / 撃破 '+killsThisRound+'体';
+    var hudEnemies='敵 '+currentEnemyCount()+'体（難易度Lv'+difficultyLevel()+'） / 残り '
+      +aliveEnemies().length+'体 / 撃破 '+killsThisRound+'体';
     var hudLoot='所持金 '+money+'金 / 収納 残り'
       +containers.filter(function(c){return !c.searched;}).length+'/'+containers.length
       +' / 漁り '+(lootStats.containersSearched+lootStats.corpsesLooted)+'回 / 脱出 '+escapeStats.escapes+'回';
@@ -4949,21 +5360,29 @@
       ?'脱出口：開放中'
       :'脱出口：ロック中（あと'+Math.max(0,escapeNeedKills-killsThisRound)+'体 / '
         +Math.max(0,Math.ceil(ESCAPE_TIME_SECONDS-(now-roundStartTime)))+'秒）';
+    var hudQuest=questState.active.length
+      ?'クエスト：'+questText(questState.active[0])+'（'+questState.active[0].progress
+        +'/'+questState.active[0].target+'）'
+        +(questState.active.length>1?' 他'+(questState.active.length-1)+'件':'')
+        +(questState.active.some(questDone)?' 達成済みあり':'')
+      :'';
+    var hudLines=hudQuest?5:4;
     var hudW=Math.max(measureCached(hudText),
       measureCached(hudEnemies),
       measureCached(hudLoot),
-      measureCached(hudExit))+22;
+      measureCached(hudExit),
+      hudQuest?measureCached(hudQuest):0)+22;
     if(px<hudW+46&&py<150)ctx.globalAlpha=0.38; // 自分が下に来たら薄くして見えるように
-    var hudGrad=ctx.createLinearGradient(10,10,10,116);
+    var hudGrad=ctx.createLinearGradient(10,10,10,10+hudLines*24+10);
     hudGrad.addColorStop(0,'rgba(15,23,42,.78)');
     hudGrad.addColorStop(1,'rgba(2,6,23,.62)');
     ctx.fillStyle=hudGrad;
     ctx.beginPath();
-    if(ctx.roundRect)ctx.roundRect(10,10,hudW,106,14);else ctx.rect(10,10,hudW,106);
+    if(ctx.roundRect)ctx.roundRect(10,10,hudW,hudLines*24+10,14);else ctx.rect(10,10,hudW,hudLines*24+10);
     ctx.fill();
     ctx.strokeStyle='rgba(125,211,252,.35)';ctx.lineWidth=1.2;ctx.stroke();
     ctx.fillStyle='rgba(56,189,248,.85)';
-    ctx.fillRect(10,22,3.5,82);
+    ctx.fillRect(10,22,3.5,hudLines*24-14);
     ctx.fillStyle='rgba(255,255,255,.85)';
     ctx.fillText(hudText,21,33);
     ctx.fillStyle='#fda4af';
@@ -4972,6 +5391,10 @@
     ctx.fillText(hudLoot,21,81);
     ctx.fillStyle=escapeUnlocked?'#4ade80':'#fca5a5';
     ctx.fillText(hudExit,21,105);
+    if(hudQuest){
+      ctx.fillStyle='#fde68a';
+      ctx.fillText(hudQuest,21,129);
+    }
     ctx.globalAlpha=1;
     // 左下のHP・弾薬パネル
     if(started){
@@ -5110,7 +5533,7 @@
       return en.name+':'+agentWeapon(en).name+'・'+AMMO_TYPES[en.currentAmmo].short
         +'装填'+en.mags[en.currentAmmo]+(en.reloading>0?'（リロード中）':'');
     }).join(' ');
-    return '敵設定 '+enemyModeInfo(loadout.enemyMode).label+' / 生存 '+alive.length+'体 / 撃破 このラウンド'+killsThisRound+'体・累計'+totalKills+'体<br>'+
+    return '敵 '+currentEnemyCount()+'体（難易度Lv'+difficultyLevel()+'） / 生存 '+alive.length+'体 / 撃破 このラウンド'+killsThisRound+'体・累計'+totalKills+'体<br>'+
       '性格 '+personalities+'（攻撃変更 '+ag.switches+'回） / 学習Lv.'+l.level()+' / 観測 '+l.observations+'回（全敵で共有）<br>'+
       '距離別命中率 近 '+dr(0)+' / 中 '+dr(1)+' / 遠 '+dr(2)+' / 近接 '+ag.meleeHits+'/'+ag.meleeSwings+'命中（奇襲'+ag.backstabs+'） / 最大発見度 '+Math.round(Math.min(1,maxEnemyDetect())*100)+'% / 草むら潜伏 '+grassCount+'体 / 音で気づいた '+ag.heardCount+'回<br>'+
       '代表（最も近い敵）の戦術 '+TACTIC_NAMES[ag.tactic]+'（報酬 '+Math.round(ag.totalReward)+' / 探索率 '+ag.epsilon.toFixed(2)+'）<br>'+
@@ -5145,12 +5568,19 @@
       if(rollBtn.textContent!=='ロール')rollBtn.textContent='ロール';
       rollBtn.classList.toggle('cooling',A.dashCooldown>0||A.rollTimer>0);
       meleeBtn.classList.toggle('cooling',A.meleeCooldown>0);
-      lootBtn.classList.toggle('cooling',!started||!running||(!nearestLootTarget()&&!nearExit()));
+      if(prepOpen){
+        if(lootBtn.textContent!=='開く')lootBtn.textContent='開く';
+        lootBtn.classList.toggle('cooling',!!stationOpen||!nearestStation());
+      }else{
+        if(lootBtn.textContent!=='調べる')lootBtn.textContent='調べる';
+        lootBtn.classList.toggle('cooling',!started||!running||(!nearestLootTarget()&&!nearExit()));
+      }
       reloadBtn.classList.toggle('cooling',!started||!running||A.reloading>0
         ||A.mags[playerAmmoType]>=WEAPONS[playerWeapon].mag||A.ammo[playerAmmoType]<=0);
     }
     scopeAmt+=(scopeTarget-scopeAmt)*Math.min(1,dt*10);
     if(Math.abs(scopeTarget-scopeAmt)<0.003)scopeAmt=scopeTarget;
+    if(prepOpen)updateBase(dt);
     if(running){
       var steps=speed;
       for(var i=0;i<steps;i++)update(dt);
@@ -5193,7 +5623,7 @@
     pauseBtn.title=label+' (Esc)';
   }
   var prepDraft=null,prepWasRunning=false;
-  var prepWeaponBtns=[],prepArmorBtns=[],prepAmmoControls=[],prepEnemyBtns=[],prepRegionBtns=[],shopBtns=[];
+  var prepWeaponBtns=[],prepArmorBtns=[],prepAmmoControls=[],prepRegionBtns=[],shopBtns=[];
   var baseMoneyEl=document.getElementById('va-base-money');
   var shopMoneyEl=document.getElementById('va-shop-money');
   // 縦画面ではプレイ不可: 戦闘画面を覆って一時停止し、横に戻したら
@@ -5242,6 +5672,8 @@
   }
   function beginPlay(){
     prepOpen=false;
+    stationOpen=null;
+    root.classList.remove('va-base-mode');
     started=true;
     running=true;
     showOverlay(null);
@@ -5257,7 +5689,7 @@
   // 仕切り直す（勝敗とAIの学習は保持）。選んだ装備は次ラウンドにも引き継がれる。
   function cloneLoadout(lo){
     return {weapon:lo.weapon,armor:lo.armor,ammo:lo.ammo.slice(),
-      enemyMode:lo.enemyMode||'3',region:lo.region||'grassland'};
+      region:lo.region||'grassland'};
   }
   function draftAmmoMax(type){
     if(type===0)return 120;
@@ -5284,7 +5716,8 @@
         +'"></span>';
     }
     difficultyEl.innerHTML=
-      '<div style="font-weight:700">難易度 Lv'+lv+' / 10'+(difficulty.enabled?'':'（固定）')+'</div>'
+      '<div style="font-weight:700">難易度 Lv'+lv+' / 10'+(difficulty.enabled?'':'（固定）')
+      +'・敵は'+enemyCountForLevel(lv)+'体</div>'
       +'<div style="margin:4px 0">'+bar+'</div>'
       +'<div class="va-board-note">'+difficultySummary()+'</div>'
       +'<button type="button" class="va-prep-enemy-btn" id="va-difficulty-toggle" aria-pressed="'
@@ -5307,11 +5740,6 @@
     prepArmorBtns.forEach(function(btn,i){
       btn.classList.toggle('selected',i===prepDraft.armor);
       btn.setAttribute('aria-pressed',i===prepDraft.armor?'true':'false');
-    });
-    prepEnemyBtns.forEach(function(btn,i){
-      var selected=ENEMY_MODES[i].id===prepDraft.enemyMode;
-      btn.classList.toggle('selected',selected);
-      btn.setAttribute('aria-pressed',selected?'true':'false');
     });
     prepRegionBtns.forEach(function(btn,i){
       var selected=REGIONS[i].id===prepDraft.region;
@@ -5345,7 +5773,7 @@
           ?(bagFull?'バッグがいっぱい':'所持 '+inventoryCount(item.item)+'個・バッグ '+inventory.length+'/'+INV_SLOTS)
           :('購入分：+'+bonusAmmo[item.type]+'発'));
     });
-    prepRound.textContent='第'+rounds+'ラウンド vs 敵'+enemyModeInfo(prepDraft.enemyMode).label+'・'+regionInfo(prepDraft.region).name+'（性格ランダム）';
+    prepRound.textContent='第'+rounds+'ラウンド vs 敵'+currentEnemyCount()+'体（難易度Lv'+difficultyLevel()+'・性格ランダム）';
     renderDifficultyBoard();
     // 拠点中央のキャラへ選択を即反映する（武器名・銃の形・防具Lvとリング・弾・作戦）
     var bw=WEAPONS[prepDraft.weapon];
@@ -5366,9 +5794,14 @@
       +'・高火力'+prepDraft.ammo[2]+'発'
       +(bonusAmmo.some(function(v){return v>0;})
         ?'（購入分 +'+bonusAmmo[0]+'/+'+bonusAmmo[1]+'/+'+bonusAmmo[2]+'）':'');
-    baseMissionEl.textContent='作戦：'+regionInfo(prepDraft.region).name+'・敵'+enemyModeInfo(prepDraft.enemyMode).label+'（性格ランダム）';
+    baseMissionEl.textContent='敵'+currentEnemyCount()+'体（難易度Lv'+difficultyLevel()+'）';
     var hasAmmo=prepDraft.ammo.some(function(v){return v>0;});
     sortieBtn.disabled=portraitBlocked||!hasAmmo;
+    var doorInfo=document.getElementById('va-door-info');
+    if(doorInfo)doorInfo.textContent='難易度Lv'+difficultyLevel()+'なので敵は'
+      +currentEnemyCount()+'体（性格・防具はランダム）。脱出口は'
+      +Math.ceil(currentEnemyCount()/2)+'体倒すか90秒経過で開く。'
+      +(hasAmmo?'':'弾が1種類もないので出撃できない。弾薬箱で配分しよう。');
     updateAccountSummary();
     saveAccountRecord();
   }
@@ -5384,6 +5817,13 @@
     resetTouchInputs();
     setTouchScope(false);
     prepDraft=cloneLoadout(loadout);
+    stationOpen=null;
+    document.querySelectorAll('#va-prep .va-facility.active').forEach(function(el){
+      el.classList.remove('active');
+    });
+    document.getElementById('va-station-close').hidden=true;
+    basePlayer={x:720,y:430,dir:1,walk:0};
+    root.classList.add('va-base-mode');
     prepCancel.hidden=mode!=='change';
     // 説明文はチュートリアル本へ移した。ここにはラウンド結果だけ出す。
     prepSub.textContent=(mode==='return'&&message)?message:'';
@@ -5421,14 +5861,16 @@
       +'。敵の防具は通常弾の試し撃ちで推定しよう。'+appliedBonus
       +'収納や倒した敵はEキーで漁れる（所持金 '+money+'金）。'
       +'脱出口はマップの端寄りに2か所（ミニマップの赤い印）。'
-      +(loadout.enemyMode==='wave'?'5体倒す':escapeNeedKills+'体倒す')
+      +escapeNeedKills+'体倒す'
       +'か90秒経過で開き、開いたらEキーで脱出して拠点に戻れる。'
       +'Rキーでリロード（空マガジンでは自動）。');
   });
+  document.getElementById('va-station-close').addEventListener('click',closeStation);
   prepCancel.addEventListener('click',function(){
     if(prepMode!=='change')return;
     prepDraft=null;
     prepOpen=false;
+    root.classList.remove('va-base-mode');
     if(prepWasRunning){
       beginPlay();
     }else{
@@ -5456,7 +5898,7 @@
     var kept={
       money:money,bonusAmmo:bonusAmmo.slice(),lootStats:lootStats,
       escapes:escapeStats.escapes,kills:totalKills,rounds:rounds,
-      wins:A.wins,losses:brain.wins,
+      wins:A.wins,losses:brain.wins,quests:JSON.parse(JSON.stringify(questState)),
       difficulty:{level:difficulty.level,enabled:difficulty.enabled,
         history:difficulty.history.slice()}
     };
@@ -5464,6 +5906,7 @@
     money=kept.money;bonusAmmo=kept.bonusAmmo;lootStats=kept.lootStats;
     escapeStats={escapes:kept.escapes};totalKills=kept.kills;rounds=kept.rounds;
     A.wins=kept.wins;brain.wins=kept.losses;difficulty=kept.difficulty;
+    questState=kept.quests;ensureQuestOffers();
     saveAccountRecord();
     openPrep('restart');
   }
@@ -5500,7 +5943,8 @@
     var tag=e.target&&e.target.tagName;
     if(tag==='SELECT'||tag==='INPUT'||tag==='TEXTAREA')return;
     if(invOpen){e.preventDefault();closeInventory();return;}
-    if(!started||portraitBlocked||prepOpen)return; // 準備フェーズ中はEscで何も起きない
+    if(prepOpen&&stationOpen){e.preventDefault();closeStation();return;}
+    if(!started||portraitBlocked||prepOpen)return; // 拠点で歩いている間はEscで何も起きない
     e.preventDefault();
     if(mapOpen){mapOpen=false;return;} // 拡大マップ表示中はEscでマップを閉じるだけ
     togglePause();
@@ -5517,12 +5961,18 @@
       'スマホは横画面で、スティックとボタン操作。スコープボタンで覗き込みのON/OFF、ミニマップのタップでマップ拡大。'
     ]},
     {title:'拠点での準備',items:[
-      '<b>武器庫</b>：武器6種から1つ選ぶ。',
-      '<b>防具棚</b>：防具Lv0〜3。貫通しない命中8発で1段階壊れる。',
+      '拠点は<b>WASD・矢印キー</b>（スマホはスティック）で自由に歩ける。設備の前で<b>E</b>（スマホは調べるボタン）を押すと開く。',
+      '<b>武器庫</b>：武器6種から1つ選ぶ。<b>防具棚</b>：防具Lv0〜3（貫通しない命中8発で1段階壊れる）。',
       '<b>弾薬箱</b>：通常弾は最大120発、特殊弾（高貫通＋高火力）は合計16発まで。0発の種類も可（最低1種類は残す）。',
-      '<b>作戦ボード</b>：敵の数・地域・難易度の自動調整を決める。',
-      '<b>商店</b>：金銭で弾を買う。購入分は次の出撃に上乗せ（16発枠の外）。',
-      '準備ができたら<b>出撃ゲート</b>から出撃。敵の性格・装備はランダム。'
+      '<b>作戦ボード</b>：難易度の自動調整ON/OFF。<b>敵の数は難易度で決まる</b>（Lv1-2=1体、Lv3-4=2体、Lv5-6=3体、Lv7-8=4体、Lv9-10=5体）。',
+      '<b>商店</b>：金銭で弾や回復を買う。購入した弾は次の出撃に上乗せ（16発枠の外）。',
+      '準備ができたら<b>出撃ドア</b>で行き先（草原・廃墟・森林・工場跡）を選ぶと出撃。敵の性格・装備はランダム。'
+    ]},
+    {title:'クラフトとクエスト',items:[
+      '収納や死体からは素材の<b>布</b>と<b>金属片</b>も出る。バッグに入れて持ち帰ろう。',
+      '<b>クラフト台</b>：包帯=布×2、医療キット=布×2+金属片×1、弾薬箱=金属片×2、高貫通弾+4／高火力弾+4（次回出撃に上乗せ）=金属片×2。',
+      '<b>クエストボード</b>：3件提示され、最大3件まで受注できる（敵を倒す・指定地域から脱出・貴重品を持ち帰る・収納を漁る）。',
+      '達成したらボードに戻って報酬（金銭やアイテム）を受け取る。進行はアカウントに保存される。'
     ]},
     {title:'戦闘の基本',items:[
       '視野は<b>照準方向の扇形</b>だけ。背後は見えない（近距離だけ周囲が見える）。',
@@ -5542,7 +5992,7 @@
       '収納（棚・木箱・金庫・ロッカー）と倒した敵の死体は、近づいて<b>E</b>で1.5秒かけて漁れる。動いたり被弾したりすると中断。',
       '中身は弾薬と金銭。地域で傾向が変わる（廃墟は金銭、森林は高火力弾、工場跡は高貫通弾が多め）。',
       '敵の防具が自分より高ければ、死体から交換できる。',
-      '<b>脱出口</b>は2か所。敵を半数倒すか90秒経過で開き（無限ウェーブは5体）、開いたら<b>E</b>で脱出して拠点へ戻る。',
+      '<b>脱出口</b>は2か所。敵を半数倒すか90秒経過で開き、開いたら<b>E</b>で脱出して拠点へ戻る。',
       '全員倒しても即終了にはならない。自由に漁ってから脱出しよう。倒れたら敗北で拠点へ戻る。'
     ]},
     {title:'バッグと回復',items:[
@@ -5687,22 +6137,6 @@
     });
     prepAmmoControls.push(control);
   });
-  var prepEnemiesEl=document.getElementById('va-prep-enemies');
-  ENEMY_MODES.forEach(function(mode){
-    var btn=document.createElement('button');
-    btn.type='button';
-    btn.className='va-prep-enemy-btn';
-    btn.setAttribute('aria-pressed','false');
-    btn.innerHTML='<div class="ecount">'+mode.label+'</div>'
-      +'<div class="edesc">'+mode.desc+'</div>';
-    btn.addEventListener('click',function(){
-      if(!prepDraft)return;
-      prepDraft.enemyMode=mode.id;
-      renderPrep();
-    });
-    prepEnemiesEl.appendChild(btn);
-    prepEnemyBtns.push(btn);
-  });
   var prepRegionsEl=document.getElementById('va-prep-regions');
   REGIONS.forEach(function(region){
     var btn=document.createElement('button');
@@ -5712,9 +6146,10 @@
     btn.innerHTML='<div class="ecount">'+region.name+'</div>'
       +'<div class="edesc">'+region.desc+'</div>';
     btn.addEventListener('click',function(){
-      if(!prepDraft)return;
+      if(!prepDraft||portraitBlocked)return;
       prepDraft.region=region.id;
       renderPrep();
+      sortieBtn.click(); // 行き先を選んだらそのまま出撃
     });
     prepRegionsEl.appendChild(btn);
     prepRegionBtns.push(btn);
@@ -5788,11 +6223,12 @@
       bonusAmmo:[0,0,0],
       difficulty:{level:5,enabled:true,
         history:[{round:1,level:5,change:0,reason:'開始'}]},
-      loadout:{weapon:0,armor:1,ammo:[120,8,8],enemyMode:'3',region:'grassland'},
+      loadout:{weapon:0,armor:1,ammo:[120,8,8],region:'grassland'},
       stats:{wins:0,losses:0,escapes:0,kills:0,rounds:1},
       lootStats:{containersSearched:0,corpsesLooted:0,moneyEarned:0,moneySpent:0,
         ammoGained:[0,0,0],armorSwaps:0,purchases:0,itemsFound:0,valuablesSold:0},
-      inventory:startingInventory()
+      inventory:startingInventory(),
+      quests:{offers:[],active:[]}
     };
   }
   function accountNonNegativeInt(value,fallback){
@@ -5844,7 +6280,6 @@
         if(special>16)out.loadout.ammo[2]=Math.max(0,16-out.loadout.ammo[1]);
         if(!out.loadout.ammo.some(function(v){return v>0;}))out.loadout.ammo=[120,8,8];
       }
-      if(['1','3','5','wave'].indexOf(lo.enemyMode)>=0)out.loadout.enemyMode=lo.enemyMode;
       if(['grassland','ruins','forest','factory'].indexOf(lo.region)>=0)out.loadout.region=lo.region;
     }
     if(raw.stats&&typeof raw.stats==='object'){
@@ -5866,6 +6301,7 @@
       }
     }
     out.inventory=sanitizeInventoryItems(raw.inventory);
+    out.quests=sanitizeQuestState(raw.quests);
     return out;
   }
   function readAccountStore(){
@@ -5981,7 +6417,8 @@
         rounds:rounds
       },
       lootStats:lootStats,
-      inventory:cloneInventory(inventory)
+      inventory:cloneInventory(inventory),
+      quests:JSON.parse(JSON.stringify(questState))
     });
   }
   function saveAccountRecord(){
@@ -6019,6 +6456,8 @@
     rounds=saved.stats.rounds;
     lootStats=saved.lootStats;
     inventory=saved.inventory;
+    questState=saved.quests;
+    ensureQuestOffers();
     selectWeapon(loadout.weapon);
     applyRegion();
     createEnemies(false);
