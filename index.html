@@ -3568,10 +3568,10 @@
       var closeFactor=Math.max(0,Math.min(1,(200-dist)/200));
       // プレイヤーの照準ブレは近距離ブレ×武器のブレ倍率の半分。
       // ショットガンの0.3倍もそのまま相対的に効く。
-      // スコープ中はさらに半分になる（ズームに合わせて滑らかに効く）。
+      // スコープ中はさらに0.3倍まで減る（ズームに合わせて滑らかに効く）。
       var spreadMult=weapon.pellets>1?0.3:weapon.spread;
       angle+=(rand()*2-1)*(Math.pow(closeFactor,1.4)*0.60*spreadMult*0.5
-        +A.bloom*weapon.spread)*(1-0.5*scopeAmount());
+        +A.bloom*weapon.spread)*(1-0.7*scopeAmount());
       var bucket=dist<130?0:(dist<230?1:2);
       var scoped=scopeAmount()>0.5;
       for(var pi=0;pi<weapon.pellets;pi++){
