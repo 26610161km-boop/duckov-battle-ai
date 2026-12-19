@@ -280,6 +280,34 @@
   #va-btn-reload{right:196px;bottom:20px;width:62px;height:62px;font-size:12px;line-height:1.35;
     border-color:rgba(251,191,36,.65);background:rgba(120,53,15,.38)}
   #va-btn-reload.active{background:rgba(217,119,6,.75);border-color:#fff}
+  #va-btn-bag{left:16px;top:230px;width:66px;height:66px;font-size:12px;line-height:1.35;
+    border-color:rgba(125,211,252,.65);background:rgba(12,74,110,.38)}
+  #va-btn-bag.active{background:rgba(2,132,199,.75);border-color:#fff}
+  /* インベントリ（バッグ）: 12スロットのグリッド。開いている間は一時停止 */
+  .va-inv-overlay{position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;
+    padding:16px;border-radius:14px;background:rgba(2,6,23,.72)}
+  .va-inv-overlay[hidden]{display:none}
+  .va-inv-card{width:min(560px,100%);max-height:100%;overflow-y:auto;padding:18px 20px 14px;border-radius:16px;color:#fff;
+    background:rgba(15,23,42,.96);border:1px solid rgba(125,211,252,.5);
+    box-shadow:0 24px 60px rgba(0,0,0,.6)}
+  .va-inv-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .va-inv-title{font-size:19px;font-weight:900;letter-spacing:.06em}
+  .va-inv-weight{font-size:13px;font-weight:800;color:#bae6fd}
+  .va-inv-weight.over{color:#fca5a5}
+  #va-inv-close{width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;cursor:pointer;
+    font:inherit;font-weight:800;color:#fff;background:rgba(255,255,255,.12);
+    border:1px solid rgba(255,255,255,.5)}
+  .va-inv-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 10px}
+  #va-root .va-inv-slot{min-height:76px;padding:7px 4px;border-radius:11px;cursor:pointer;font:inherit;
+    color:#fff;background:rgba(255,255,255,.07);border:1.5px solid rgba(148,163,184,.45);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
+  .va-inv-slot.empty{opacity:.38;cursor:default}
+  .va-inv-slot:not(.empty):hover{border-color:#fff;background:rgba(255,255,255,.14)}
+  .va-inv-icon{font-size:24px;line-height:1.15}
+  .va-inv-name{font-size:12px;font-weight:800;line-height:1.3}
+  .va-inv-sub{font-size:10.5px;color:rgba(255,255,255,.72);line-height:1.35}
+  .va-inv-msg{min-height:20px;font-size:13px;font-weight:700;color:#fde68a;text-align:center}
+  .va-inv-hint{font-size:11.5px;color:rgba(255,255,255,.66);line-height:1.65;text-align:center}
   /* 縦画面ブロック: 戦闘画面全体を覆ってプレイ不可にする */
   .va-portrait{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;
     justify-content:center;gap:12px;background:rgba(2,6,23,.93);border-radius:14px;text-align:center;padding:20px}
@@ -498,6 +526,20 @@
         </div>
       </div>
     </div>
+    <div id="va-inv-overlay" class="va-inv-overlay" hidden>
+      <div class="va-inv-card" role="dialog" aria-modal="true" aria-label="バッグ">
+        <div class="va-inv-head">
+          <span class="va-inv-title">🎒 バッグ</span>
+          <span id="va-inv-weight" class="va-inv-weight"></span>
+          <button id="va-inv-close" type="button" aria-label="バッグを閉じる">✕</button>
+        </div>
+        <div id="va-inv-grid" class="va-inv-grid"></div>
+        <div id="va-inv-msg" class="va-inv-msg" aria-live="polite"></div>
+        <div class="va-inv-hint">クリックで使う（包帯・医療キット・食料・弾薬箱）／ Shift+クリックで捨てる<br>
+        4=包帯 5=医療キット 6=食料 ／ Tab・I・Escで閉じる（開いている間は一時停止）<br>
+        重さ8kgを超えると少しずつ遅くなる（最低0.75倍）。貴重品は脱出で自動売却、倒れると失う。</div>
+      </div>
+    </div>
     <div id="va-login-overlay" class="va-login-overlay">
       <form id="va-login-form" class="va-login-card" autocomplete="on">
         <div class="va-login-title">学習するAIと対戦</div>
@@ -527,6 +569,7 @@
       <button id="va-btn-ammo" class="va-touch-btn" type="button" aria-label="弾を切り替え">弾<br>通常 120</button>
       <button id="va-btn-loot" class="va-touch-btn" type="button" aria-label="収納や死体を調べる、脱出口で脱出する">調べる</button>
       <button id="va-btn-reload" class="va-touch-btn" type="button" aria-label="リロード">リロード</button>
+      <button id="va-btn-bag" class="va-touch-btn" type="button" aria-label="バッグを開く">バッグ</button>
     </div>
     <div id="va-portrait" class="va-portrait" hidden>
       <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
@@ -879,13 +922,331 @@
   var SHOP_ITEMS=[
     {type:1,amount:4,price:300,label:'高貫通弾 +4発'},
     {type:2,amount:4,price:300,label:'高火力弾 +4発'},
-    {type:0,amount:40,price:100,label:'通常弾 +40発'}
+    {type:0,amount:40,price:100,label:'通常弾 +40発'},
+    {item:'bandage',price:50,label:'包帯（HP+25）'},
+    {item:'medkit',price:150,label:'医療キット（HP+60）'},
+    {item:'ration',price:40,label:'食料（HP+15）'}
   ];
   var money=0;
   var bonusAmmo=[0,0,0]; // 商店で買った、次の出撃に上乗せされる弾
+
+  // ---- インベントリと回復 ----
+  // バッグは12スロット（1アイテム1スロット）。弾と金銭は自動で入るので枠を使わない。
+  // 重さ合計が8kgを超えると移動が少しずつ遅くなる（最低0.75倍）。
+  // 回復: 包帯=3秒でHP+25／医療キット=5秒でHP+60（移動0.6倍・被弾で中断、アイテムは減らない）／
+  // 食料=即時HP+15。弾薬箱=使うと現在の弾種が増える（通常+20／特殊+4）。
+  // 貴重品はレアリティ色で売値が変わり、脱出で自動売却・倒れると失う。
+  // INV_CORE_START
+  var INV_SLOTS=12,INV_WEIGHT_LIMIT=8;
+  var ITEM_DEFS={
+    bandage:{name:'包帯',icon:'🩹',weight:0.2,heal:25,channel:3,color:'#fda4af'},
+    medkit:{name:'医療キット',icon:'🧰',weight:0.8,heal:60,channel:5,color:'#f87171'},
+    ration:{name:'食料',icon:'🍞',weight:0.4,heal:15,channel:0,color:'#fbbf24'},
+    valuable:{name:'貴重品',icon:'◆',weight:0.5,color:'#e2e8f0'},
+    ammobox:{name:'弾薬箱',icon:'▦',weight:1.0,color:'#7dd3fc'}
+  };
+  var RARITIES=[
+    {name:'白',color:'#e2e8f0',min:100,max:150,weight:0.5},
+    {name:'緑',color:'#4ade80',min:180,max:260,weight:0.8},
+    {name:'青',color:'#38bdf8',min:300,max:400,weight:1.2},
+    {name:'紫',color:'#c084fc',min:450,max:500,weight:2.0}
+  ];
+  function startingInventory(){return [{kind:'bandage'},{kind:'bandage'}];}
+  var inventory=startingInventory();
+  var groundItems=[]; // 地面に落ちているアイテム {x,y,item}
+  var healChannel=null; // {item,kind,progress,duration,rate,lastHp}
+  var invOpen=false,invWasRunning=false,invAtBase=false;
+  function itemWeight(item){
+    if(!item)return 0;
+    if(item.kind==='valuable')return Number(item.weight)||RARITIES[item.rarity||0].weight;
+    return ITEM_DEFS[item.kind]?ITEM_DEFS[item.kind].weight:0;
+  }
+  function itemName(item){
+    if(!item||!ITEM_DEFS[item.kind])return '';
+    if(item.kind==='valuable')return RARITIES[item.rarity||0].name+'の貴重品';
+    return ITEM_DEFS[item.kind].name;
+  }
+  function inventoryWeightOf(items){
+    var w=0;items.forEach(function(it){w+=itemWeight(it);});return w;
+  }
+  function inventoryWeight(){return inventoryWeightOf(inventory);}
+  function weightSpeedFactorFor(w){
+    if(w<=INV_WEIGHT_LIMIT)return 1;
+    return Math.max(0.75,1-(w-INV_WEIGHT_LIMIT)*0.03);
+  }
+  function addToInventoryArray(items,item){
+    if(items.length>=INV_SLOTS)return false;
+    items.push(item);return true;
+  }
+  function inventoryCount(kind){
+    var n=0;inventory.forEach(function(it){if(it.kind===kind)n++;});return n;
+  }
+  function sanitizeInventoryItems(raw){
+    if(!Array.isArray(raw))return startingInventory();
+    var out=[];
+    raw.forEach(function(it){
+      if(out.length>=INV_SLOTS||!it||typeof it!=='object')return;
+      if(!ITEM_DEFS[it.kind])return;
+      if(it.kind==='valuable'){
+        var rarity=Math.max(0,Math.min(3,Math.floor(Number(it.rarity))||0));
+        var r=RARITIES[rarity];
+        var value=Math.floor(Number(it.value));
+        if(!Number.isFinite(value))value=r.min;
+        out.push({kind:'valuable',rarity:rarity,
+          value:Math.max(r.min,Math.min(r.max,value)),weight:r.weight});
+      }else out.push({kind:it.kind});
+    });
+    return out;
+  }
+  function cloneInventory(items){
+    return items.map(function(it){
+      return it.kind==='valuable'
+        ?{kind:'valuable',rarity:it.rarity||0,value:it.value,weight:itemWeight(it)}
+        :{kind:it.kind};
+    });
+  }
+  function rollValuable(regionId){
+    var roll=rand();
+    var rarity=0;
+    if(regionId==='factory'||regionId==='ruins'){
+      rarity=roll<0.4?0:(roll<0.7?1:(roll<0.9?2:3));
+    }else{
+      rarity=roll<0.55?0:(roll<0.82?1:(roll<0.95?2:3));
+    }
+    var r=RARITIES[rarity];
+    return {kind:'valuable',rarity:rarity,
+      value:r.min+Math.floor(rand()*(r.max-r.min+1)),weight:r.weight};
+  }
+  // 地域の傾向: 森林=包帯多め／工場跡=医療キット・貴重品／廃墟=貴重品／草原=食料
+  var ITEM_DROP_WEIGHTS={
+    grassland:{bandage:15,medkit:5,ration:35,valuable:20,ammobox:25},
+    forest:{bandage:40,medkit:10,ration:20,valuable:10,ammobox:20},
+    ruins:{bandage:15,medkit:10,ration:10,valuable:45,ammobox:20},
+    factory:{bandage:10,medkit:30,ration:5,valuable:35,ammobox:20}
+  };
+  function rollItemDrop(regionId){
+    var table=ITEM_DROP_WEIGHTS[regionId]||ITEM_DROP_WEIGHTS.grassland;
+    var total=0,kind;
+    for(kind in table)total+=table[kind];
+    var roll=rand()*total;
+    for(kind in table){
+      roll-=table[kind];
+      if(roll<=0)return kind==='valuable'?rollValuable(regionId):{kind:kind};
+    }
+    return {kind:'bandage'};
+  }
+  function rollItemDrops(regionId,corpse){
+    var roll=rand();
+    var count=corpse?(roll<0.4?0:(roll<0.85?1:2)):(roll<0.35?0:(roll<0.8?1:2));
+    var items=[];
+    for(var i=0;i<count;i++)items.push(rollItemDrop(regionId));
+    return items;
+  }
+  // INV_CORE_END
+  function invMessage(text){
+    var el=document.getElementById('va-inv-msg');
+    if(el)el.textContent=text||'';
+    setStatus(text||'');
+  }
+  function addInventoryItem(item,quiet){
+    if(!addToInventoryArray(inventory,item)){
+      if(!quiet){
+        addFloater(A.x,A.y-64,'バッグがいっぱい','#fca5a5',1.6);
+        invMessage('バッグがいっぱい（'+INV_SLOTS+'スロット）');
+      }
+      return false;
+    }
+    return true;
+  }
+  function removeInventoryItem(item){
+    var i=inventory.indexOf(item);
+    if(i>=0)inventory.splice(i,1);
+    return i>=0;
+  }
+  function renderInventory(){
+    var grid=document.getElementById('va-inv-grid');
+    var weightEl=document.getElementById('va-inv-weight');
+    if(!grid)return;
+    var w=inventoryWeight();
+    weightEl.textContent=inventory.length+'/'+INV_SLOTS+'スロット・重さ '+w.toFixed(1)+'kg'
+      +(w>INV_WEIGHT_LIMIT?'（移動×'+weightSpeedFactorFor(w).toFixed(2)+'）':'');
+    weightEl.classList.toggle('over',w>INV_WEIGHT_LIMIT);
+    grid.innerHTML='';
+    for(var i=0;i<INV_SLOTS;i++){
+      (function(idx){
+        var item=inventory[idx];
+        var btn=document.createElement('button');
+        btn.type='button';
+        btn.className='va-inv-slot'+(item?'':' empty');
+        if(item){
+          var def=ITEM_DEFS[item.kind];
+          var color=item.kind==='valuable'?RARITIES[item.rarity||0].color:def.color;
+          var sub=item.kind==='valuable'
+            ?'売値 '+item.value+'金・'+itemWeight(item).toFixed(1)+'kg'
+            :(def.heal?'HP+'+def.heal+(def.channel?'（'+def.channel+'秒）':'（即時）')
+              :(item.kind==='ammobox'?'現在の弾 +20/+4':''))
+              +'・'+itemWeight(item).toFixed(1)+'kg';
+          btn.style.borderColor=color;
+          btn.innerHTML='<span class="va-inv-icon" style="color:'+color+'">'+def.icon+'</span>'
+            +'<span class="va-inv-name">'+itemName(item)+'</span>'
+            +'<span class="va-inv-sub">'+sub+'</span>';
+          btn.addEventListener('click',function(e){
+            if(e.shiftKey)discardInventoryItem(idx);
+            else useInventoryItem(idx);
+          });
+        }else{
+          btn.innerHTML='<span class="va-inv-icon">·</span><span class="va-inv-sub">空き</span>';
+          btn.disabled=true;
+        }
+        grid.appendChild(btn);
+      })(i);
+    }
+  }
+  function openInventory(){
+    if(invOpen||portraitBlocked)return;
+    if(!started&&!prepOpen)return;
+    if(typeof currentAccount!=='undefined'&&!currentAccount)return; // ログイン中は開かない
+    invOpen=true;
+    invAtBase=prepOpen;
+    invWasRunning=running;
+    running=false;
+    mouseDown=false;scopeHeld=false;
+    Object.keys(keys).forEach(function(k){keys[k]=false;});
+    resetTouchInputs();
+    invMessage('');
+    renderInventory();
+    document.getElementById('va-inv-overlay').hidden=false;
+  }
+  function closeInventory(){
+    if(!invOpen)return;
+    invOpen=false;
+    document.getElementById('va-inv-overlay').hidden=true;
+    if(invAtBase||prepOpen)return; // 拠点では準備画面のまま
+    if(invWasRunning&&started)beginPlay();
+    else if(started){running=false;showOverlay('pause');syncPauseButton();}
+  }
+  function toggleInventory(){
+    if(invOpen)closeInventory();else openInventory();
+  }
+  function discardInventoryItem(idx){
+    var item=inventory[idx];
+    if(!item)return;
+    inventory.splice(idx,1);
+    if(healChannel&&healChannel.item===item)healChannel=null;
+    if(started&&!prepOpen){
+      groundItems.push({x:A.x+18,y:A.y+14,item:item});
+    }
+    invMessage(itemName(item)+'を捨てた。');
+    renderInventory();
+    saveAccountRecord();
+  }
+  function useInventoryItem(idx){
+    var item=inventory[idx];
+    if(!item)return;
+    useItem(item);
+  }
+  function useItemByKind(kind){
+    for(var i=0;i<inventory.length;i++){
+      if(inventory[i].kind===kind){useItem(inventory[i]);return;}
+    }
+    addFloater(A.x,A.y-64,ITEM_DEFS[kind].name+'がない','#fca5a5',1.4);
+    invMessage(ITEM_DEFS[kind].name+'を持っていない。');
+  }
+  function useItem(item){
+    var def=ITEM_DEFS[item.kind];
+    if(item.kind==='valuable'){
+      invMessage(itemName(item)+'：脱出すると'+item.value+'金で売れる。倒れると失う。');
+      return;
+    }
+    if(!started||prepOpen){
+      invMessage('出撃中に使うアイテムだよ。');
+      return;
+    }
+    if(item.kind==='ammobox'){
+      var gain=playerAmmoType===0?20:4;
+      A.ammo[playerAmmoType]+=gain;
+      lootStats.ammoGained[playerAmmoType]+=gain;
+      removeInventoryItem(item);
+      addFloater(A.x,A.y-64,'+'+AMMO_TYPES[playerAmmoType].name+gain+'発','#7dd3fc',1.5);
+      invMessage('弾薬箱を使った：'+AMMO_TYPES[playerAmmoType].name+'+'+gain+'発');
+      sfxLoot();
+      if(invOpen)renderInventory();
+      saveAccountRecord();
+      return;
+    }
+    // 回復系
+    if(A.hp>=A.maxHp-0.001){
+      addFloater(A.x,A.y-64,'HPは満タン','#fca5a5',1.4);
+      invMessage('HPは満タンなので使えない。');
+      return;
+    }
+    if(healChannel){
+      invMessage('回復中…');
+      return;
+    }
+    if(def.channel<=0){ // 食料は即時
+      removeInventoryItem(item);
+      A.hp=Math.min(A.maxHp,A.hp+def.heal);
+      addFloater(A.x,A.y-64,'HP +'+def.heal,'#4ade80',1.5);
+      invMessage(def.name+'を食べた（HP+'+def.heal+'）。');
+      sfxLoot();
+      if(invOpen)renderInventory();
+      saveAccountRecord();
+      return;
+    }
+    // 包帯・医療キットはチャンネル。バッグから使う場合は閉じて再開してから開始。
+    if(invOpen)closeInventory();
+    cancelSearch(null);
+    healChannel={item:item,kind:item.kind,progress:0,duration:def.channel,
+      rate:def.heal/def.channel,lastHp:A.hp};
+    setStatus(def.name+'で回復中…（'+def.channel+'秒・被弾で中断）');
+  }
+  function cancelHealing(reason){
+    if(!healChannel)return;
+    healChannel=null;
+    if(reason)addFloater(A.x,A.y-64,reason,'#fca5a5',1.4);
+  }
+  function updateHealing(dt){
+    if(!healChannel)return;
+    if(A.hp<=0){healChannel=null;return;}
+    if(A.hp<healChannel.lastHp-0.001){
+      cancelHealing('被弾して回復が中断した');
+      return;
+    }
+    healChannel.progress+=dt;
+    A.hp=Math.min(A.maxHp,A.hp+healChannel.rate*dt);
+    healChannel.lastHp=A.hp;
+    if(healChannel.progress>=healChannel.duration||A.hp>=A.maxHp-0.001){
+      var def=ITEM_DEFS[healChannel.kind];
+      removeInventoryItem(healChannel.item);
+      healChannel=null;
+      addFloater(A.x,A.y-64,def.name+'で回復した','#4ade80',1.5);
+      sfxLoot();
+      saveAccountRecord();
+    }
+  }
+  function drawGroundItems(){
+    var vw=VIEW_W/zoom,vh=VIEW_H/zoom;
+    groundItems.forEach(function(g){
+      if(g.x<camX-60||g.x>camX+vw+60||g.y<camY-60||g.y>camY+vh+60)return;
+      var def=ITEM_DEFS[g.item.kind];
+      var color=g.item.kind==='valuable'?RARITIES[g.item.rarity||0].color:def.color;
+      ctx.save();
+      ctx.beginPath();ctx.arc(g.x,g.y,15+2*Math.sin(now*4+g.x),0,Math.PI*2);
+      ctx.fillStyle='rgba(2,6,23,.72)';ctx.fill();
+      ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();
+      ctx.fillStyle=color;ctx.font='16px sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(def.icon,g.x,g.y+1);
+      ctx.font='bold 11px sans-serif';
+      ctx.fillStyle='rgba(254,249,195,.95)';
+      ctx.fillText(itemName(g.item),g.x,g.y+26);
+      ctx.restore();
+    });
+  }
   function freshLootStats(){
     return {containersSearched:0,corpsesLooted:0,moneyEarned:0,moneySpent:0,
-      ammoGained:[0,0,0],armorSwaps:0,purchases:0};
+      ammoGained:[0,0,0],armorSwaps:0,purchases:0,itemsFound:0,valuablesSold:0};
   }
   var lootStats=freshLootStats();
   var containers=[],corpses=[],searching=null;
@@ -912,7 +1273,7 @@
       else if(regionId==='factory')ammo[1]+=2;
       else ammo[rand()<0.5?1:2]+=2;
     }
-    return {ammo:ammo,money:Math.max(20,gain)};
+    return {ammo:ammo,money:Math.max(20,gain),items:rollItemDrops(regionId,false)};
   }
   function spawnContainers(){
     var layout=CONTAINER_LAYOUTS[loadout.region]||CONTAINER_LAYOUTS.grassland;
@@ -937,6 +1298,12 @@
       containersRemaining:containers.filter(function(c){return !c.searched;}).length,
       containersTotal:containers.length,
       corpsesRemaining:corpses.filter(function(c){return !c.looted;}).length,
+      inventory:{slots:inventory.length,weightKg:Math.round(inventoryWeight()*10)/10,
+        bandages:inventoryCount('bandage'),medkits:inventoryCount('medkit'),
+        rations:inventoryCount('ration'),ammoBoxes:inventoryCount('ammobox'),
+        valuables:inventoryCount('valuable'),
+        valuablesValue:inventory.reduce(function(sum,it){
+          return sum+(it.kind==='valuable'?it.value:0);},0)},
       escapes:escapeStats.escapes,
       exitUnlocked:escapeUnlocked,
       exitCondition:escapeUnlocked?'開放中':escapeConditionText(),
@@ -958,13 +1325,18 @@
       if(d<bestD){bestD=d;best={kind:'corpse',obj:c,x:c.x,y:c.y,
         label:c.name+'の装備を漁る'};}
     });
+    groundItems.forEach(function(g){
+      var d=len(g.x-A.x,g.y-A.y);
+      if(d<bestD){bestD=d;best={kind:'ground',obj:g,x:g.x,y:g.y,
+        label:itemName(g.item)+'を拾う'};}
+    });
     return best;
   }
   function startSearch(){
     if(!started||!running||prepOpen||portraitBlocked||searching)return;
     if(A.rollTimer>0||A.hp<=0)return;
     var target=nearestLootTarget();
-    if(!target)return;
+    if(!target||target.kind==='ground')return; // 地面アイテムはinteractで即拾う
     searching={target:target,progress:0,duration:1.5,
       startHp:A.hp,startX:A.x,startY:A.y};
     setStatus(target.label+'…（1.5秒。動いたり被弾したりすると中断）');
@@ -993,6 +1365,19 @@
       parts.push(obj.contents.money+'金');
       floats.push({text:'+'+obj.contents.money+'金',color:'#fde68a'});
     }
+    (obj.contents.items||[]).forEach(function(item,i){
+      lootStats.itemsFound++;
+      if(addInventoryItem(item,true)){
+        parts.push(itemName(item));
+        floats.push({text:'+'+itemName(item),
+          color:item.kind==='valuable'?RARITIES[item.rarity||0].color:ITEM_DEFS[item.kind].color});
+      }else{
+        // バッグがいっぱいなら地面に残る（Eで拾える）
+        groundItems.push({x:target.x+26+i*22,y:target.y+24,item:item});
+        parts.push(itemName(item)+'（バッグがいっぱいで地面に残った）');
+        floats.push({text:'バッグがいっぱい',color:'#fca5a5'});
+      }
+    });
     if(target.kind==='container'){
       obj.searched=true;
       lootStats.containersSearched++;
@@ -1018,6 +1403,7 @@
       +'を漁った：'+(parts.length?parts.join('、'):'何もなかった')
       +'。所持金 '+money+'金。');
     if(A.mags[playerAmmoType]<=0&&A.ammo[playerAmmoType]>0)startReload(A,false);
+    saveAccountRecord();
   }
   function updateLoot(dt){
     if(!searching)return;
@@ -2077,7 +2463,8 @@
     A.resetPosition(true);
     createEnemies(true); // 敵の数設定どおりに再出現（性格・防具はランダム）
     spawnContainers(); // 収納はラウンドごとに中身を抽選し直す
-    corpses=[];searching=null;fxClear();
+    corpses=[];searching=null;groundItems=[];healChannel=null;fxClear();
+    if(invOpen){invOpen=false;document.getElementById('va-inv-overlay').hidden=true;}
     // 脱出口は出撃ごとにランダム配置し直してロックする
     exits=spawnExits();escapeUnlocked=false;allCleared=false;
     escapeNeedKills=loadout.enemyMode==='wave'?5
@@ -2842,6 +3229,7 @@
   var ammoBtn=document.getElementById('va-btn-ammo');
   var lootBtn=document.getElementById('va-btn-loot');
   var reloadBtn=document.getElementById('va-btn-reload');
+  var bagBtn=document.getElementById('va-btn-bag');
   var fireHeldPrev=false; // セミオートの引き金判定用
   // プレイヤーの弾切り替え。マガジンも入れ替わり、残弾は種類ごとに保持される。
   // 合計（マガジン+予備）0の弾には切り替えられない。切り替えでリロードは中断し、
@@ -2895,6 +3283,7 @@
     ammoBtn.classList.remove('active');
     reloadBtn.classList.remove('active');
     lootBtn.classList.remove('active');
+    if(bagBtn)bagBtn.classList.remove('active');
     rollQueuedUntil=0;meleeQueued=false;
   }
   // 画面座標のマウス位置を、カメラを足してワールド座標の照準に変換する。
@@ -2911,9 +3300,25 @@
     }
   }
   root.addEventListener('keydown',function(e){
+    var tag0=e.target&&e.target.tagName;
+    if(tag0==='INPUT'||tag0==='TEXTAREA'||tag0==='SELECT')return;
+    if(invOpen){
+      if(e.key==='Tab'||e.key==='i'||e.key==='I'||e.key==='Escape'){
+        e.preventDefault();e.stopPropagation();closeInventory();
+      }
+      return;
+    }
+    if(e.key==='Tab'||e.key==='i'||e.key==='I'){
+      e.preventDefault();
+      if(!e.repeat)toggleInventory();
+      return;
+    }
     if(prepOpen)return; // 準備フェーズ中は戦闘操作を受け付けない（スライダー操作を優先）
     keys[e.key.toLowerCase()]=true;
     if(e.key==='1'||e.key==='2'||e.key==='3')selectAmmo(Number(e.key)-1,true);
+    if(e.key==='4'&&!e.repeat)useItemByKind('bandage');
+    if(e.key==='5'&&!e.repeat)useItemByKind('medkit');
+    if(e.key==='6'&&!e.repeat)useItemByKind('ration');
     if((e.key==='e'||e.key==='E')&&!e.repeat)interact(); // 漁る／脱出口で脱出
     if((e.key==='r'||e.key==='R')&&!e.repeat)startReload(A,true); // リロード
     if((e.key==='m'||e.key==='M')&&!e.repeat)toggleMap(); // マップ拡大の開閉
@@ -3077,6 +3482,13 @@
   bindTouchButton(reloadBtn,function(){
     startReload(A,true); // リロード
   });
+  bindTouchButton(bagBtn,function(){
+    toggleInventory(); // バッグの開閉（開いている間は一時停止）
+  });
+  document.getElementById('va-inv-close').addEventListener('click',closeInventory);
+  document.getElementById('va-inv-overlay').addEventListener('click',function(e){
+    if(e.target===e.currentTarget)closeInventory();
+  });
   refreshTouchUI();
 
   function pretrainAI(){
@@ -3108,13 +3520,14 @@
     A.facing=norm(mouseX-A.x,mouseY-A.y);
     A.visible=true;
     if((keys['shift']||performance.now()<rollQueuedUntil)&&A.dashCooldown<=0&&A.rollTimer<=0){
+      if(healChannel)cancelHealing('ローリングで回復が中断した');
       var dir=len(move[0],move[1])>0&&speedFactor>0?move:A.facing;
       startRoll(A,aliveEnemies(),dir[0],dir[1]);
       rollQueuedUntil=0;
     }
     if(!stepRoll(A,dt)){
       if(A.meleeWindup>=0){vx=0;vy=0;}
-      else{var spd=205*(1-0.25*scopeAmount())*(A.reloading>0?0.7:1)*speedFactor;vx=move[0]*spd;vy=move[1]*spd;} // スコープ中0.75倍・リロード中0.7倍
+      else{var spd=205*(1-0.25*scopeAmount())*(A.reloading>0?0.7:1)*weightSpeedFactorFor(inventoryWeight())*(healChannel?0.6:1)*speedFactor;vx=move[0]*spd;vy=move[1]*spd;} // スコープ0.75倍・リロード0.7倍・重さ・回復中0.6倍
       A.vx=vx;A.vy=vy;
       A.x+=vx*dt;A.y+=vy*dt;
       clampActor(A);
@@ -3127,7 +3540,7 @@
     var weapon=WEAPONS[playerWeapon];
     var fireHeld=mouseDown||touchFiring||keys[' '];
     // セミオート（ピストル）は引き直しが必要。フルオートは長押しで連射。
-    var trigger=fireHeld&&(!weapon.semi||!fireHeldPrev);
+    var trigger=fireHeld&&(!weapon.semi||!fireHeldPrev)&&!healChannel; // 回復中は撃てない
     if(trigger&&A.fireTimer<=0&&A.meleeWindup<0&&A.reloading<=0&&A.mags[playerAmmoType]<=0){
       if(A.ammo[playerAmmoType]>0){
         startReload(A,false); // 空マガジンで撃とうとしたら自動リロード
@@ -3250,17 +3663,43 @@
   }
   function escapeSuccess(){
     escapeStats.escapes++;
+    healChannel=null;
+    var sold=0,soldCount=0;
+    inventory=inventory.filter(function(it){
+      if(it.kind==='valuable'){sold+=it.value;soldCount++;return false;}
+      return true;
+    });
+    if(sold>0){
+      money+=sold;
+      lootStats.moneyEarned+=sold;
+      lootStats.valuablesSold+=soldCount;
+    }
     endRoundToBase('player','脱出成功！（撃破 '+killsThisRound+'体・脱出 '+escapeStats.escapes
-      +'回目）所持金 '+money+'金');
+      +'回目）'+(sold>0?'貴重品'+soldCount+'点を売却 +'+sold+'金。':'')
+      +'所持金 '+money+'金');
   }
   // Eキー／調べるボタン: 脱出口のそばなら脱出（ロック中は条件表示）、
   // それ以外は収納・死体を漁る。
   function interact(){
     if(!started||!running||prepOpen||portraitBlocked)return;
     var ex=nearExit();
-    if(ex){
+    var target=nearestLootTarget();
+    var exD=ex?len(ex.x-A.x,ex.y-A.y):1e18;
+    var targetD=target?len(target.x-A.x,target.y-A.y):1e18;
+    if(ex&&(escapeUnlocked?exD<=targetD:!target)){
       if(escapeUnlocked)escapeSuccess();
       else setStatus('脱出口はまだロック中。'+escapeConditionText()+'。');
+      return;
+    }
+    if(target&&target.kind==='ground'){
+      var g=target.obj;
+      if(addInventoryItem(g.item)){
+        groundItems.splice(groundItems.indexOf(g),1);
+        addFloater(A.x,A.y-64,'+'+itemName(g.item),
+          g.item.kind==='valuable'?RARITIES[g.item.rarity||0].color:ITEM_DEFS[g.item.kind].color,1.5);
+        sfxLoot();
+        saveAccountRecord();
+      }
       return;
     }
     startSearch();
@@ -3289,13 +3728,21 @@
           ammo:[Math.min(40,Math.ceil(totalAmmo(en,0)*0.3)),
                 Math.min(4,Math.ceil(totalAmmo(en,1)/2)),
                 Math.min(4,Math.ceil(totalAmmo(en,2)/2))],
-          money:randInt(8,20)*10+en.armorLevel*40
+          money:randInt(8,20)*10+en.armorLevel*40,
+          items:rollItemDrops(loadout.region,true)
         }
       });
     });
     if(dead.length)enemies=enemies.filter(function(en){return en.alive;});
     if(playerDead){
+      healChannel=null;
+      var lostValue=0,lostCount=0;
+      inventory=inventory.filter(function(it){
+        if(it.kind==='valuable'){lostValue+=it.value;lostCount++;return false;}
+        return true;
+      });
       endRoundToBase('enemy','倒れてしまった…（撃破 '+killsThisRound+'体）拠点に戻った。'
+        +(lostCount>0?'貴重品'+lostCount+'点（'+lostValue+'金分）を失った。':'')
         +'所持金 '+money+'金と学習は保持している。装備を整えて再出撃しよう。');
       return true;
     }
@@ -3475,6 +3922,7 @@
     bulletsB=updateBullets(bulletsB,[A],dt);
     handleDeathsAndRoundEnd();
     updateLoot(dt); // 漁りの進行・中断（移動・被弾）判定
+    updateHealing(dt); // 回復チャンネル（被弾で中断）
   }
 
 
@@ -4264,6 +4712,7 @@
     drawFxGround();
     drawObstacles();
     drawContainers();
+    drawGroundItems();
     drawExits();
     drawCorpses();
     soundRings.forEach(function(r){
@@ -4355,6 +4804,16 @@
       ctx.fillText('リロード中…',px,pby-10);
       ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(pbx,pby, pbw,8);
       ctx.fillStyle='#fbbf24';ctx.fillRect(pbx,pby,pbw*pr,8);
+    }
+    if(healChannel){
+      var hr=clamp(healChannel.progress/healChannel.duration,0,1);
+      var hbw=86,hbx=px-hbw/2,hby=py-(A.r+34)*zoom;
+      ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(hbx-4,hby-20,hbw+8,34);
+      ctx.fillStyle='#bbf7d0';ctx.font='bold 12px sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(ITEM_DEFS[healChannel.kind].name+'で回復中…',px,hby-10);
+      ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(hbx,hby,hbw,8);
+      ctx.fillStyle='#4ade80';ctx.fillRect(hbx,hby,hbw*hr,8);
     }
     // 被弾方向インジケーター（撃たれた方向に赤い弧）
     fxDamageDirs.forEach(function(dd){
@@ -4516,7 +4975,7 @@
     ctx.globalAlpha=1;
     // 左下のHP・弾薬パネル
     if(started){
-      var bpW=312,bpH=112;
+      var bpW=312,bpH=142;
       var bpX=14,bpY=VIEW_H-bpH-14-(touchUiVisible?Math.min(340,182*cssScale):0);
       if(px<bpX+bpW+36&&py>bpY-36)ctx.globalAlpha=0.38;
       var bpGrad=ctx.createLinearGradient(bpX,bpY,bpX,bpY+bpH);
@@ -4585,6 +5044,22 @@
       ctx.fillStyle=A.reloading>0?'#facc15':'rgba(255,255,255,.55)';
       ctx.font='11px sans-serif';
       ctx.fillText(A.reloading>0?'リロード中…':(magNow<=0?'Rでリロード':'所持金 '+money+'金'),bpX+bpW-14,bpY+103);
+      // 回復アイテムの所持数（4/5/6キー）とバッグの重さ
+      ctx.textAlign='left';ctx.font='bold 13px sans-serif';
+      var healLabels=[['bandage','[4]'],['medkit','[5]'],['ration','[6]']];
+      var hx=bpX+14;
+      healLabels.forEach(function(pair){
+        var n=inventoryCount(pair[0]);
+        var label=ITEM_DEFS[pair[0]].icon+'×'+n+' '+pair[1];
+        ctx.fillStyle=n>0?ITEM_DEFS[pair[0]].color:'rgba(148,163,184,.55)';
+        ctx.fillText(label,hx,bpY+126);
+        hx+=measureCached(label)+18;
+      });
+      var bagW=inventoryWeight();
+      ctx.textAlign='right';
+      ctx.fillStyle=bagW>INV_WEIGHT_LIMIT?'#fca5a5':'rgba(186,230,253,.9)';
+      ctx.font='bold 12px sans-serif';
+      ctx.fillText('🎒 '+inventory.length+'/'+INV_SLOTS+'・'+bagW.toFixed(1)+'kg',bpX+bpW-14,bpY+126);
     }
     ctx.globalAlpha=1;
     // ミニマップ（右上）: 地形・収納・脱出口・自分の位置と向き・表示範囲。
@@ -4862,10 +5337,13 @@
     shopMoneyEl.textContent='所持金 '+money+'金';
     shopBtns.forEach(function(btn,i){
       var item=SHOP_ITEMS[i];
-      btn.disabled=money<item.price;
+      var bagFull=item.item&&inventory.length>=INV_SLOTS;
+      btn.disabled=money<item.price||bagFull;
       btn.querySelector('.sown').textContent=money<item.price
         ?'所持金不足（あと'+(item.price-money)+'金）'
-        :('購入分：+'+bonusAmmo[item.type]+'発');
+        :(item.item
+          ?(bagFull?'バッグがいっぱい':'所持 '+inventoryCount(item.item)+'個・バッグ '+inventory.length+'/'+INV_SLOTS)
+          :('購入分：+'+bonusAmmo[item.type]+'発'));
     });
     prepRound.textContent='第'+rounds+'ラウンド vs 敵'+enemyModeInfo(prepDraft.enemyMode).label+'・'+regionInfo(prepDraft.region).name+'（性格ランダム）';
     renderDifficultyBoard();
@@ -5021,6 +5499,7 @@
     if(e.key!=='Escape'||e.repeat)return;
     var tag=e.target&&e.target.tagName;
     if(tag==='SELECT'||tag==='INPUT'||tag==='TEXTAREA')return;
+    if(invOpen){e.preventDefault();closeInventory();return;}
     if(!started||portraitBlocked||prepOpen)return; // 準備フェーズ中はEscで何も起きない
     e.preventDefault();
     if(mapOpen){mapOpen=false;return;} // 拡大マップ表示中はEscでマップを閉じるだけ
@@ -5033,7 +5512,7 @@
       '<b>WASD</b> 移動 / <b>マウス</b> 照準 / <b>クリック</b> 射撃',
       '<b>右クリック長押し</b> 覗き込みスコープ（銃を構えてカメラが照準方向へ寄り、前方が広く見える。ブレが減り、距離も表示される）',
       '<b>Shift</b> ローリング / <b>F</b> 近接 / <b>R</b> リロード',
-      '<b>E</b> 漁る・脱出 / <b>1・2・3</b> 弾切り替え / <b>Esc</b> ポーズ',
+      '<b>E</b> 漁る・拾う・脱出 / <b>1・2・3</b> 弾切り替え / <b>4・5・6</b> 回復 / <b>Tab・I</b> バッグ / <b>Esc</b> ポーズ',
       '<b>M</b> マップ拡大（もう一度<b>M</b>か<b>Esc</b>で閉じる。開いている間もゲームは進む）。右上のミニマップには地形・収納・脱出口が出る（敵は出ない）。',
       'スマホは横画面で、スティックとボタン操作。スコープボタンで覗き込みのON/OFF、ミニマップのタップでマップ拡大。'
     ]},
@@ -5065,6 +5544,14 @@
       '敵の防具が自分より高ければ、死体から交換できる。',
       '<b>脱出口</b>は2か所。敵を半数倒すか90秒経過で開き（無限ウェーブは5体）、開いたら<b>E</b>で脱出して拠点へ戻る。',
       '全員倒しても即終了にはならない。自由に漁ってから脱出しよう。倒れたら敗北で拠点へ戻る。'
+    ]},
+    {title:'バッグと回復',items:[
+      '<b>Tab / I</b>（スマホはバッグボタン）でバッグを開く。開いている間は一時停止。12スロットで、弾と金銭は枠を使わない。',
+      '<b>4</b> 包帯（3秒でHP+25）／<b>5</b> 医療キット（5秒でHP+60）／<b>6</b> 食料（即時HP+15）。回復中は移動0.6倍で撃てず、被弾で中断する（アイテムは減らない）。バッグ内のクリックでも使える。',
+      '<b>弾薬箱</b>を使うと現在の弾種が増える（通常+20／特殊+4）。',
+      '収納や死体からは回復・弾薬箱・<b>貴重品</b>も出る。バッグがいっぱいだと地面に残り、<b>E</b>で拾える。',
+      '重さ<b>8kg</b>を超えると少しずつ遅くなる（最低0.75倍）。貴重品は色で売値が変わり（白100〜150・緑180〜260・青300〜400・紫450〜500金）、脱出で自動売却、倒れると失う。',
+      '商店で包帯50金・医療キット150金・食料40金で買える。バッグの中身はアカウントに保存される。'
     ]},
     {title:'難易度',items:[
       '難易度は<b>Lv1〜10</b>（初期Lv5）。作戦ボードで自動調整のON/OFFができる（OFFはLv5固定）。',
@@ -5245,13 +5732,23 @@
         setStatus('所持金が足りない（'+item.label+'は'+item.price+'金、所持金'+money+'金）。収納や死体を漁って稼ごう。');
         return;
       }
+      if(item.item&&inventory.length>=INV_SLOTS){
+        setStatus('バッグがいっぱい（'+INV_SLOTS+'スロット）。');
+        return;
+      }
       money-=item.price;
-      bonusAmmo[item.type]+=item.amount;
       lootStats.moneySpent+=item.price;
       lootStats.purchases++;
-      renderPrep();
-      setStatus('商店で'+item.label+'を'+item.price+'金で買った。所持金 '+money
-        +'金。買った弾は次の出撃の配分に上乗せされる。');
+      if(item.item){
+        inventory.push({kind:item.item});
+        renderPrep();
+        setStatus('商店で'+item.label+'を'+item.price+'金で買ってバッグに入れた。所持金 '+money+'金。');
+      }else{
+        bonusAmmo[item.type]+=item.amount;
+        renderPrep();
+        setStatus('商店で'+item.label+'を'+item.price+'金で買った。所持金 '+money
+          +'金。買った弾は次の出撃の配分に上乗せされる。');
+      }
     });
     shopItemsEl.appendChild(btn);
     shopBtns.push(btn);
@@ -5294,7 +5791,8 @@
       loadout:{weapon:0,armor:1,ammo:[120,8,8],enemyMode:'3',region:'grassland'},
       stats:{wins:0,losses:0,escapes:0,kills:0,rounds:1},
       lootStats:{containersSearched:0,corpsesLooted:0,moneyEarned:0,moneySpent:0,
-        ammoGained:[0,0,0],armorSwaps:0,purchases:0}
+        ammoGained:[0,0,0],armorSwaps:0,purchases:0,itemsFound:0,valuablesSold:0},
+      inventory:startingInventory()
     };
   }
   function accountNonNegativeInt(value,fallback){
@@ -5358,7 +5856,7 @@
     }
     if(raw.lootStats&&typeof raw.lootStats==='object'){
       ['containersSearched','corpsesLooted','moneyEarned','moneySpent',
-       'armorSwaps','purchases'].forEach(function(key){
+       'armorSwaps','purchases','itemsFound','valuablesSold'].forEach(function(key){
         out.lootStats[key]=accountNonNegativeInt(raw.lootStats[key],0);
       });
       if(Array.isArray(raw.lootStats.ammoGained)){
@@ -5367,6 +5865,7 @@
         });
       }
     }
+    out.inventory=sanitizeInventoryItems(raw.inventory);
     return out;
   }
   function readAccountStore(){
@@ -5481,7 +5980,8 @@
         kills:totalKills,
         rounds:rounds
       },
-      lootStats:lootStats
+      lootStats:lootStats,
+      inventory:cloneInventory(inventory)
     });
   }
   function saveAccountRecord(){
@@ -5518,6 +6018,7 @@
     totalKills=saved.stats.kills;
     rounds=saved.stats.rounds;
     lootStats=saved.lootStats;
+    inventory=saved.inventory;
     selectWeapon(loadout.weapon);
     applyRegion();
     createEnemies(false);
