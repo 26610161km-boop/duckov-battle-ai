@@ -1129,7 +1129,9 @@
     });
   }
   function drawCorpses(){
+    var cvw=VIEW_W/zoom,cvh=VIEW_H/zoom;
     corpses.forEach(function(c){
+      if(c.x<camX-90||c.x>camX+cvw+90||c.y<camY-90||c.y>camY+cvh+90)return;
       ctx.save();
       ctx.translate(c.x,c.y);
       ctx.rotate(c.angle);
@@ -1823,11 +1825,11 @@
   // ---- 画面エフェクト（見た目だけ。ゲームロジックには影響しない） ----
   var fxParticles=[],fxCasings=[],fxFlashes=[],fxGhosts=[],fxDamageDirs=[];
   var fxShake=0,fxShakeX=0,fxShakeY=0,fxHitFlash=0,fxCrosshairKick=0,fxDustTimer=0;
-  var FX_MAX_PARTICLES=260,FX_MAX_CASINGS=90;
+  var FX_MAX_PARTICLES=260,FX_MAX_CASINGS=90,fxParticleCap=260,frameMsEma=16;
   function fxRand(a,b){return a+Math.random()*(b-a);}
   function fxHash(x,y){var h=Math.sin(x*127.1+y*311.7)*43758.5453;return h-Math.floor(h);}
   function fxAddParticle(o){
-    if(fxParticles.length>=FX_MAX_PARTICLES)fxParticles.shift();
+    if(fxParticles.length>=fxParticleCap)fxParticles.shift();
     fxParticles.push(o);
   }
   function fxBurst(x,y,n,color,speed,life,size,grav){
@@ -1912,22 +1914,27 @@
     fxParticles=[];fxCasings=[];fxFlashes=[];fxGhosts=[];fxDamageDirs=[];
     fxShake=0;fxHitFlash=0;fxCrosshairKick=0;
   }
+  function fxCompact(arr,dt,step){
+    var w=0;
+    for(var i=0;i<arr.length;i++){var it=arr[i];step(it,dt);if(it.life>0)arr[w++]=it;}
+    arr.length=w;
+  }
   function updateFx(dt){
-    fxParticles=fxParticles.filter(function(p){
+    var dragPow=Math.pow(0.86,dt*60),smokePow=Math.pow(0.92,dt*60),smokePowY=Math.pow(0.96,dt*60);
+    fxCompact(fxParticles,dt,function(p){
       p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;
       p.vy+=(p.grav||0)*dt;
-      var drag=p.kind==='smoke'?0.92:0.86;
-      p.vx*=Math.pow(drag,dt*60);p.vy*=Math.pow(p.kind==='smoke'?0.96:0.86,dt*60);
-      return p.life>0;
+      if(p.kind==='smoke'){p.vx*=smokePow;p.vy*=smokePowY;}
+      else{p.vx*=dragPow;p.vy*=dragPow;}
     });
-    fxCasings=fxCasings.filter(function(c){
+    var casingPow=Math.pow(0.80,dt*60);
+    fxCompact(fxCasings,dt,function(c){
       c.life-=dt;c.x+=c.vx*dt;c.y+=c.vy*dt;c.rot+=c.vr*dt;
-      var d=Math.pow(0.80,dt*60);c.vx*=d;c.vy*=d;c.vr*=d;
-      return c.life>0;
+      c.vx*=casingPow;c.vy*=casingPow;c.vr*=casingPow;
     });
-    fxFlashes=fxFlashes.filter(function(f){f.life-=dt;return f.life>0;});
-    fxGhosts=fxGhosts.filter(function(g){g.life-=dt;return g.life>0;});
-    fxDamageDirs=fxDamageDirs.filter(function(d){d.life-=dt;return d.life>0;});
+    fxCompact(fxFlashes,dt,function(f){f.life-=dt;});
+    fxCompact(fxGhosts,dt,function(g){g.life-=dt;});
+    fxCompact(fxDamageDirs,dt,function(d){d.life-=dt;});
     fxHitFlash=Math.max(0,fxHitFlash-dt*2.6);
     fxCrosshairKick=Math.max(0,fxCrosshairKick-dt*46);
     // 移動中の足元のほこり
@@ -1945,7 +1952,9 @@
     }
   }
   function drawFxGround(){
+    var fvw=VIEW_W/zoom,fvh=VIEW_H/zoom;
     fxCasings.forEach(function(c){
+      if(c.x<camX-20||c.x>camX+fvw+20||c.y<camY-20||c.y>camY+fvh+20)return;
       ctx.save();ctx.translate(c.x,c.y);ctx.rotate(c.rot);
       ctx.globalAlpha=Math.min(1,c.life);
       ctx.fillStyle='#d97706';ctx.fillRect(-3.4,-1.4,6.8,2.8);
@@ -1970,7 +1979,9 @@
       ctx.restore();
     });
     ctx.globalAlpha=1;
+    var pvw=VIEW_W/zoom,pvh=VIEW_H/zoom;
     fxParticles.forEach(function(p){
+      if(p.x<camX-30||p.x>camX+pvw+30||p.y<camY-30||p.y>camY+pvh+30)return;
       var a=Math.max(0,Math.min(1,p.life/p.maxLife));
       if(p.kind==='smoke'){
         ctx.globalAlpha=a*0.20;
@@ -3591,8 +3602,8 @@
   function drawGroundDetail(){
     var region=loadout.region;
     ctx.fillStyle=regionInfo(region).floor;
-    ctx.fillRect(0,0,WORLD_W,WORLD_H);
     var vw=VIEW_W/zoom,vh=VIEW_H/zoom;
+    ctx.fillRect(camX-4,camY-4,vw+8,vh+8);
     // 大きな明暗のムラ（照明のグラデーション代わり）
     var cell=240;
     var cx0=Math.floor(camX/cell)*cell,cy0=Math.floor(camY/cell)*cell;
@@ -3656,20 +3667,28 @@
         ctx.fill();
       }
       ctx.lineWidth=1.7;ctx.lineCap='round';
+      ctx.strokeStyle=region==='forest'?'rgba(74,222,128,.34)':'rgba(134,239,172,.30)';
+      ctx.beginPath();
+      var flowerPts=[];
       for(var t=0;t<338*dense;t++){
         var tx=fxHash(t,41)*WORLD_W,ty=fxHash(43,t)*WORLD_H;
         if(tx<camX-20||tx>camX+vw+20||ty<camY-20||ty>camY+vh+20)continue;
         var sway=Math.sin(now*1.8+tx*0.05+ty*0.03)*2.4;
-        ctx.strokeStyle=region==='forest'?'rgba(74,222,128,.34)':'rgba(134,239,172,.30)';
         for(var bl=-1;bl<=1;bl++){
-          ctx.beginPath();ctx.moveTo(tx+bl*3,ty);
+          ctx.moveTo(tx+bl*3,ty);
           ctx.quadraticCurveTo(tx+bl*4+sway*0.5,ty-7,tx+bl*5+sway,ty-12-Math.abs(bl)*-2);
-          ctx.stroke();
         }
-        if(region==='grassland'&&fxHash(t,51)>0.93){
-          ctx.fillStyle='rgba(253,224,71,.8)';
-          ctx.beginPath();ctx.arc(tx+sway,ty-13,2.2,0,Math.PI*2);ctx.fill();
+        if(region==='grassland'&&fxHash(t,51)>0.93)flowerPts.push(tx+sway,ty-13);
+      }
+      ctx.stroke();
+      if(flowerPts.length){
+        ctx.fillStyle='rgba(253,224,71,.8)';
+        ctx.beginPath();
+        for(var fi=0;fi<flowerPts.length;fi+=2){
+          ctx.moveTo(flowerPts[fi]+2.2,flowerPts[fi+1]);
+          ctx.arc(flowerPts[fi],flowerPts[fi+1],2.2,0,Math.PI*2);
         }
+        ctx.fill();
       }
       if(region==='forest'){
         // 木の影と樹冠（半透明。視界は遮らない見た目だけ）
@@ -3715,15 +3734,19 @@
       ctx.strokeStyle='rgba(74,222,128,.5)';ctx.lineWidth=2;ctx.stroke();
       ctx.lineCap='round';
       var blades=Math.min(420,Math.floor(r.w*r.h/300));
-      for(var i=0;i<blades;i++){
-        var bx=r.x+6+fxHash(ri*131+i,7)*(r.w-12);
-        var by=r.y+12+fxHash(ri*137+i,11)*(r.h-16);
-        var bh=11+fxHash(i,ri)*10;
-        var sway=Math.sin(now*2.1+bx*0.045+by*0.03)*3;
-        ctx.strokeStyle=i%4?'rgba(134,239,172,.5)':'rgba(187,247,208,.65)';
-        ctx.lineWidth=2;
-        ctx.beginPath();ctx.moveTo(bx,by);
-        ctx.quadraticCurveTo(bx+sway*0.4,by-bh*0.6,bx+sway,by-bh);
+      ctx.lineWidth=2;
+      for(var pass=0;pass<2;pass++){
+        ctx.strokeStyle=pass?'rgba(187,247,208,.65)':'rgba(134,239,172,.5)';
+        ctx.beginPath();
+        for(var i=pass?0:1;i<blades;i+=pass?4:1){
+          if(!pass&&i%4===0)continue;
+          var bx=r.x+6+fxHash(ri*131+i,7)*(r.w-12);
+          var by=r.y+12+fxHash(ri*137+i,11)*(r.h-16);
+          var bh=11+fxHash(i,ri)*10;
+          var sway=Math.sin(now*2.1+bx*0.045+by*0.03)*3;
+          ctx.moveTo(bx,by);
+          ctx.quadraticCurveTo(bx+sway*0.4,by-bh*0.6,bx+sway,by-bh);
+        }
         ctx.stroke();
       }
       ctx.fillStyle='rgba(187,247,208,.9)';
@@ -4006,9 +4029,9 @@
   var lightCtx=lightCanvas.getContext('2d');
   var maskCanvas=document.createElement('canvas');maskCanvas.width=VIEW_W;maskCanvas.height=VIEW_H;
   var maskCtx=maskCanvas.getContext('2d');
-  function rayHitDist(ox,oy,dx,dy){
+  function rayHitDist(ox,oy,dx,dy,obs){
     var best=1800;
-    OBSTACLES.forEach(function(r){
+    obs.forEach(function(r){
       var corners=[[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]];
       for(var i=0;i<4;i++){
         var p=corners[i],q=corners[(i+1)%4];
@@ -4025,8 +4048,21 @@
   }
   function fovPolygon(ox,oy,fa){
     var half=fovHalfRad(),halfDeg=half*180/Math.PI,angles=[],i;
-    for(i=-halfDeg;i<=halfDeg;i+=1.5)angles.push(fa+i*Math.PI/180);
-    OBSTACLES.forEach(function(r){
+    for(i=-halfDeg;i<=halfDeg;i+=2.5)angles.push(fa+i*Math.PI/180);
+    // 視野内・到達範囲内の障害物だけをレイ判定の対象にする（全障害物×全レイを回避）
+    var nearObs=[];
+    for(var oi=0;oi<OBSTACLES.length;oi++){
+      var ob=OBSTACLES[oi];
+      var ocx=ob.x+ob.w/2-ox,ocy=ob.y+ob.h/2-oy;
+      var od=Math.sqrt(ocx*ocx+ocy*ocy);
+      if(od>1950)continue;
+      var odiff=Math.atan2(ocy,ocx)-fa;
+      while(odiff>Math.PI)odiff-=Math.PI*2;
+      while(odiff<-Math.PI)odiff+=Math.PI*2;
+      var orad=Math.atan2(Math.sqrt(ob.w*ob.w+ob.h*ob.h)/2,Math.max(1,od));
+      if(Math.abs(odiff)<=half+orad)nearObs.push(ob);
+    }
+    nearObs.forEach(function(r){
       [[r.x,r.y],[r.x+r.w,r.y],[r.x+r.w,r.y+r.h],[r.x,r.y+r.h]].forEach(function(c){
         var diff=Math.atan2(c[1]-oy,c[0]-ox)-fa;
         while(diff>Math.PI)diff-=Math.PI*2;
@@ -4039,7 +4075,7 @@
     angles.sort(function(a,b){return a-b;});
     return angles.map(function(a){
       var dx=Math.cos(a),dy=Math.sin(a);
-      var hit=rayHitDist(ox,oy,dx,dy);
+      var hit=rayHitDist(ox,oy,dx,dy,nearObs);
       // 障害物は手前の面から30px分だけ見せて、裏側を影にする
       var dist=hit<1800?hit+30:1800;
       // ワールド座標で計算し、画面座標に変換して返す
@@ -4068,8 +4104,8 @@
     maskCtx.fillStyle='#000';maskCtx.fillRect(0,0,VIEW_W,VIEW_H);
     maskCtx.globalCompositeOperation='destination-out';
     // 明るい範囲を少しずつ回して重ね、視野の境界と影の縁をぼかす
-    var offsets=[-0.06,-0.04,-0.02,0,0.02,0.04,0.06];
-    var alphas=[0.28,0.38,0.5,0.62,0.5,0.38,0.28];
+    var offsets=[-0.045,0,0.045];
+    var alphas=[0.5,0.72,0.5];
     for(var i=0;i<offsets.length;i++){
       maskCtx.save();
       maskCtx.translate(px,py);maskCtx.rotate(offsets[i]);maskCtx.translate(-px,-py);
@@ -4088,11 +4124,20 @@
   }
   // マップ表示（ミニマップ／Mキーの拡大マップ共通）: 地形・収納・脱出口・
   // 自分の位置と向き・表示範囲だけを描く。敵の位置は出さない。
+  var mapCacheCanvas=document.createElement('canvas');
+  var mapCacheKey='';
   function drawMapTerrain(mx,my,mw,mh,large,now){
     var region=regionInfo(loadout.region);
     var sx=mw/WORLD_W,sy=mh/WORLD_H;
+    // ミニマップの静的地形（床・草むら・障害物・収納）はキャッシュして使い回す
+    var cacheKey=large?'':(loadout.region+'|'+mw+'x'+mh+'|'
+      +containers.map(function(c){return c.searched?1:0;}).join(''));
+    var useCache=!large&&cacheKey===mapCacheKey&&mapCacheCanvas.width===mw;
     ctx.save();
     ctx.beginPath();ctx.rect(mx,my,mw,mh);ctx.clip();
+    if(useCache){
+      ctx.drawImage(mapCacheCanvas,mx,my);
+    }else{
     ctx.fillStyle=region.floor;ctx.fillRect(mx,my,mw,mh);
     // 草むら
     ctx.fillStyle='rgba(34,197,94,.38)';
@@ -4115,6 +4160,14 @@
       ctx.fillStyle=c.searched?'rgba(148,163,184,.45)':'#fbbf24';ctx.fill();
       if(!c.searched){ctx.strokeStyle='rgba(69,39,4,.9)';ctx.lineWidth=1;ctx.stroke();}
     });
+    if(!large&&ctx.globalAlpha===1){
+      if(mapCacheCanvas.width!==mw||mapCacheCanvas.height!==mh){
+        mapCacheCanvas.width=mw;mapCacheCanvas.height=mh;
+      }
+      mapCacheCanvas.getContext('2d').drawImage(canvas,mx,my,mw,mh,0,0,mw,mh);
+      mapCacheKey=cacheKey;
+    }
+    }
     // 表示範囲
     ctx.strokeStyle='rgba(56,189,248,.9)';ctx.lineWidth=large?2:1.5;
     ctx.strokeRect(mx+camX*sx,my+camY*sy,(VIEW_W/zoom)*sx,(VIEW_H/zoom)*sy);
@@ -4180,6 +4233,17 @@
       lx+=20+ctx.measureText(item[1]).width+26;
     });
     ctx.restore();
+  }
+  var measureCache={},measureCacheSize=0;
+  function measureCached(text){
+    var key=ctx.font+'|'+text;
+    var w=measureCache[key];
+    if(w===undefined){
+      if(measureCacheSize>240){measureCache={};measureCacheSize=0;}
+      w=ctx.measureText(text).width;
+      measureCache[key]=w;measureCacheSize++;
+    }
+    return w;
   }
   function draw(){
     updateCamera();updateAim();
@@ -4426,10 +4490,10 @@
       ?'脱出口：開放中'
       :'脱出口：ロック中（あと'+Math.max(0,escapeNeedKills-killsThisRound)+'体 / '
         +Math.max(0,Math.ceil(ESCAPE_TIME_SECONDS-(now-roundStartTime)))+'秒）';
-    var hudW=Math.max(ctx.measureText(hudText).width,
-      ctx.measureText(hudEnemies).width,
-      ctx.measureText(hudLoot).width,
-      ctx.measureText(hudExit).width)+22;
+    var hudW=Math.max(measureCached(hudText),
+      measureCached(hudEnemies),
+      measureCached(hudLoot),
+      measureCached(hudExit))+22;
     if(px<hudW+46&&py<150)ctx.globalAlpha=0.38; // 自分が下に来たら薄くして見えるように
     var hudGrad=ctx.createLinearGradient(10,10,10,116);
     hudGrad.addColorStop(0,'rgba(15,23,42,.78)');
@@ -4498,7 +4562,7 @@
       ctx.fillText('貫通'+ammoPenetration(A,playerAmmoType),bpX+14,bpY+88);
       var reserveText='/ '+A.ammo[playerAmmoType];
       ctx.font='bold 16px sans-serif';
-      var reserveW=ctx.measureText(reserveText).width;
+      var reserveW=measureCached(reserveText);
       ctx.textAlign='right';
       ctx.fillStyle='rgba(255,255,255,.68)';
       ctx.fillText(reserveText,bpX+bpW-14,bpY+72);
@@ -4515,7 +4579,7 @@
         var label='['+(type+1)+'] '+AMMO_TYPES[type].short+' '+A.mags[type]+'/'+A.ammo[type];
         ctx.fillStyle=totalAmmo(A,type)>0?ammoColors[type]:'rgba(148,163,184,.55)';
         ctx.fillText(label,otherX,bpY+103);
-        otherX+=ctx.measureText(label).width+16;
+        otherX+=measureCached(label)+16;
       });
       ctx.textAlign='right';
       ctx.fillStyle=A.reloading>0?'#facc15':'rgba(255,255,255,.55)';
@@ -4537,7 +4601,7 @@
     if(allCleared&&started){
       var clearTitle='全員撃破！';
       ctx.font='bold 27px sans-serif';
-      var titleW=ctx.measureText(clearTitle).width;
+      var titleW=measureCached(clearTitle);
       var bannerW=titleW+48;
       var bannerX=VIEW_W/2-bannerW/2,bannerY=14,bannerH=52;
       ctx.fillStyle='rgba(6,24,16,.82)';
@@ -4584,24 +4648,32 @@
   function updateHud(){
     refreshRepresentative();
     // 弾数・弾種はキャンバス内HUDに描画する。スマホ用弾ボタンだけ同期する。
-    ammoBtn.innerHTML='弾 '+AMMO_TYPES[playerAmmoType].short+'<br>'+A.mags[playerAmmoType]+'/'+A.ammo[playerAmmoType];
+    var ammoLabel='弾 '+AMMO_TYPES[playerAmmoType].short+'<br>'+A.mags[playerAmmoType]+'/'+A.ammo[playerAmmoType];
+    if(ammoLabel!==updateHud._last){updateHud._last=ammoLabel;ammoBtn.innerHTML=ammoLabel;}
   }
 
 
 
   var last=performance.now();
   function frame(t){
-    var dt=Math.min(0.05,(t-last)/1000);
+    var rawMs=t-last;
+    frameMsEma=frameMsEma*0.92+Math.min(100,rawMs)*0.08;
+    fxParticleCap=frameMsEma>26?130:(frameMsEma>20?190:FX_MAX_PARTICLES);
+    var dt=Math.min(0.05,rawMs/1000);
     last=t;
     checkOrientation();
     var scopeTarget=((scopeHeld||touchScope)&&started&&running&&!portraitBlocked)?1:0;
-    // ロール・近接のクールダウン中はボタンを薄くする
-    rollBtn.textContent='ロール';
-    rollBtn.classList.toggle('cooling',A.dashCooldown>0||A.rollTimer>0);
-    meleeBtn.classList.toggle('cooling',A.meleeCooldown>0);
-    lootBtn.classList.toggle('cooling',!started||!running||(!nearestLootTarget()&&!nearExit()));
-    reloadBtn.classList.toggle('cooling',!started||!running||A.reloading>0
-      ||A.mags[playerAmmoType]>=WEAPONS[playerWeapon].mag||A.ammo[playerAmmoType]<=0);
+    // ロール・近接のクールダウン表示は約10fpsで更新（DOM操作と探索を毎フレームしない）
+    frame._uiTimer=(frame._uiTimer||0)-dt;
+    if(frame._uiTimer<=0){
+      frame._uiTimer=0.1;
+      if(rollBtn.textContent!=='ロール')rollBtn.textContent='ロール';
+      rollBtn.classList.toggle('cooling',A.dashCooldown>0||A.rollTimer>0);
+      meleeBtn.classList.toggle('cooling',A.meleeCooldown>0);
+      lootBtn.classList.toggle('cooling',!started||!running||(!nearestLootTarget()&&!nearExit()));
+      reloadBtn.classList.toggle('cooling',!started||!running||A.reloading>0
+        ||A.mags[playerAmmoType]>=WEAPONS[playerWeapon].mag||A.ammo[playerAmmoType]<=0);
+    }
     scopeAmt+=(scopeTarget-scopeAmt)*Math.min(1,dt*10);
     if(Math.abs(scopeTarget-scopeAmt)<0.003)scopeAmt=scopeTarget;
     if(running){
@@ -5522,7 +5594,7 @@
   document.addEventListener('visibilitychange',function(){
     if(document.visibilityState==='hidden')saveAccountRecord();
   });
-  setInterval(saveAccountRecord,1000);
+  setInterval(saveAccountRecord,5000);
 
   refreshTouchUI();
   openPrep('initial');
