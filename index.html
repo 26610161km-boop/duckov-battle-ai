@@ -481,7 +481,7 @@
                 <span class="va-armor-pips" aria-hidden="true"><span class="va-armor-pip on"></span><span class="va-armor-pip"></span><span class="va-armor-pip"></span><span class="va-armor-pip"></span></span>
               </div>
               <div id="va-base-ammo" class="va-base-ammo">通常120・高貫通8・高火力8発</div>
-              <div id="va-base-mission" class="va-base-mission">作戦：敵3体</div>
+              <div id="va-base-mission" class="va-base-mission">作戦：敵の数は不明</div>
             </div>
           </div>
           <div class="va-armor-shop">
@@ -508,7 +508,7 @@
             </div>
             <div class="va-board-groups">
               <div>
-                <div class="va-board-label">難易度（敵の数は難易度で決まる）</div>
+                <div class="va-board-label">難易度</div>
                 <div id="va-prep-difficulty"></div>
               </div>
             </div>
@@ -901,7 +901,7 @@
   function loadoutSummary(lo){
     return WEAPONS[lo.weapon].name+' / 防具Lv'+lo.armor
       +' / 通常'+lo.ammo[0]+'・高貫通'+lo.ammo[1]+'・高火力'+lo.ammo[2]+'発'
-      +' / 敵'+currentEnemyCount()+'体（難易度Lv'+difficultyLevel()+'） / 地域 '+regionInfo(lo.region).name;
+      +' / 難易度Lv'+difficultyLevel()+' / 地域 '+regionInfo(lo.region).name;
   }
   function loadoutData(){
     return {
@@ -3794,9 +3794,7 @@
     return placed;
   }
   function escapeConditionText(){
-    var remainKills=Math.max(0,escapeNeedKills-killsThisRound);
-    var remainTime=Math.max(0,Math.ceil(ESCAPE_TIME_SECONDS-(now-roundStartTime)));
-    return 'あと'+remainKills+'体倒すか'+remainTime+'秒経過で開放';
+    return '条件を満たすと開く';
   }
   function unlockEscape(message){
     if(escapeUnlocked)return;
@@ -3930,7 +3928,7 @@
     }
     if(dead.length){
       if(!escapeUnlocked&&killsThisRound>=escapeNeedKills)unlockEscape();
-      else setStatus('敵を撃破（'+killsThisRound+'体目）。残り '+aliveEnemies().length+'体。'
+      else setStatus('敵を撃破（'+killsThisRound+'体目）。まだ敵がいるかもしれない。'
         +(escapeUnlocked?'脱出口は開放中。':'脱出口は'+escapeConditionText()+'。'));
     }
     refreshRepresentative();
@@ -4971,7 +4969,7 @@
       }
       if(st.id==='door'){
         ctx.fillStyle='#bbf7d0';ctx.font='bold 14px sans-serif';
-        ctx.fillText('敵'+currentEnemyCount()+'体',st.x+st.w/2,st.y+st.h/2+46);
+        ctx.fillText('敵の数は不明',st.x+st.w/2,st.y+st.h/2+46);
       }
       ctx.restore();
     });
@@ -5351,15 +5349,13 @@
     }
     ctx.font='17px sans-serif';ctx.textAlign='left';ctx.textBaseline='alphabetic';
     var hudText='第'+rounds+'ラウンド / '+regionInfo(loadout.region).name+'（'+acoustics().label+'） / '+now.toFixed(0)+'秒';
-    var hudEnemies='敵 '+currentEnemyCount()+'体（難易度Lv'+difficultyLevel()+'） / 残り '
-      +aliveEnemies().length+'体 / 撃破 '+killsThisRound+'体';
+    var hudEnemies='難易度Lv'+difficultyLevel()+' / 撃破 '+killsThisRound+'体';
     var hudLoot='所持金 '+money+'金 / 収納 残り'
       +containers.filter(function(c){return !c.searched;}).length+'/'+containers.length
       +' / 漁り '+(lootStats.containersSearched+lootStats.corpsesLooted)+'回 / 脱出 '+escapeStats.escapes+'回';
     var hudExit=escapeUnlocked
       ?'脱出口：開放中'
-      :'脱出口：ロック中（あと'+Math.max(0,escapeNeedKills-killsThisRound)+'体 / '
-        +Math.max(0,Math.ceil(ESCAPE_TIME_SECONDS-(now-roundStartTime)))+'秒）';
+      :'脱出口：ロック中（まだ開かない）';
     var hudQuest=questState.active.length
       ?'クエスト：'+questText(questState.active[0])+'（'+questState.active[0].progress
         +'/'+questState.active[0].target+'）'
@@ -5525,7 +5521,6 @@
       ? Math.round(l.feint[mainFeint].attacks/l.feint[mainFeint].events*100) : 0;
     var dr=function(i){return ag.shotsByDist[i]?Math.round(ag.hitsByDist[i]/ag.shotsByDist[i]*100)+'%':'-';};
     var alive=aliveEnemies();
-    var personalities=alive.map(function(en){return en.name+'・'+en.config.name;}).join(' / ');
     var grassCount=alive.filter(function(en){return actorInGrass(en);}).length;
     var ammoSum=[0,0,0];
     alive.forEach(function(en){[0,1,2].forEach(function(t){ammoSum[t]+=totalAmmo(en,t);});});
@@ -5533,8 +5528,8 @@
       return en.name+':'+agentWeapon(en).name+'・'+AMMO_TYPES[en.currentAmmo].short
         +'装填'+en.mags[en.currentAmmo]+(en.reloading>0?'（リロード中）':'');
     }).join(' ');
-    return '敵 '+currentEnemyCount()+'体（難易度Lv'+difficultyLevel()+'） / 生存 '+alive.length+'体 / 撃破 このラウンド'+killsThisRound+'体・累計'+totalKills+'体<br>'+
-      '性格 '+personalities+'（攻撃変更 '+ag.switches+'回） / 学習Lv.'+l.level()+' / 観測 '+l.observations+'回（全敵で共有）<br>'+
+    return '難易度Lv'+difficultyLevel()+' / 撃破 このラウンド'+killsThisRound+'体・累計'+totalKills+'体<br>'+
+      '攻撃変更 '+ag.switches+'回 / 学習Lv.'+l.level()+' / 観測 '+l.observations+'回（全敵で共有）<br>'+
       '距離別命中率 近 '+dr(0)+' / 中 '+dr(1)+' / 遠 '+dr(2)+' / 近接 '+ag.meleeHits+'/'+ag.meleeSwings+'命中（奇襲'+ag.backstabs+'） / 最大発見度 '+Math.round(Math.min(1,maxEnemyDetect())*100)+'% / 草むら潜伏 '+grassCount+'体 / 音で気づいた '+ag.heardCount+'回<br>'+
       '代表（最も近い敵）の戦術 '+TACTIC_NAMES[ag.tactic]+'（報酬 '+Math.round(ag.totalReward)+' / 探索率 '+ag.epsilon.toFixed(2)+'）<br>'+
       '武器と弾 '+currentAmmos+'（生存敵の合計残弾 通常'+ammoSum[0]+' / 高貫通'+ammoSum[1]+' / 高火力'+ammoSum[2]+'・切替'+ag.ammoSwitches+'回・リロード'+ag.reloads+'回） / あなたの防具推定 Lv'+ag.estArmorLow+(ag.estArmorHigh>ag.estArmorLow?'〜'+ag.estArmorHigh:'')+'<br>'+
@@ -5717,7 +5712,7 @@
     }
     difficultyEl.innerHTML=
       '<div style="font-weight:700">難易度 Lv'+lv+' / 10'+(difficulty.enabled?'':'（固定）')
-      +'・敵は'+enemyCountForLevel(lv)+'体</div>'
+      +'</div>'
       +'<div style="margin:4px 0">'+bar+'</div>'
       +'<div class="va-board-note">'+difficultySummary()+'</div>'
       +'<button type="button" class="va-prep-enemy-btn" id="va-difficulty-toggle" aria-pressed="'
@@ -5773,7 +5768,7 @@
           ?(bagFull?'バッグがいっぱい':'所持 '+inventoryCount(item.item)+'個・バッグ '+inventory.length+'/'+INV_SLOTS)
           :('購入分：+'+bonusAmmo[item.type]+'発'));
     });
-    prepRound.textContent='第'+rounds+'ラウンド vs 敵'+currentEnemyCount()+'体（難易度Lv'+difficultyLevel()+'・性格ランダム）';
+    prepRound.textContent='第'+rounds+'ラウンド（難易度Lv'+difficultyLevel()+'・敵の数と性格は不明）';
     renderDifficultyBoard();
     // 拠点中央のキャラへ選択を即反映する（武器名・銃の形・防具Lvとリング・弾・作戦）
     var bw=WEAPONS[prepDraft.weapon];
@@ -5794,13 +5789,12 @@
       +'・高火力'+prepDraft.ammo[2]+'発'
       +(bonusAmmo.some(function(v){return v>0;})
         ?'（購入分 +'+bonusAmmo[0]+'/+'+bonusAmmo[1]+'/+'+bonusAmmo[2]+'）':'');
-    baseMissionEl.textContent='敵'+currentEnemyCount()+'体（難易度Lv'+difficultyLevel()+'）';
+    baseMissionEl.textContent='難易度Lv'+difficultyLevel()+'・敵の数は不明';
     var hasAmmo=prepDraft.ammo.some(function(v){return v>0;});
     sortieBtn.disabled=portraitBlocked||!hasAmmo;
     var doorInfo=document.getElementById('va-door-info');
-    if(doorInfo)doorInfo.textContent='難易度Lv'+difficultyLevel()+'なので敵は'
-      +currentEnemyCount()+'体（性格・防具はランダム）。脱出口は'
-      +Math.ceil(currentEnemyCount()/2)+'体倒すか90秒経過で開く。'
+    if(doorInfo)doorInfo.textContent='難易度Lv'+difficultyLevel()
+      +'。敵の数・性格・防具は不明。脱出口は条件を満たすと開く。'
       +(hasAmmo?'':'弾が1種類もないので出撃できない。弾薬箱で配分しよう。');
     updateAccountSummary();
     saveAccountRecord();
@@ -5857,12 +5851,10 @@
         ?'装備を変更して第'+rounds+'ラウンドを仕切り直した。'
         :(mode==='restart'?'出撃。敵の学習はリセット済み。':(mode==='return'?'再出撃。敵はあなたの癖を覚えている。':'出撃。敵はまだあなたの癖を知らない。')))
       +' あなたの装備は'+loadoutSummary(loadout)+'、高火力弾の貫通力は'+A.highFirePen
-      +'。敵は'+aliveEnemies().map(function(en){return en.name+'・'+en.config.name;}).join('、')
-      +'。敵の防具は通常弾の試し撃ちで推定しよう。'+appliedBonus
+      +'。敵の数と性格は不明。敵の防具は通常弾の試し撃ちで推定しよう。'+appliedBonus
       +'収納や倒した敵はEキーで漁れる（所持金 '+money+'金）。'
       +'脱出口はマップの端寄りに2か所（ミニマップの赤い印）。'
-      +escapeNeedKills+'体倒す'
-      +'か90秒経過で開き、開いたらEキーで脱出して拠点に戻れる。'
+      +'条件を満たすと開き、開いたらEキーで脱出して拠点に戻れる。'
       +'Rキーでリロード（空マガジンでは自動）。');
   });
   document.getElementById('va-station-close').addEventListener('click',closeStation);
@@ -5964,7 +5956,7 @@
       '拠点は<b>WASD・矢印キー</b>（スマホはスティック）で自由に歩ける。設備の前で<b>E</b>（スマホは調べるボタン）を押すと開く。',
       '<b>武器庫</b>：武器6種から1つ選ぶ。<b>防具棚</b>：防具Lv0〜3（貫通しない命中8発で1段階壊れる）。',
       '<b>弾薬箱</b>：通常弾は最大120発、特殊弾（高貫通＋高火力）は合計16発まで。0発の種類も可（最低1種類は残す）。',
-      '<b>作戦ボード</b>：難易度の自動調整ON/OFF。<b>敵の数は難易度で決まる</b>（Lv1-2=1体、Lv3-4=2体、Lv5-6=3体、Lv7-8=4体、Lv9-10=5体）。',
+      '<b>作戦ボード</b>：難易度の自動調整ON/OFF。敵の数は分からない。',
       '<b>商店</b>：金銭で弾や回復を買う。購入した弾は次の出撃に上乗せ（16発枠の外）。',
       '準備ができたら<b>出撃ドア</b>で行き先（草原・廃墟・森林・工場跡）を選ぶと出撃。敵の性格・装備はランダム。'
     ]},
@@ -5992,7 +5984,7 @@
       '収納（棚・木箱・金庫・ロッカー）と倒した敵の死体は、近づいて<b>E</b>で1.5秒かけて漁れる。動いたり被弾したりすると中断。',
       '中身は弾薬と金銭。地域で傾向が変わる（廃墟は金銭、森林は高火力弾、工場跡は高貫通弾が多め）。',
       '敵の防具が自分より高ければ、死体から交換できる。',
-      '<b>脱出口</b>は2か所。敵を半数倒すか90秒経過で開き、開いたら<b>E</b>で脱出して拠点へ戻る。',
+      '<b>脱出口</b>は2か所。条件を満たすと開き、開いたら<b>E</b>で脱出して拠点へ戻る。',
       '全員倒しても即終了にはならない。自由に漁ってから脱出しよう。倒れたら敗北で拠点へ戻る。'
     ]},
     {title:'バッグと回復',items:[
