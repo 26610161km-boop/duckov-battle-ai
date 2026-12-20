@@ -480,7 +480,7 @@
               <div class="va-base-armor-row"><span id="va-base-armor">防具 Lv1</span>
                 <span class="va-armor-pips" aria-hidden="true"><span class="va-armor-pip on"></span><span class="va-armor-pip"></span><span class="va-armor-pip"></span><span class="va-armor-pip"></span></span>
               </div>
-              <div id="va-base-ammo" class="va-base-ammo">通常120・高貫通8・高火力8発</div>
+              <div id="va-base-ammo" class="va-base-ammo">弾パック 通常×2・高貫通×1・高火力×1</div>
               <div id="va-base-mission" class="va-base-mission">作戦：敵の数は不明</div>
             </div>
           </div>
@@ -580,7 +580,7 @@
         </div>
         <div id="va-inv-grid" class="va-inv-grid"></div>
         <div id="va-inv-msg" class="va-inv-msg" aria-live="polite"></div>
-        <div class="va-inv-hint">クリックで使う（包帯・医療キット・食料・弾薬箱）／ Shift+クリックで捨てる<br>
+        <div class="va-inv-hint">クリックで使う（包帯・医療キット・食料）／ Shift+クリックで捨てる<br>
         4=包帯 5=医療キット 6=食料 ／ Tab・I・Escで閉じる（開いている間は一時停止）<br>
         重さ8kgを超えると少しずつ遅くなる（最低0.75倍）。貴重品は脱出で自動売却、倒れると失う。</div>
       </div>
@@ -611,7 +611,7 @@
       <button id="va-btn-melee" class="va-touch-btn" type="button">近接</button>
       <button id="va-btn-roll" class="va-touch-btn" type="button">ロール</button>
       <button id="va-btn-fire" class="va-touch-btn" type="button">射撃</button>
-      <button id="va-btn-ammo" class="va-touch-btn" type="button" aria-label="弾を切り替え">弾<br>通常 120</button>
+      <button id="va-btn-ammo" class="va-touch-btn" type="button" aria-label="弾を切り替え">弾<br>通常 0/60</button>
       <button id="va-btn-loot" class="va-touch-btn" type="button" aria-label="収納や死体を調べる、脱出口で脱出する">調べる</button>
       <button id="va-btn-reload" class="va-touch-btn" type="button" aria-label="リロード">リロード</button>
       <button id="va-btn-bag" class="va-touch-btn" type="button" aria-label="バッグを開く">バッグ</button>
@@ -678,15 +678,15 @@
     {name:'サプレッサー付きピストル',feature:'セミオート・銃声小',damage:7,interval:0.25,rpmLabel:'セミオート 0.25秒',mag:12,reload:1.6,pellets:1,spread:1.1,sound:2,bulletSpeed:500,flash:0.15,semi:true,enemyInterval:0.38,burst:[1,1],burstPause:[0,0]}
   ];
   // 装備・弾システム（実験で採用した条件B）。
-  // プレイヤーの武器・防具Lv0〜3・弾配分は準備フェーズで自由に選び、
+  // プレイヤーの武器・防具Lv0〜3は拠点で自由に選び、弾はバッグの弾パックで持ち、
   // 次ラウンドにも引き継がれる。AI側は今まで通りランダム
   // （防具Lv0〜3、弾は通常120／高貫通8／高火力8）。
   // ダメージ倍率は貫通力≧防具レベルで100%、1段階下で50%、2段階以上下で20%。
   // 貫通しない命中8発ごとに防具が1段階低下する（耐久）。近接・背後奇襲は防具無視。
-  // 弾は通常弾（貫通1・最大120発）／高貫通弾（同威力・貫通3）／
-  // 高火力弾（威力1.6倍・貫通は1か2をラウンドごとにランダム）で、
-  // 特殊弾（高貫通＋高火力）の合計は最大16発まで。種類を0発にすることもできるが、
-  // 最低1種類は残す。
+  // 弾は通常弾（貫通1）／高貫通弾（同威力・貫通3）／
+  // 高火力弾（威力1.6倍・貫通は1か2をラウンドごとにランダム）。
+  // プレイヤーの予備弾はバッグ内の弾パック（1パック1スロット）で持ち、
+  // 持てる上限はバッグ12スロット。count は敵の初期弾数。
   var AMMO_TYPES=[
     {name:'通常弾',short:'通常',penetration:1,count:120,damageMult:1},
     {name:'高貫通弾',short:'高貫通',penetration:3,count:8,damageMult:1},
@@ -896,11 +896,13 @@
       setTimeout(function(){sfxTone(f,f,0.22,0.28,A.x,A.y,'triangle');},i*150);
     });
   }
-  // 準備フェーズで選んだ装備と敵の数。初期値は実験と同じ配分・防具Lv1・敵3体。
-  var loadout={weapon:0,armor:1,ammo:[120,8,8],region:'grassland'};
+  // 拠点で選んだ装備。初期値は防具Lv1。
+  var loadout={weapon:0,armor:1,region:'grassland'};
   function loadoutSummary(lo){
     return WEAPONS[lo.weapon].name+' / 防具Lv'+lo.armor
-      +' / 通常'+lo.ammo[0]+'・高貫通'+lo.ammo[1]+'・高火力'+lo.ammo[2]+'発'
+      +' / 弾パック 通常×'+packCount(0)+'('+reserveAmmo(0)+'発)'
+      +'・高貫通×'+packCount(1)+'('+reserveAmmo(1)+'発)'
+      +'・高火力×'+packCount(2)+'('+reserveAmmo(2)+'発)'
       +' / 難易度Lv'+difficultyLevel()+' / 地域 '+regionInfo(lo.region).name;
   }
   function loadoutData(){
@@ -915,12 +917,11 @@
       regionFeature:regionInfo(loadout.region).desc,
       obstacleCount:regionInfo(loadout.region).obstacles.length,
       grassCount:regionInfo(loadout.region).grass.length,
-      ammoAllocation:{normal:loadout.ammo[0],highPenetration:loadout.ammo[1],highFire:loadout.ammo[2]},
-      ammoTypes:AMMO_TYPES.map(function(t,i){
-        return {type:t.name,allocated:loadout.ammo[i]};
+      ammoPacks:AMMO_TYPES.map(function(t,i){
+        return {type:t.name,packs:packCount(i),reserveRounds:reserveAmmo(i),
+          magazineRounds:(typeof A!=='undefined'&&A)?A.mags[i]:0};
       }),
-      money:money,
-      bonusAmmoPending:{normal:bonusAmmo[0],highPenetration:bonusAmmo[1],highFire:bonusAmmo[2]}
+      money:money
     };
   }
 
@@ -928,8 +929,8 @@
   // 近づいてEキー（スマホは「調べる」ボタン）で1.5秒かけて漁り、移動や被弾で中断する。
   // 中身は弾薬と金銭。地域で傾向が変わり（草原=通常弾と少額／廃墟=金銭多め／
   // 森林=高火力弾多め／工場跡=高貫通弾多め）、金庫は金銭多め・木箱は弾多め。
-  // 金銭はラウンドをまたいで保持し、拠点の商店で弾を買える
-  // （買った弾は次の出撃の配分に、特殊弾16発枠の外で上乗せされる）。
+  // 金銭はラウンドをまたいで保持し、拠点の商店で弾パックや回復を買える。
+  // 弾はパックの形で地面に出て、バッグの空きスロットがあるときだけ拾える。
   // 敵の防具Lvが自分より高ければ、死体を漁るときに交換して次ラウンドにも持ち越す。
   var CONTAINER_TYPES={
     shelf:{name:'棚',w:58,h:42},
@@ -961,21 +962,21 @@
       [1150,940,'shelf'],[330,960,'crate'],[2260,1650,'safe']]
   };
   var SHOP_ITEMS=[
-    {type:1,amount:4,price:300,label:'高貫通弾 +4発'},
-    {type:2,amount:4,price:300,label:'高火力弾 +4発'},
-    {type:0,amount:40,price:100,label:'通常弾 +40発'},
+    {item:'ammoNormal',price:60,label:'通常弾パック（30発）'},
+    {item:'ammoAP',price:150,label:'高貫通弾パック（4発）'},
+    {item:'ammoHF',price:150,label:'高火力弾パック（4発）'},
     {item:'bandage',price:50,label:'包帯（HP+25）'},
     {item:'medkit',price:150,label:'医療キット（HP+60）'},
     {item:'ration',price:40,label:'食料（HP+15）'}
   ];
   var money=0;
-  var bonusAmmo=[0,0,0]; // 商店で買った、次の出撃に上乗せされる弾
 
   // ---- インベントリと回復 ----
-  // バッグは12スロット（1アイテム1スロット）。弾と金銭は自動で入るので枠を使わない。
+  // バッグは12スロット（1アイテム1スロット）。回復も弾パックも1個で1マス埋まる。
   // 重さ合計が8kgを超えると移動が少しずつ遅くなる（最低0.75倍）。
   // 回復: 包帯=3秒でHP+25／医療キット=5秒でHP+60（移動0.6倍・被弾で中断、アイテムは減らない）／
-  // 食料=即時HP+15。弾薬箱=使うと現在の弾種が増える（通常+20／特殊+4）。
+  // 食料=即時HP+15。弾パック: 通常30発／高貫通4発／高火力4発。予備弾はパック残弾の合計で、
+  // リロードでパックから消費し、空になったパックは消えてスロットが空く。
   // 貴重品はレアリティ色で売値が変わり、脱出で自動売却・倒れると失う。
   // INV_CORE_START
   var INV_SLOTS=12,INV_WEIGHT_LIMIT=8;
@@ -984,7 +985,9 @@
     medkit:{name:'医療キット',icon:'🧰',weight:0.8,heal:60,channel:5,color:'#f87171'},
     ration:{name:'食料',icon:'🍞',weight:0.4,heal:15,channel:0,color:'#fbbf24'},
     valuable:{name:'貴重品',icon:'◆',weight:0.5,color:'#e2e8f0'},
-    ammobox:{name:'弾薬箱',icon:'▦',weight:1.0,color:'#7dd3fc'},
+    ammoNormal:{name:'通常弾パック',icon:'▦',weight:0.6,color:'#38bdf8',ammoType:0,packSize:30},
+    ammoAP:{name:'高貫通弾パック',icon:'▦',weight:0.2,color:'#e0f2fe',ammoType:1,packSize:4},
+    ammoHF:{name:'高火力弾パック',icon:'▦',weight:0.2,color:'#fbbf24',ammoType:2,packSize:4},
     cloth:{name:'布',icon:'🧵',weight:0.1,color:'#f9a8d4'},
     scrap:{name:'金属片',icon:'⚙',weight:0.3,color:'#cbd5e1'}
   };
@@ -994,7 +997,68 @@
     {name:'青',color:'#38bdf8',min:300,max:400,weight:1.2},
     {name:'紫',color:'#c084fc',min:450,max:500,weight:2.0}
   ];
-  function startingInventory(){return [{kind:'bandage'},{kind:'bandage'}];}
+  var AMMO_PACK_KINDS=['ammoNormal','ammoAP','ammoHF'];
+  function makeAmmoPack(type,rounds){
+    var kind=AMMO_PACK_KINDS[type];
+    var size=ITEM_DEFS[kind].packSize;
+    var n=rounds===undefined?size:Math.floor(Number(rounds));
+    if(!Number.isFinite(n))n=size;
+    return {kind:kind,rounds:Math.max(0,Math.min(size,n))};
+  }
+  function makeItem(kind){
+    var type=AMMO_PACK_KINDS.indexOf(kind);
+    return type>=0?makeAmmoPack(type):{kind:kind};
+  }
+  function isAmmoPack(item){
+    return !!(item&&ITEM_DEFS[item.kind]&&ITEM_DEFS[item.kind].ammoType!==undefined);
+  }
+  function startingInventory(){
+    return [{kind:'bandage'},{kind:'bandage'},
+      makeAmmoPack(0),makeAmmoPack(0),makeAmmoPack(1),makeAmmoPack(2)];
+  }
+  // 予備弾＝バッグ内パックの残弾合計。draw は古いパックから消費し空パックを消す。
+  function reserveAmmoOf(items,type){
+    var n=0;
+    items.forEach(function(it){
+      if(isAmmoPack(it)&&ITEM_DEFS[it.kind].ammoType===type)n+=it.rounds||0;
+    });
+    return n;
+  }
+  function packCountOf(items,type){
+    var n=0;
+    items.forEach(function(it){
+      if(isAmmoPack(it)&&ITEM_DEFS[it.kind].ammoType===type)n++;
+    });
+    return n;
+  }
+  function drawFromPacks(items,type,need){
+    var drawn=0;
+    for(var i=0;i<items.length&&drawn<need;){
+      var it=items[i];
+      if(isAmmoPack(it)&&ITEM_DEFS[it.kind].ammoType===type&&(it.rounds||0)>0){
+        var take=Math.min(need-drawn,it.rounds);
+        it.rounds-=take;drawn+=take;
+        if(it.rounds<=0){items.splice(i,1);continue;}
+      }
+      i++;
+    }
+    return drawn;
+  }
+  // マガジン超過分などをパックへ戻す。既存パックを上限まで詰め、空きがあれば
+  // 新パックを作る。戻しきれない分は leftover として返す（呼び出し側で保持）。
+  function returnRoundsToPacks(items,type,rounds){
+    var left=rounds,size=ITEM_DEFS[AMMO_PACK_KINDS[type]].packSize;
+    items.forEach(function(it){
+      if(left<=0||!isAmmoPack(it)||ITEM_DEFS[it.kind].ammoType!==type)return;
+      var add=Math.min(size-(it.rounds||0),left);
+      if(add>0){it.rounds+=add;left-=add;}
+    });
+    while(left>0&&items.length<INV_SLOTS){
+      var pack=makeAmmoPack(type,Math.min(size,left));
+      items.push(pack);left-=pack.rounds;
+    }
+    return left;
+  }
   var inventory=startingInventory();
   var groundItems=[]; // 地面に落ちているアイテム {x,y,item}
   var healChannel=null; // {item,kind,progress,duration,rate,lastHp}
@@ -1007,6 +1071,7 @@
   function itemName(item){
     if(!item||!ITEM_DEFS[item.kind])return '';
     if(item.kind==='valuable')return RARITIES[item.rarity||0].name+'の貴重品';
+    if(isAmmoPack(item))return ITEM_DEFS[item.kind].name+'（'+(item.rounds||0)+'発）';
     return ITEM_DEFS[item.kind].name;
   }
   function inventoryWeightOf(items){
@@ -1024,13 +1089,28 @@
   function inventoryCount(kind){
     var n=0;inventory.forEach(function(it){if(it.kind===kind)n++;});return n;
   }
+  function reserveAmmo(type){return reserveAmmoOf(inventory,type);}
+  function packCount(type){return packCountOf(inventory,type);}
+  function hasAnyAmmo(){
+    if(reserveAmmo(0)+reserveAmmo(1)+reserveAmmo(2)>0)return true;
+    return typeof A!=='undefined'&&!!A&&(A.mags[0]+A.mags[1]+A.mags[2]>0);
+  }
+  // A.ammo（プレイヤー予備弾）はパック合計のミラー。パックが変わるたび同期する。
+  function syncPlayerReserve(){
+    if(typeof A==='undefined'||!A||A.side!==0)return;
+    A.ammo=[reserveAmmo(0),reserveAmmo(1),reserveAmmo(2)];
+  }
   function sanitizeInventoryItems(raw){
     if(!Array.isArray(raw))return startingInventory();
     var out=[];
     raw.forEach(function(it){
       if(out.length>=INV_SLOTS||!it||typeof it!=='object')return;
+      if(it.kind==='ammobox')it={kind:'ammoNormal',rounds:20}; // 旧・弾薬箱を通常弾パックへ
       if(!ITEM_DEFS[it.kind])return;
-      if(it.kind==='valuable'){
+      if(isAmmoPack(it)){
+        var pack=makeAmmoPack(ITEM_DEFS[it.kind].ammoType,it.rounds);
+        if(pack.rounds>0)out.push(pack);
+      }else if(it.kind==='valuable'){
         var rarity=Math.max(0,Math.min(3,Math.floor(Number(it.rarity))||0));
         var r=RARITIES[rarity];
         var value=Math.floor(Number(it.value));
@@ -1043,9 +1123,10 @@
   }
   function cloneInventory(items){
     return items.map(function(it){
-      return it.kind==='valuable'
-        ?{kind:'valuable',rarity:it.rarity||0,value:it.value,weight:itemWeight(it)}
-        :{kind:it.kind};
+      if(it.kind==='valuable')
+        return {kind:'valuable',rarity:it.rarity||0,value:it.value,weight:itemWeight(it)};
+      if(isAmmoPack(it))return {kind:it.kind,rounds:it.rounds||0};
+      return {kind:it.kind};
     });
   }
   function rollValuable(regionId){
@@ -1062,10 +1143,10 @@
   }
   // 地域の傾向: 森林=包帯多め／工場跡=医療キット・貴重品／廃墟=貴重品／草原=食料
   var ITEM_DROP_WEIGHTS={
-    grassland:{bandage:12,medkit:4,ration:28,valuable:16,ammobox:18,cloth:14,scrap:8},
-    forest:{bandage:32,medkit:8,ration:16,valuable:8,ammobox:14,cloth:16,scrap:6},
-    ruins:{bandage:12,medkit:8,ration:8,valuable:36,ammobox:14,cloth:10,scrap:12},
-    factory:{bandage:8,medkit:24,ration:4,valuable:28,ammobox:14,cloth:6,scrap:16}
+    grassland:{bandage:12,medkit:4,ration:28,valuable:16,ammoNormal:20,ammoAP:3,ammoHF:3,cloth:14,scrap:8},
+    forest:{bandage:32,medkit:8,ration:16,valuable:8,ammoNormal:14,ammoAP:2,ammoHF:12,cloth:16,scrap:6},
+    ruins:{bandage:12,medkit:8,ration:8,valuable:36,ammoNormal:14,ammoAP:4,ammoHF:4,cloth:10,scrap:12},
+    factory:{bandage:8,medkit:24,ration:4,valuable:28,ammoNormal:14,ammoAP:12,ammoHF:2,cloth:6,scrap:16}
   };
   function rollItemDrop(regionId){
     var table=ITEM_DROP_WEIGHTS[regionId]||ITEM_DROP_WEIGHTS.grassland;
@@ -1074,7 +1155,7 @@
     var roll=rand()*total;
     for(kind in table){
       roll-=table[kind];
-      if(roll<=0)return kind==='valuable'?rollValuable(regionId):{kind:kind};
+      if(roll<=0)return kind==='valuable'?rollValuable(regionId):makeItem(kind);
     }
     return {kind:'bandage'};
   }
@@ -1099,11 +1180,13 @@
       }
       return false;
     }
+    syncPlayerReserve();
     return true;
   }
   function removeInventoryItem(item){
     var i=inventory.indexOf(item);
     if(i>=0)inventory.splice(i,1);
+    syncPlayerReserve();
     return i>=0;
   }
   function renderInventory(){
@@ -1127,7 +1210,7 @@
           var sub=item.kind==='valuable'
             ?'売値 '+item.value+'金・'+itemWeight(item).toFixed(1)+'kg'
             :(def.heal?'HP+'+def.heal+(def.channel?'（'+def.channel+'秒）':'（即時）')
-              :(item.kind==='ammobox'?'現在の弾 +20/+4'
+              :(isAmmoPack(item)?'残り '+(item.rounds||0)+'発'
                 :((item.kind==='cloth'||item.kind==='scrap')?'クラフト素材':'')))
               +'・'+itemWeight(item).toFixed(1)+'kg';
           btn.style.borderColor=color;
@@ -1180,6 +1263,7 @@
     if(started&&!prepOpen){
       groundItems.push({x:A.x+18,y:A.y+14,item:item});
     }
+    syncPlayerReserve();
     invMessage(itemName(item)+'を捨てた。');
     renderInventory();
     saveAccountRecord();
@@ -1202,24 +1286,16 @@
       invMessage(itemName(item)+'：脱出すると'+item.value+'金で売れる。倒れると失う。');
       return;
     }
+    if(isAmmoPack(item)){
+      invMessage(itemName(item)+'：リロードで自動で消費される。予備はこの種類で合計'+reserveAmmo(ITEM_DEFS[item.kind].ammoType)+'発。');
+      return;
+    }
     if(item.kind==='cloth'||item.kind==='scrap'){
       invMessage(itemName(item)+'：拠点のクラフト台で使う素材。');
       return;
     }
     if(!started||prepOpen){
       invMessage('出撃中に使うアイテムだよ。');
-      return;
-    }
-    if(item.kind==='ammobox'){
-      var gain=playerAmmoType===0?20:4;
-      A.ammo[playerAmmoType]+=gain;
-      lootStats.ammoGained[playerAmmoType]+=gain;
-      removeInventoryItem(item);
-      addFloater(A.x,A.y-64,'+'+AMMO_TYPES[playerAmmoType].name+gain+'発','#7dd3fc',1.5);
-      invMessage('弾薬箱を使った：'+AMMO_TYPES[playerAmmoType].name+'+'+gain+'発');
-      sfxLoot();
-      if(invOpen)renderInventory();
-      saveAccountRecord();
       return;
     }
     // 回復系
@@ -1294,14 +1370,14 @@
   }
 
   // ---- クラフトとクエスト ----
-  // 素材（布・金属片）は収納・死体から出る。クラフト台で回復・弾薬箱・特殊弾に変える。
+  // 素材（布・金属片）は収納・死体から出る。クラフト台で回復・弾パックに変える。
   // BASE_CORE2_START
   var CRAFT_RECIPES=[
     {id:'bandage',label:'包帯',cost:{cloth:2},product:{kind:'bandage'}},
     {id:'medkit',label:'医療キット',cost:{cloth:2,scrap:1},product:{kind:'medkit'}},
-    {id:'ammobox',label:'弾薬箱',cost:{scrap:2},product:{kind:'ammobox'}},
-    {id:'ap',label:'高貫通弾 +4（次回出撃に上乗せ）',cost:{scrap:2},bonusType:1,bonusAmount:4},
-    {id:'hf',label:'高火力弾 +4（次回出撃に上乗せ）',cost:{scrap:2},bonusType:2,bonusAmount:4}
+    {id:'ammoNormal',label:'通常弾パック（30発）',cost:{scrap:2},product:{kind:'ammoNormal'}},
+    {id:'ap',label:'高貫通弾パック（4発）',cost:{scrap:2},product:{kind:'ammoAP'}},
+    {id:'hf',label:'高火力弾パック（4発）',cost:{scrap:2},product:{kind:'ammoHF'}}
   ];
   function craftCostText(recipe){
     return Object.keys(recipe.cost).map(function(k){
@@ -1309,12 +1385,13 @@
     }).join(' + ');
   }
   function canCraftWith(items,recipe){
-    if(recipe.product&&items.length>=INV_SLOTS)return false;
+    var costCount=Object.keys(recipe.cost).reduce(function(n,k){return n+recipe.cost[k];},0);
+    if(recipe.product&&items.length-costCount+1>INV_SLOTS)return false;
     return Object.keys(recipe.cost).every(function(k){
       return items.filter(function(it){return it.kind===k;}).length>=recipe.cost[k];
     });
   }
-  function craftWith(items,bonus,recipe){
+  function craftWith(items,recipe){
     if(!canCraftWith(items,recipe))return false;
     Object.keys(recipe.cost).forEach(function(k){
       var need=recipe.cost[k];
@@ -1322,8 +1399,7 @@
         if(items[i].kind===k){items.splice(i,1);need--;}
       }
     });
-    if(recipe.product)items.push({kind:recipe.product.kind});
-    if(recipe.bonusType!==undefined)bonus[recipe.bonusType]+=recipe.bonusAmount;
+    if(recipe.product)items.push(makeItem(recipe.product.kind));
     return true;
   }
   // クエスト: ボードに3件提示、最大3件まで受注。達成したらボードで報酬を受け取る。
@@ -1339,7 +1415,7 @@
       q.rewardMoney=300+Math.floor(rand()*4)*100;
     }else if(type==='valuable'){q.target=[300,500,800][Math.floor(rand()*3)];q.rewardMoney=250+Math.floor(q.target/2);}
     else{q.target=3+Math.floor(rand()*5);q.rewardMoney=150+q.target*40;}
-    if(rand()<0.35){q.rewardItem=['bandage','medkit','ration','ammobox'][Math.floor(rand()*4)];}
+    if(rand()<0.35){q.rewardItem=['bandage','medkit','ration','ammoNormal'][Math.floor(rand()*4)];}
     return q;
   }
   function questText(q){
@@ -1360,7 +1436,7 @@
       progress:Math.max(0,Math.min(10000,Math.floor(Number(raw.progress))||0)),
       region:['grassland','ruins','forest','factory'].indexOf(raw.region)>=0?raw.region:null,
       rewardMoney:Math.max(0,Math.min(100000,Math.floor(Number(raw.rewardMoney))||0)),
-      rewardItem:ITEM_DEFS[raw.rewardItem]?raw.rewardItem:null};
+      rewardItem:raw.rewardItem==='ammobox'?'ammoNormal':(ITEM_DEFS[raw.rewardItem]?raw.rewardItem:null)};
     if(q.type==='escapeRegion'&&!q.region)q.region='grassland';
     q.progress=Math.min(q.progress,q.target);
     return q;
@@ -1413,7 +1489,7 @@
     questState.active.splice(i,1);
     money+=q.rewardMoney;
     lootStats.moneyEarned+=q.rewardMoney;
-    if(q.rewardItem)inventory.push({kind:q.rewardItem});
+    if(q.rewardItem){inventory.push(makeItem(q.rewardItem));syncPlayerReserve();}
     ensureQuestOffers();
     saveAccountRecord();
     return q;
@@ -1427,28 +1503,36 @@
   var containers=[],corpses=[],searching=null;
   function randInt(a,b){return a+Math.floor(rand()*(b-a+1));}
   function rollContainerContents(regionId,type){
-    var ammo=[0,0,0],gain=0;
+    // 弾はパックの形で出る（通常はよく出る、特殊は地域傾向: 工場跡=高貫通／森林=高火力）。
+    var gain=0,packs=[];
     if(regionId==='ruins'){
-      ammo[0]=randInt(10,25);gain=randInt(15,35)*10;
-      if(rand()<0.4)ammo[rand()<0.5?1:2]+=randInt(2,4);
+      gain=randInt(15,35)*10;
+      if(rand()<0.55)packs.push(makeAmmoPack(0,randInt(15,30)));
+      if(rand()<0.25)packs.push(makeAmmoPack(rand()<0.5?1:2,randInt(2,4)));
     }else if(regionId==='forest'){
-      ammo[0]=randInt(10,20);ammo[2]=randInt(4,8);gain=randInt(5,12)*10;
-      if(rand()<0.2)ammo[1]+=randInt(2,3);
+      gain=randInt(5,12)*10;
+      if(rand()<0.55)packs.push(makeAmmoPack(0,randInt(10,30)));
+      if(rand()<0.45)packs.push(makeAmmoPack(2,randInt(2,4)));
+      if(rand()<0.12)packs.push(makeAmmoPack(1,randInt(1,3)));
     }else if(regionId==='factory'){
-      ammo[0]=randInt(10,20);ammo[1]=randInt(4,8);gain=randInt(5,12)*10;
-      if(rand()<0.2)ammo[2]+=randInt(2,3);
+      gain=randInt(5,12)*10;
+      if(rand()<0.55)packs.push(makeAmmoPack(0,randInt(10,30)));
+      if(rand()<0.45)packs.push(makeAmmoPack(1,randInt(2,4)));
+      if(rand()<0.12)packs.push(makeAmmoPack(2,randInt(1,3)));
     }else{ // 草原
-      ammo[0]=randInt(20,40);gain=randInt(3,9)*10;
-      if(rand()<0.25)ammo[rand()<0.5?1:2]+=randInt(2,4);
+      gain=randInt(3,9)*10;
+      if(rand()<0.7)packs.push(makeAmmoPack(0,randInt(15,30)));
+      if(rand()<0.15)packs.push(makeAmmoPack(rand()<0.5?1:2,randInt(2,4)));
     }
-    if(type==='safe'){gain=Math.round(gain*1.8/10)*10;ammo[0]=Math.ceil(ammo[0]*0.5);}
-    else if(type==='crate'){ammo[0]+=10;gain=Math.round(gain*0.7/10)*10;}
+    if(type==='safe'){gain=Math.round(gain*1.8/10)*10;packs=packs.slice(0,1);}
+    else if(type==='crate'){gain=Math.round(gain*0.7/10)*10;
+      if(rand()<0.5)packs.push(makeAmmoPack(0,randInt(10,30)));}
     else if(type==='locker'){
-      if(regionId==='forest')ammo[2]+=2;
-      else if(regionId==='factory')ammo[1]+=2;
-      else ammo[rand()<0.5?1:2]+=2;
+      if(regionId==='forest')packs.push(makeAmmoPack(2,randInt(2,4)));
+      else if(regionId==='factory')packs.push(makeAmmoPack(1,randInt(2,4)));
+      else if(rand()<0.5)packs.push(makeAmmoPack(rand()<0.5?1:2,randInt(2,4)));
     }
-    return {ammo:ammo,money:Math.max(20,gain),items:rollItemDrops(regionId,false)};
+    return {money:Math.max(20,gain),items:packs.concat(rollItemDrops(regionId,false))};
   }
   function spawnContainers(){
     var layout=CONTAINER_LAYOUTS[loadout.region]||CONTAINER_LAYOUTS.grassland;
@@ -1460,7 +1544,6 @@
   function lootData(){
     return {
       money:money,
-      bonusAmmoPending:{normal:bonusAmmo[0],highPenetration:bonusAmmo[1],highFire:bonusAmmo[2]},
       containersSearched:lootStats.containersSearched,
       corpsesLooted:lootStats.corpsesLooted,
       totalLooted:lootStats.containersSearched+lootStats.corpsesLooted,
@@ -1475,7 +1558,9 @@
       corpsesRemaining:corpses.filter(function(c){return !c.looted;}).length,
       inventory:{slots:inventory.length,weightKg:Math.round(inventoryWeight()*10)/10,
         bandages:inventoryCount('bandage'),medkits:inventoryCount('medkit'),
-        rations:inventoryCount('ration'),ammoBoxes:inventoryCount('ammobox'),
+        rations:inventoryCount('ration'),
+        ammoPacks:[0,1,2].map(function(t){return packCount(t);}),
+        reserveRounds:[0,1,2].map(function(t){return reserveAmmo(t);}),
         valuables:inventoryCount('valuable'),
         valuablesValue:inventory.reduce(function(sum,it){
           return sum+(it.kind==='valuable'?it.value:0);},0)},
@@ -1525,15 +1610,6 @@
     var target=searching.target,obj=target.obj;
     searching=null;
     var parts=[],floats=[];
-    obj.contents.ammo.forEach(function(n,t){
-      if(n>0){
-        A.ammo[t]+=n;
-        lootStats.ammoGained[t]+=n;
-        parts.push(AMMO_TYPES[t].name+n+'発');
-        floats.push({text:'+'+AMMO_TYPES[t].name+n,
-          color:t===0?'#7dd3fc':(t===1?'#e0f2fe':'#fbbf24')});
-      }
-    });
     if(obj.contents.money>0){
       money+=obj.contents.money;
       lootStats.moneyEarned+=obj.contents.money;
@@ -1543,6 +1619,7 @@
     (obj.contents.items||[]).forEach(function(item,i){
       lootStats.itemsFound++;
       if(addInventoryItem(item,true)){
+        if(isAmmoPack(item))lootStats.ammoGained[ITEM_DEFS[item.kind].ammoType]+=item.rounds||0;
         parts.push(itemName(item));
         floats.push({text:'+'+itemName(item),
           color:item.kind==='valuable'?RARITIES[item.rarity||0].color:ITEM_DEFS[item.kind].color});
@@ -1578,6 +1655,7 @@
     setStatus(target.label.replace(/を(調べる|漁る)$/,'')
       +'を漁った：'+(parts.length?parts.join('、'):'何もなかった')
       +'。所持金 '+money+'金。');
+    syncPlayerReserve();
     if(A.mags[playerAmmoType]<=0&&A.ammo[playerAmmoType]>0)startReload(A,false);
     saveAccountRecord();
   }
@@ -1809,7 +1887,16 @@
   function capMags(agent){
     var mag=agentWeapon(agent).mag;
     for(var t=0;t<3;t++){
-      if(agent.mags[t]>mag){agent.ammo[t]+=agent.mags[t]-mag;agent.mags[t]=mag;}
+      if(agent.mags[t]<=mag)continue;
+      var excess=agent.mags[t]-mag;
+      if(agent.side===0){
+        // 超過分はバッグのパックへ戻す。戻しきれない分はマガジンに残す（失わない）。
+        var leftover=returnRoundsToPacks(inventory,t,excess);
+        agent.mags[t]=mag+leftover;
+        syncPlayerReserve();
+      }else{
+        agent.ammo[t]+=excess;agent.mags[t]=mag;
+      }
     }
   }
   function cancelReload(agent){agent.reloading=0;}
@@ -1821,8 +1908,9 @@
       if(manual&&agent===A)setStatus('マガジンは満タンだ（'+agent.mags[type]+'/'+weapon.mag+'発）。');
       return false;
     }
+    if(agent===A)syncPlayerReserve();
     if(agent.ammo[type]<=0){
-      if(manual&&agent===A)setStatus(AMMO_TYPES[type].name+'の予備弾がない。収納や死体を漁ろう。');
+      if(manual&&agent===A)setStatus(AMMO_TYPES[type].name+'のパックがない。収納や死体を漁るか、拠点の弾薬箱で受け取ろう。');
       return false;
     }
     agent.reloading=weapon.reload;
@@ -1844,9 +1932,17 @@
     if(agent.reloading>0)return;
     agent.reloading=0;
     var type=agent.reloadType,weapon=agentWeapon(agent);
-    var take=Math.min(weapon.mag-agent.mags[type],agent.ammo[type]);
+    var need=Math.max(0,weapon.mag-agent.mags[type]);
+    var take;
+    if(agent.side===0){
+      take=drawFromPacks(inventory,type,need); // パックから消費、空パックは消える
+      syncPlayerReserve();
+      saveAccountRecord();
+    }else{
+      take=Math.min(need,agent.ammo[type]);
+      agent.ammo[type]-=take;
+    }
     agent.mags[type]+=take;
-    agent.ammo[type]-=take;
     if(agent===A)addFloater(A.x,A.y-52,'リロード完了 '+agent.mags[type]+'/'+weapon.mag,'#fde68a',0.9);
   }
   var seed=1234567;
@@ -2161,30 +2257,35 @@
     this.seekGrass=loadout.region!=='factory'&&rand()<grassChance; // 草むらのない工場跡では潜伏しない
     this.grassWait=0;
     this.trail=[];
-    // 装備・弾: プレイヤーは準備フェーズで選んだ装備（loadout）を毎ラウンド引き継ぎ、
+    // 装備・弾: プレイヤーの予備弾はバッグ内の弾パック。マガジンは種類ごとに
+    // 持ち越し（アカウントにも保存）、出撃時にパックから不足分だけ補充する。
     // AIは防具Lv0〜3をランダムに引いて弾も通常120／高貫通8／高火力8で補充する。
     // 高火力弾の貫通力（条件B: 1か2）は両者とも毎ラウンド抽選する。
     // 相手防具の推定範囲もリセットして試し撃ちから始める。
+    var weapon=agentWeapon(this);
     if(this.side===0){
       this.armorLevel=loadout.armor;
-      this.ammo=loadout.ammo.slice();
+      if(!Array.isArray(this.mags))this.mags=[0,0,0];
+      capMags(this);
+      for(var pt=0;pt<3;pt++){
+        var need=Math.max(0,weapon.mag-this.mags[pt]);
+        if(need>0)this.mags[pt]+=drawFromPacks(inventory,pt,need);
+      }
+      this.ammo=[reserveAmmo(0),reserveAmmo(1),reserveAmmo(2)];
     }else{
       this.armorLevel=rollEnemyArmor(); // 難易度で防具分布が変わる
       this.ammo=AMMO_TYPES.map(function(t){return t.count;});
-    }
-    // マガジンへ装填する（残りが予備弾）。特殊弾は配分がマガジン容量未満なら
-    // 全弾がマガジンに入り、予備は0になる。
-    var weapon=agentWeapon(this);
-    this.mags=[0,0,0];
-    for(var mt=0;mt<3;mt++){
-      var load=Math.min(weapon.mag,this.ammo[mt]);
-      this.mags[mt]=load;this.ammo[mt]-=load;
+      this.mags=[0,0,0];
+      for(var mt=0;mt<3;mt++){
+        var load=Math.min(weapon.mag,this.ammo[mt]);
+        this.mags[mt]=load;this.ammo[mt]-=load;
+      }
     }
     this.armorLevelInitial=this.armorLevel;
     if(countEquipment)this.armorAssigned[this.armorLevel]++;
     this.armorNonPenHits=0; // 自分の防具が受けた貫通しない命中（8発で1段階低下）
     this.highFirePen=1+Math.floor(rand()*2);
-    // 配分で0発の種類があるので、残弾（マガジン+予備）のある最初の種類から始める
+    // パックもマガジンもない種類があるので、残弾のある最初の種類から始める
     this.currentAmmo=0;
     while(this.currentAmmo<2&&totalAmmo(this,this.currentAmmo)<=0)this.currentAmmo++;
     this.prevAmmoType=-1;
@@ -2364,7 +2465,7 @@
       +'（'+(applied>0?'+':'')+applied+'：'+reasons.join('、')+'）。';
   }
   var playerWeapon=loadout.weapon; // 準備フェーズで選んだ武器
-  var playerAmmoType=0; // 選択中の弾（0:通常 1:高貫通 2:高火力）。毎ラウンド配分のある最初の種類に戻る
+  var playerAmmoType=0; // 選択中の弾（0:通常 1:高貫通 2:高火力）。毎ラウンド残弾のある最初の種類に戻る
   var prepOpen=false,prepMode='initial'; // 準備フェーズ表示中か／initial・restart・change
   var floaters=[]; // 与ダメージ等の浮き文字（試し撃ちで防具を推定する手がかり）
   function addFloater(x,y,text,color,life){
@@ -2631,8 +2732,8 @@
     // 脱出口は出撃ごとにランダム配置し直してロックする
     exits=spawnExits();escapeUnlocked=false;allCleared=false;
     escapeNeedKills=Math.ceil(currentEnemyCount()/2);
-    // 金銭と商店の購入分（bonusAmmo）は保持する
-    // 弾の選択は毎ラウンド配分のある最初の種類に戻す（通常弾があれば試し撃ちから）
+    // 金銭・バッグ（弾パック含む）・マガジン残弾は保持する
+    // 弾の選択は毎ラウンド残弾のある最初の種類に戻す（通常弾があれば試し撃ちから）
     playerAmmoType=A.currentAmmo;
     floaters=[];
     if(winner){
@@ -3895,11 +3996,18 @@
         armorLevel:en.armorLevel,armorNonPenHits:en.armorNonPenHits,
         looted:false,
         contents:{
-          ammo:[Math.min(40,Math.ceil(totalAmmo(en,0)*0.3)),
-                Math.min(4,Math.ceil(totalAmmo(en,1)/2)),
-                Math.min(4,Math.ceil(totalAmmo(en,2)/2))],
           money:randInt(8,20)*10+en.armorLevel*40,
-          items:rollItemDrops(loadout.region,true)
+          items:(function(){
+            var drops=rollItemDrops(loadout.region,true);
+            // 敵の残弾の一部が弾パックの形で残る
+            var n0=Math.min(30,Math.ceil(totalAmmo(en,0)*0.3));
+            if(n0>0&&rand()<0.75)drops.push(makeAmmoPack(0,n0));
+            [1,2].forEach(function(t){
+              var n=Math.min(4,Math.ceil(totalAmmo(en,t)/2));
+              if(n>0&&rand()<0.5)drops.push(makeAmmoPack(t,n));
+            });
+            return drops;
+          })()
         }
       });
     });
@@ -5041,7 +5149,7 @@
         +'<div class="csub">素材：'+craftCostText(recipe)
         +(ok?'':('（'+(full?'バッグがいっぱい':lack)+'）'))+'</div>';
       btn.addEventListener('click',function(){
-        if(craftWith(inventory,bonusAmmo,recipe)){
+        if(craftWith(inventory,recipe)){ syncPlayerReserve();
           sfxLoot();
           setStatus('クラフト台で'+recipe.label+'を作った。');
           renderCraft();renderPrep();saveAccountRecord();
@@ -5438,7 +5546,7 @@
       ctx.fillText('['+(playerAmmoType+1)+'] '+AMMO_TYPES[playerAmmoType].name,bpX+14,bpY+70);
       ctx.fillStyle='rgba(255,255,255,.58)';ctx.font='11px sans-serif';
       ctx.fillText('貫通'+ammoPenetration(A,playerAmmoType),bpX+14,bpY+88);
-      var reserveText='/ '+A.ammo[playerAmmoType];
+      var reserveText='/ '+A.ammo[playerAmmoType]+' (×'+packCount(playerAmmoType)+')';
       ctx.font='bold 16px sans-serif';
       var reserveW=measureCached(reserveText);
       ctx.textAlign='right';
@@ -5454,7 +5562,7 @@
       var otherX=bpX+14;
       [0,1,2].forEach(function(type){
         if(type===playerAmmoType)return;
-        var label='['+(type+1)+'] '+AMMO_TYPES[type].short+' '+A.mags[type]+'/'+A.ammo[type];
+        var label='['+(type+1)+'] '+AMMO_TYPES[type].short+' '+A.mags[type]+'/'+A.ammo[type]+' ×'+packCount(type);
         ctx.fillStyle=totalAmmo(A,type)>0?ammoColors[type]:'rgba(148,163,184,.55)';
         ctx.fillText(label,otherX,bpY+103);
         otherX+=measureCached(label)+16;
@@ -5541,7 +5649,8 @@
   function updateHud(){
     refreshRepresentative();
     // 弾数・弾種はキャンバス内HUDに描画する。スマホ用弾ボタンだけ同期する。
-    var ammoLabel='弾 '+AMMO_TYPES[playerAmmoType].short+'<br>'+A.mags[playerAmmoType]+'/'+A.ammo[playerAmmoType];
+    syncPlayerReserve();
+    var ammoLabel='弾 '+AMMO_TYPES[playerAmmoType].short+'<br>'+A.mags[playerAmmoType]+'/'+A.ammo[playerAmmoType]+' ×'+packCount(playerAmmoType);
     if(ammoLabel!==updateHud._last){updateHud._last=ammoLabel;ammoBtn.innerHTML=ammoLabel;}
   }
 
@@ -5683,22 +5792,7 @@
   // 対戦中の「装備変更」からも戻れて、その場合は出撃で今のラウンドを
   // 仕切り直す（勝敗とAIの学習は保持）。選んだ装備は次ラウンドにも引き継がれる。
   function cloneLoadout(lo){
-    return {weapon:lo.weapon,armor:lo.armor,ammo:lo.ammo.slice(),
-      region:lo.region||'grassland'};
-  }
-  function draftAmmoMax(type){
-    if(type===0)return 120;
-    return 16-prepDraft.ammo[type===1?2:1]; // 特殊弾は合計16発まで
-  }
-  function draftAmmoMin(type){
-    // 最低1種類は残す: 他が全部0ならこの種類は1発未満にできない
-    var others=prepDraft.ammo.reduce(function(sum,v,i){return i===type?sum:sum+v;},0);
-    return others>0?0:1;
-  }
-  function setDraftAmmo(type,value){
-    if(!prepDraft)return;
-    prepDraft.ammo[type]=clamp(Math.round(value),draftAmmoMin(type),draftAmmoMax(type));
-    renderPrep();
+    return {weapon:lo.weapon,armor:lo.armor,region:lo.region||'grassland'};
   }
   var difficultyEl=document.getElementById('va-prep-difficulty');
   function renderDifficultyBoard(){
@@ -5741,32 +5835,28 @@
       btn.classList.toggle('selected',selected);
       btn.setAttribute('aria-pressed',selected?'true':'false');
     });
+    syncPlayerReserve();
     prepAmmoControls.forEach(function(c,type){
-      var value=prepDraft.ammo[type];
-      c.count.innerHTML=value+'<small> 発</small>';
-      c.slider.max=draftAmmoMax(type);
-      if(Number(c.slider.value)!==value)c.slider.value=value;
-      c.minus.disabled=value<=draftAmmoMin(type);
-      c.plus.disabled=value>=draftAmmoMax(type);
+      c.count.innerHTML='パック×'+packCount(type)+'<small>（予備'+reserveAmmo(type)
+        +'発・マガジン'+A.mags[type]+'発）</small>';
+      c.take.disabled=inventory.length>=INV_SLOTS;
+      c.take.textContent=inventory.length>=INV_SLOTS?'バッグがいっぱい'
+        :ITEM_DEFS[AMMO_PACK_KINDS[type]].name+'を受け取る（無料）';
     });
-    var special=prepDraft.ammo[1]+prepDraft.ammo[2];
-    prepFrame.textContent='通常弾 '+prepDraft.ammo[0]+'/120発・特殊弾 合計 '+special+'/16発（残り枠 '+(16-special)+'発）';
-    var bonusText=bonusAmmo.some(function(v){return v>0;})
-      ?' / 購入分 通常+'+bonusAmmo[0]+'・高貫通+'+bonusAmmo[1]+'・高火力+'+bonusAmmo[2]+'発'
-      :'';
+    prepFrame.textContent='弾はバッグのパックで持つ（1パック1マス）。バッグ '
+      +inventory.length+'/'+INV_SLOTS+'スロット・空き '+(INV_SLOTS-inventory.length)+'マス';
     prepSummary.textContent='選択中：'+loadoutSummary(prepDraft)
-      +' / 所持金 '+money+'金'+bonusText;
+      +' / 所持金 '+money+'金';
     baseMoneyEl.textContent='所持金 '+money+'金';
     shopMoneyEl.textContent='所持金 '+money+'金';
     shopBtns.forEach(function(btn,i){
       var item=SHOP_ITEMS[i];
-      var bagFull=item.item&&inventory.length>=INV_SLOTS;
+      var bagFull=inventory.length>=INV_SLOTS;
       btn.disabled=money<item.price||bagFull;
       btn.querySelector('.sown').textContent=money<item.price
         ?'所持金不足（あと'+(item.price-money)+'金）'
-        :(item.item
-          ?(bagFull?'バッグがいっぱい':'所持 '+inventoryCount(item.item)+'個・バッグ '+inventory.length+'/'+INV_SLOTS)
-          :('購入分：+'+bonusAmmo[item.type]+'発'));
+        :(bagFull?'バッグがいっぱい'
+          :'所持 '+inventoryCount(item.item)+'個・バッグ '+inventory.length+'/'+INV_SLOTS);
     });
     prepRound.textContent='第'+rounds+'ラウンド（難易度Lv'+difficultyLevel()+'・敵の数と性格は不明）';
     renderDifficultyBoard();
@@ -5785,17 +5875,16 @@
     baseArmorRingEl.setAttribute('stroke-dasharray',
       (prepDraft.armor/4*ringC)+' '+ringC);
     baseArmorRingEl.style.opacity=prepDraft.armor>0?'1':'0';
-    baseAmmoEl.textContent='通常'+prepDraft.ammo[0]+'・高貫通'+prepDraft.ammo[1]
-      +'・高火力'+prepDraft.ammo[2]+'発'
-      +(bonusAmmo.some(function(v){return v>0;})
-        ?'（購入分 +'+bonusAmmo[0]+'/+'+bonusAmmo[1]+'/+'+bonusAmmo[2]+'）':'');
+    baseAmmoEl.textContent='弾パック 通常×'+packCount(0)+'（'+reserveAmmo(0)+'発）'
+      +'・高貫通×'+packCount(1)+'（'+reserveAmmo(1)+'発）'
+      +'・高火力×'+packCount(2)+'（'+reserveAmmo(2)+'発）';
     baseMissionEl.textContent='難易度Lv'+difficultyLevel()+'・敵の数は不明';
-    var hasAmmo=prepDraft.ammo.some(function(v){return v>0;});
+    var hasAmmo=hasAnyAmmo();
     sortieBtn.disabled=portraitBlocked||!hasAmmo;
     var doorInfo=document.getElementById('va-door-info');
     if(doorInfo)doorInfo.textContent='難易度Lv'+difficultyLevel()
       +'。敵の数・性格・防具は不明。脱出口は条件を満たすと開く。'
-      +(hasAmmo?'':'弾が1種類もないので出撃できない。弾薬箱で配分しよう。');
+      +(hasAmmo?'':'弾がまったくないので出撃できない。弾薬箱で弾パックを受け取ろう。');
     updateAccountSummary();
     saveAccountRecord();
   }
@@ -5828,30 +5917,22 @@
   }
   sortieBtn.addEventListener('click',function(){
     if(portraitBlocked||!prepDraft)return; // 縦画面では出撃できない
-    if(!prepDraft.ammo.some(function(v){return v>0;})){
-      setStatus('弾が1種類もない。最低1種類は残そう。');
+    if(!hasAnyAmmo()){
+      setStatus('弾がまったくない。弾薬箱で弾パックを受け取ろう。');
       return;
     }
     var mode=prepMode;
     loadout=cloneLoadout(prepDraft);
     prepDraft=null;
     selectWeapon(loadout.weapon);
-    resetRound(null); // 選んだ装備でラウンド開始（AIの装備と高火力貫通は抽選）
-    var appliedBonus='';
-    if(bonusAmmo.some(function(v){return v>0;})){
-      // 商店で買った弾は予備弾に上乗せ（特殊弾16発枠の外）
-      bonusAmmo.forEach(function(n,t){A.ammo[t]+=n;});
-      appliedBonus=' 商店の購入分 通常+'+bonusAmmo[0]+'・高貫通+'+bonusAmmo[1]
-        +'・高火力+'+bonusAmmo[2]+'発を上乗せした。';
-      bonusAmmo=[0,0,0];
-    }
+    resetRound(null); // 選んだ装備でラウンド開始（マガジンは弾パックから補充）
     saveAccountRecord();
     beginPlay();
     setStatus((mode==='change'
         ?'装備を変更して第'+rounds+'ラウンドを仕切り直した。'
         :(mode==='restart'?'出撃。敵の学習はリセット済み。':(mode==='return'?'再出撃。敵はあなたの癖を覚えている。':'出撃。敵はまだあなたの癖を知らない。')))
       +' あなたの装備は'+loadoutSummary(loadout)+'、高火力弾の貫通力は'+A.highFirePen
-      +'。敵の数と性格は不明。敵の防具は通常弾の試し撃ちで推定しよう。'+appliedBonus
+      +'。敵の数と性格は不明。敵の防具は通常弾の試し撃ちで推定しよう。'
       +'収納や倒した敵はEキーで漁れる（所持金 '+money+'金）。'
       +'脱出口はマップの端寄りに2か所（ミニマップの赤い印）。'
       +'条件を満たすと開き、開いたらEキーで脱出して拠点に戻れる。'
@@ -5888,14 +5969,14 @@
     // リスタートは敵の学習だけを初期化し、アカウントの記録は保持する
     // （データ保存版と同じ扱い。所持金・戦績・難易度などを消さない）。
     var kept={
-      money:money,bonusAmmo:bonusAmmo.slice(),lootStats:lootStats,
+      money:money,mags:A.mags.slice(),lootStats:lootStats,
       escapes:escapeStats.escapes,kills:totalKills,rounds:rounds,
       wins:A.wins,losses:brain.wins,quests:JSON.parse(JSON.stringify(questState)),
       difficulty:{level:difficulty.level,enabled:difficulty.enabled,
         history:difficulty.history.slice()}
     };
     restartMatch('リスタート。敵の学習だけリセットした。記録は残っている。');
-    money=kept.money;bonusAmmo=kept.bonusAmmo;lootStats=kept.lootStats;
+    money=kept.money;A.mags=kept.mags;lootStats=kept.lootStats;
     escapeStats={escapes:kept.escapes};totalKills=kept.kills;rounds=kept.rounds;
     A.wins=kept.wins;brain.wins=kept.losses;difficulty=kept.difficulty;
     questState=kept.quests;ensureQuestOffers();
@@ -5955,14 +6036,14 @@
     {title:'拠点での準備',items:[
       '拠点は<b>WASD・矢印キー</b>（スマホはスティック）で自由に歩ける。設備の前で<b>E</b>（スマホは調べるボタン）を押すと開く。',
       '<b>武器庫</b>：武器6種から1つ選ぶ。<b>防具棚</b>：防具Lv0〜3（貫通しない命中8発で1段階壊れる）。',
-      '<b>弾薬箱</b>：通常弾は最大120発、特殊弾（高貫通＋高火力）は合計16発まで。0発の種類も可（最低1種類は残す）。',
+      '<b>弾薬箱</b>：弾パック（通常30発／高貫通4発／高火力4発）を無料で受け取れる。1パックでバッグ1マス埋まるので、持てる上限はバッグの空き次第。',
       '<b>作戦ボード</b>：難易度の自動調整ON/OFF。敵の数は分からない。',
-      '<b>商店</b>：金銭で弾や回復を買う。購入した弾は次の出撃に上乗せ（16発枠の外）。',
+      '<b>商店</b>：金銭で弾パックや回復を買う（通常弾パック60金・特殊弾パック150金）。買った物はバッグに入る。',
       '準備ができたら<b>出撃ドア</b>で行き先（草原・廃墟・森林・工場跡）を選ぶと出撃。敵の性格・装備はランダム。'
     ]},
     {title:'クラフトとクエスト',items:[
       '収納や死体からは素材の<b>布</b>と<b>金属片</b>も出る。バッグに入れて持ち帰ろう。',
-      '<b>クラフト台</b>：包帯=布×2、医療キット=布×2+金属片×1、弾薬箱=金属片×2、高貫通弾+4／高火力弾+4（次回出撃に上乗せ）=金属片×2。',
+      '<b>クラフト台</b>：包帯=布×2、医療キット=布×2+金属片×1、通常弾パック／高貫通弾パック／高火力弾パック=金属片×2。',
       '<b>クエストボード</b>：3件提示され、最大3件まで受注できる（敵を倒す・指定地域から脱出・貴重品を持ち帰る・収納を漁る）。',
       '達成したらボードに戻って報酬（金銭やアイテム）を受け取る。進行はアカウントに保存される。'
     ]},
@@ -5982,18 +6063,18 @@
     ]},
     {title:'漁りと脱出',items:[
       '収納（棚・木箱・金庫・ロッカー）と倒した敵の死体は、近づいて<b>E</b>で1.5秒かけて漁れる。動いたり被弾したりすると中断。',
-      '中身は弾薬と金銭。地域で傾向が変わる（廃墟は金銭、森林は高火力弾、工場跡は高貫通弾が多め）。',
+      '中身は弾パックと金銭。地域で傾向が変わる（廃墟は金銭、森林は高火力弾パック、工場跡は高貫通弾パックが多め）。バッグがいっぱいだと地面に残る。',
       '敵の防具が自分より高ければ、死体から交換できる。',
       '<b>脱出口</b>は2か所。条件を満たすと開き、開いたら<b>E</b>で脱出して拠点へ戻る。',
       '全員倒しても即終了にはならない。自由に漁ってから脱出しよう。倒れたら敗北で拠点へ戻る。'
     ]},
     {title:'バッグと回復',items:[
-      '<b>Tab / I</b>（スマホはバッグボタン）でバッグを開く。開いている間は一時停止。12スロットで、弾と金銭は枠を使わない。',
+      '<b>Tab / I</b>（スマホはバッグボタン）でバッグを開く。開いている間は一時停止。12スロットで、回復アイテムも弾パックも1個で1マス埋まる。',
       '<b>4</b> 包帯（3秒でHP+25）／<b>5</b> 医療キット（5秒でHP+60）／<b>6</b> 食料（即時HP+15）。回復中は移動0.6倍で撃てず、被弾で中断する（アイテムは減らない）。バッグ内のクリックでも使える。',
-      '<b>弾薬箱</b>を使うと現在の弾種が増える（通常+20／特殊+4）。',
-      '収納や死体からは回復・弾薬箱・<b>貴重品</b>も出る。バッグがいっぱいだと地面に残り、<b>E</b>で拾える。',
+      '<b>弾パック</b>は通常30発／高貫通4発／高火力4発。予備弾はパック残弾の合計で、リロードで自動で消費され、空のパックは消えてマスが空く。マガジンの残弾は次回出撃にも持ち越す。',
+      '収納や死体からは回復・弾パック・<b>貴重品</b>も出る。バッグがいっぱいだと地面に残り、<b>E</b>で拾える。',
       '重さ<b>8kg</b>を超えると少しずつ遅くなる（最低0.75倍）。貴重品は色で売値が変わり（白100〜150・緑180〜260・青300〜400・紫450〜500金）、脱出で自動売却、倒れると失う。',
-      '商店で包帯50金・医療キット150金・食料40金で買える。バッグの中身はアカウントに保存される。'
+      '商店で包帯50金・医療キット150金・食料40金、弾パックも買える。バッグの中身はアカウントに保存される。'
     ]},
     {title:'難易度',items:[
       '難易度は<b>Lv1〜10</b>（初期Lv5）。作戦ボードで自動調整のON/OFFができる（OFFはLv5固定）。',
@@ -6102,30 +6183,24 @@
     var row=document.createElement('div');
     row.className='va-prep-ammo-row';
     row.innerHTML='<div class="va-prep-ammo-top">'
-      +'<div class="va-prep-ammo-name">'+t.name+' <span class="afeat">'+AMMO_FEATS[type]+'</span></div>'
-      +'<div class="va-prep-stepper">'
-      +'<button type="button" class="va-prep-step" aria-label="'+t.name+'を減らす">−</button>'
-      +'<div class="va-prep-count"></div>'
-      +'<button type="button" class="va-prep-step" aria-label="'+t.name+'を増やす">＋</button>'
-      +'</div></div>'
-      +'<input type="range" min="0" max="'+(type===0?120:16)+'" step="'+(type===0?5:1)
-      +'" aria-label="'+t.name+'の所持数">';
+      +'<div class="va-prep-ammo-name">'+ITEM_DEFS[AMMO_PACK_KINDS[type]].name
+      +' <span class="afeat">'+AMMO_FEATS[type]+'・1パック1マス</span></div>'
+      +'<div class="va-prep-count"></div></div>'
+      +'<button type="button" class="va-prep-step" style="width:100%"></button>';
     prepAmmoEl.appendChild(row);
-    var buttons=row.querySelectorAll('.va-prep-step');
-    var control={
-      minus:buttons[0],plus:buttons[1],
-      count:row.querySelector('.va-prep-count'),
-      slider:row.querySelector('input[type=range]')
-    };
-    var step=type===0?10:1; // 通常弾は10発刻み、特殊弾は1発刻み
-    control.minus.addEventListener('click',function(){
-      if(prepDraft)setDraftAmmo(type,prepDraft.ammo[type]-step);
-    });
-    control.plus.addEventListener('click',function(){
-      if(prepDraft)setDraftAmmo(type,prepDraft.ammo[type]+step);
-    });
-    control.slider.addEventListener('input',function(){
-      setDraftAmmo(type,Number(control.slider.value));
+    var control={count:row.querySelector('.va-prep-count'),
+      take:row.querySelector('.va-prep-step')};
+    control.take.addEventListener('click',function(){
+      if(inventory.length>=INV_SLOTS){
+        setStatus('バッグがいっぱい（'+INV_SLOTS+'スロット）。');
+        return;
+      }
+      inventory.push(makeAmmoPack(type));
+      syncPlayerReserve();
+      sfxLoot();
+      setStatus('弾薬箱から'+ITEM_DEFS[AMMO_PACK_KINDS[type]].name+'を受け取った。バッグ '
+        +inventory.length+'/'+INV_SLOTS+'。');
+      renderPrep();
     });
     prepAmmoControls.push(control);
   });
@@ -6159,23 +6234,17 @@
         setStatus('所持金が足りない（'+item.label+'は'+item.price+'金、所持金'+money+'金）。収納や死体を漁って稼ごう。');
         return;
       }
-      if(item.item&&inventory.length>=INV_SLOTS){
+      if(inventory.length>=INV_SLOTS){
         setStatus('バッグがいっぱい（'+INV_SLOTS+'スロット）。');
         return;
       }
       money-=item.price;
       lootStats.moneySpent+=item.price;
       lootStats.purchases++;
-      if(item.item){
-        inventory.push({kind:item.item});
-        renderPrep();
-        setStatus('商店で'+item.label+'を'+item.price+'金で買ってバッグに入れた。所持金 '+money+'金。');
-      }else{
-        bonusAmmo[item.type]+=item.amount;
-        renderPrep();
-        setStatus('商店で'+item.label+'を'+item.price+'金で買った。所持金 '+money
-          +'金。買った弾は次の出撃の配分に上乗せされる。');
-      }
+      inventory.push(makeItem(item.item));
+      syncPlayerReserve();
+      renderPrep();
+      setStatus('商店で'+item.label+'を'+item.price+'金で買ってバッグに入れた。所持金 '+money+'金。');
     });
     shopItemsEl.appendChild(btn);
     shopBtns.push(btn);
@@ -6184,7 +6253,7 @@
     A=new Agent('P',1,'#0284c7',0);
     brain=freshBrain(); // 共有学習をリセット
     totalKills=0;
-    money=0;bonusAmmo=[0,0,0];lootStats=freshLootStats();
+    money=0;lootStats=freshLootStats();
     escapeStats={escapes:0};escapeUnlocked=false;allCleared=false;
     difficulty={level:5,enabled:difficulty.enabled,
       history:[{round:1,level:5,change:0,reason:'リスタート'}]};
@@ -6210,12 +6279,13 @@
   }
   function defaultAccountRecord(){
     return {
-      version:1,
+      version:2,
+      ammoPacksMigrated:true,
+      mags:[0,0,0],
       money:0,
-      bonusAmmo:[0,0,0],
       difficulty:{level:5,enabled:true,
         history:[{round:1,level:5,change:0,reason:'開始'}]},
-      loadout:{weapon:0,armor:1,ammo:[120,8,8],region:'grassland'},
+      loadout:{weapon:0,armor:1,region:'grassland'},
       stats:{wins:0,losses:0,escapes:0,kills:0,rounds:1},
       lootStats:{containersSearched:0,corpsesLooted:0,moneyEarned:0,moneySpent:0,
         ammoGained:[0,0,0],armorSwaps:0,purchases:0,itemsFound:0,valuablesSold:0},
@@ -6231,9 +6301,9 @@
     var out=defaultAccountRecord();
     if(!raw||typeof raw!=='object')return out;
     out.money=accountNonNegativeInt(raw.money,0);
-    if(Array.isArray(raw.bonusAmmo)){
-      out.bonusAmmo=[0,1,2].map(function(i){
-        return Math.min(999,accountNonNegativeInt(raw.bonusAmmo[i],0));
+    if(Array.isArray(raw.mags)){
+      out.mags=[0,1,2].map(function(i){
+        return Math.min(75,accountNonNegativeInt(raw.mags[i],0));
       });
     }
     if(raw.difficulty&&typeof raw.difficulty==='object'){
@@ -6262,16 +6332,6 @@
       var armor=Math.floor(Number(lo.armor));
       out.loadout.weapon=Number.isFinite(weapon)?Math.max(0,Math.min(5,weapon)):0;
       out.loadout.armor=Number.isFinite(armor)?Math.max(0,Math.min(3,armor)):1;
-      if(Array.isArray(lo.ammo)){
-        out.loadout.ammo=[
-          Math.min(120,accountNonNegativeInt(lo.ammo[0],120)),
-          Math.min(16,accountNonNegativeInt(lo.ammo[1],8)),
-          Math.min(16,accountNonNegativeInt(lo.ammo[2],8))
-        ];
-        var special=out.loadout.ammo[1]+out.loadout.ammo[2];
-        if(special>16)out.loadout.ammo[2]=Math.max(0,16-out.loadout.ammo[1]);
-        if(!out.loadout.ammo.some(function(v){return v>0;}))out.loadout.ammo=[120,8,8];
-      }
       if(['grassland','ruins','forest','factory'].indexOf(lo.region)>=0)out.loadout.region=lo.region;
     }
     if(raw.stats&&typeof raw.stats==='object'){
@@ -6294,6 +6354,36 @@
     }
     out.inventory=sanitizeInventoryItems(raw.inventory);
     out.quests=sanitizeQuestState(raw.quests);
+    if(raw.ammoPacksMigrated!==true){
+      // 旧記録の移行（1回だけ）: 弾配分＋購入分を弾パックへ換算し、空きマス分だけ入れる。
+      var legacy=[120,8,8];
+      if(raw.loadout&&Array.isArray(raw.loadout.ammo)){
+        legacy=[0,1,2].map(function(i){
+          return Math.min(i===0?120:16,accountNonNegativeInt(raw.loadout.ammo[i],legacy[i]));
+        });
+      }
+      if(Array.isArray(raw.bonusAmmo)){
+        legacy=legacy.map(function(v,i){
+          return v+Math.min(999,accountNonNegativeInt(raw.bonusAmmo[i],0));
+        });
+      }
+      [0,1,2].forEach(function(t){
+        var left=legacy[t],size=ITEM_DEFS[AMMO_PACK_KINDS[t]].packSize;
+        while(left>0&&out.inventory.length<INV_SLOTS){
+          var pack=makeAmmoPack(t,Math.min(size,left));
+          out.inventory.push(pack);left-=pack.rounds;
+        }
+      });
+      if(!out.inventory.some(isAmmoPack)){
+        // パックが1つも入らなかったら初期パックを入れる（他アイテムは消さない。
+        // バッグ満杯なら入らないが、拠点の弾薬箱で受け取れる）。
+        startingInventory().filter(isAmmoPack).forEach(function(pack){
+          if(out.inventory.length<INV_SLOTS)out.inventory.push(pack);
+        });
+      }
+    }
+    out.ammoPacksMigrated=true;
+    out.version=2;
     return out;
   }
   function readAccountStore(){
@@ -6392,9 +6482,10 @@
   function collectAccountRecord(){
     var effectiveLoadout=prepDraft?cloneLoadout(prepDraft):cloneLoadout(loadout);
     return sanitizeAccountRecord({
-      version:1,
+      version:2,
+      ammoPacksMigrated:true,
+      mags:A?A.mags.slice():[0,0,0],
       money:money,
-      bonusAmmo:bonusAmmo.slice(),
       difficulty:{
         level:difficulty.level,
         enabled:difficulty.enabled,
@@ -6434,7 +6525,6 @@
     var saved=sanitizeAccountRecord(record);
     restartMatch('');
     money=saved.money;
-    bonusAmmo=saved.bonusAmmo.slice();
     difficulty={
       level:saved.difficulty.level,
       enabled:saved.difficulty.enabled,
@@ -6448,6 +6538,8 @@
     rounds=saved.stats.rounds;
     lootStats=saved.lootStats;
     inventory=saved.inventory;
+    A.mags=saved.mags.slice();
+    syncPlayerReserve();
     questState=saved.quests;
     ensureQuestOffers();
     selectWeapon(loadout.weapon);
