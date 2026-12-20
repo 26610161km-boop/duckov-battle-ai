@@ -929,6 +929,9 @@
   // 近づいてEキー（スマホは「調べる」ボタン）で1.5秒かけて漁り、移動や被弾で中断する。
   // 中身は弾薬と金銭。地域で傾向が変わり（草原=通常弾と少額／廃墟=金銭多め／
   // 森林=高火力弾多め／工場跡=高貫通弾多め）、金庫は金銭多め・木箱は弾多め。
+  // テーマ別収納（弾薬箱・医療バッグ・工具箱）は関連アイテムが出やすい。
+  // 配置総数は変えず、約25%を弾薬箱・20%を医療バッグ・20%を工具箱に置き換える
+  // （金庫は貴重品寄りのまま残しやすいよう置き換え候補の後ろに回す）。
   // 金銭はラウンドをまたいで保持し、拠点の商店で弾パックや回復を買える。
   // 弾はパックの形で地面に出て、バッグの空きスロットがあるときだけ拾える。
   // 敵の防具Lvが自分より高ければ、死体を漁るときに交換して次ラウンドにも持ち越す。
@@ -936,7 +939,10 @@
     shelf:{name:'棚',w:58,h:42},
     crate:{name:'木箱',w:48,h:44},
     safe:{name:'金庫',w:46,h:46},
-    locker:{name:'ロッカー',w:40,h:58}
+    locker:{name:'ロッカー',w:40,h:58},
+    ammoBox:{name:'弾薬箱',w:52,h:40,icon:'弾'},
+    medBag:{name:'医療バッグ',w:48,h:38,icon:'医'},
+    toolBox:{name:'工具箱',w:50,h:38,icon:'工'}
   };
   // 配置は障害物と重ならない位置（草原9・廃墟15・森林9・工場跡15）。
   var CONTAINER_LAYOUTS={
@@ -1502,7 +1508,40 @@
   var lootStats=freshLootStats();
   var containers=[],corpses=[],searching=null;
   function randInt(a,b){return a+Math.floor(rand()*(b-a+1));}
+  // CONTAINER_LOOT_START
+  // テーマ別収納の中身。関連アイテムが必ず何か出る形にして、探す理由を作る。
+  function rollThemedAmmoPack(regionId){
+    var roll=rand(),type=0;
+    if(regionId==='factory')type=roll<0.60?0:(roll<0.95?1:2);
+    else if(regionId==='forest')type=roll<0.60?0:(roll<0.65?1:2);
+    else type=roll<0.75?0:(roll<0.875?1:2);
+    return makeAmmoPack(type,type===0?randInt(15,30):randInt(2,4));
+  }
+  function rollThemedContainerContents(regionId,type){
+    var items=[];
+    if(type==='ammoBox'){
+      items.push(rollThemedAmmoPack(regionId));
+      if(rand()<0.55)items.push(rollThemedAmmoPack(regionId));
+      if(rand()<0.30)items.push(makeItem('scrap'));
+    }else if(type==='medBag'){
+      var rollMed=function(){
+        var r=rand();
+        return makeItem(r<0.45?'bandage':(r<0.70?'medkit':'ration'));
+      };
+      items.push(rollMed());
+      if(rand()<0.60)items.push(rollMed());
+      if(rand()<0.35)items.push(makeItem('cloth'));
+    }else{ // toolBox
+      var r=rand(),count=r<0.30?1:(r<0.75?2:3);
+      for(var i=0;i<count;i++)
+        items.push(makeItem(rand()<0.55?'scrap':'cloth'));
+      if(rand()<0.25)items.push(makeAmmoPack(0,randInt(10,30)));
+    }
+    return {money:randInt(0,3)*10,items:items};
+  }
   function rollContainerContents(regionId,type){
+    if(type==='ammoBox'||type==='medBag'||type==='toolBox')
+      return rollThemedContainerContents(regionId,type);
     // 弾はパックの形で出る（通常はよく出る、特殊は地域傾向: 工場跡=高貫通／森林=高火力）。
     var gain=0,packs=[];
     if(regionId==='ruins'){
@@ -1534,11 +1573,32 @@
     }
     return {money:Math.max(20,gain),items:packs.concat(rollItemDrops(regionId,false))};
   }
+  // CONTAINER_LOOT_END
   function spawnContainers(){
     var layout=CONTAINER_LAYOUTS[loadout.region]||CONTAINER_LAYOUTS.grassland;
-    containers=layout.map(function(c){
-      return {x:c[0],y:c[1],type:c[2],searched:false,
-        contents:rollContainerContents(loadout.region,c[2])};
+    // 総数はそのまま、約 弾薬箱25%／医療バッグ20%／工具箱20%／既存35% に置き換える。
+    // 位置は既存レイアウトのままなので間隔・到達可能性・出現地点との距離は不変。
+    // 金庫は貴重品寄りを残すため、置き換え候補では後ろに回す。
+    var n=layout.length;
+    var quotas=[['ammoBox',Math.round(n*0.25)],['medBag',Math.round(n*0.20)],
+      ['toolBox',Math.round(n*0.20)]];
+    var order=layout.map(function(c,i){return i;});
+    var shuffle=function(arr){
+      for(var i=arr.length-1;i>0;i--){
+        var j=Math.floor(rand()*(i+1)),tmp=arr[i];arr[i]=arr[j];arr[j]=tmp;
+      }
+      return arr;
+    };
+    order=shuffle(order.filter(function(i){return layout[i][2]!=='safe';}))
+      .concat(shuffle(order.filter(function(i){return layout[i][2]==='safe';})));
+    var types=layout.map(function(c){return c[2];});
+    var cursor=0;
+    quotas.forEach(function(q){
+      for(var k=0;k<q[1]&&cursor<n;k++,cursor++)types[order[cursor]]=q[0];
+    });
+    containers=layout.map(function(c,i){
+      return {x:c[0],y:c[1],type:types[i],searched:false,
+        contents:rollContainerContents(loadout.region,types[i])};
     });
   }
   function lootData(){
@@ -1732,6 +1792,46 @@
           ctx.fillStyle='#facc15';ctx.fill();
           ctx.beginPath();ctx.moveTo(c.x,c.y);ctx.lineTo(c.x+7,c.y-7);
           ctx.strokeStyle='#cbd5e1';ctx.lineWidth=2;ctx.stroke();
+        }
+      }else if(c.type==='ammoBox'||c.type==='medBag'||c.type==='toolBox'){
+        // テーマ別収納: 色と一文字（弾/医/工）で漁る前から中身の傾向が分かる
+        var themed={
+          ammoBox:{body:'#556b2f',dark:'#37451d',edge:'#a3b86b',lid:'#6b8439'},
+          medBag:{body:'#e5e7eb',dark:'#9ca3af',edge:'#f87171',lid:'#f3f4f6'},
+          toolBox:{body:'#c2410c',dark:'#7c2d12',edge:'#fdba74',lid:'#ea580c'}
+        }[c.type];
+        ctx.fillStyle=c.searched?themed.dark:themed.body;
+        ctx.fillRect(x,y,t.w,t.h);
+        ctx.strokeStyle=themed.edge;ctx.lineWidth=2;ctx.strokeRect(x,y,t.w,t.h);
+        if(c.searched){
+          ctx.fillStyle='rgba(0,0,0,.5)';ctx.fillRect(x+4,y+6,t.w-8,t.h-10);
+          ctx.fillStyle=themed.lid;ctx.fillRect(x-3,y-8,t.w+6,7); // 開いた蓋
+        }else{
+          ctx.fillStyle=themed.lid;ctx.fillRect(x,y,t.w,9); // 蓋
+          ctx.strokeStyle=themed.edge;ctx.lineWidth=1.5;
+          ctx.beginPath();ctx.moveTo(x,y+9);ctx.lineTo(x+t.w,y+9);ctx.stroke();
+          if(c.type==='medBag'){
+            // 赤十字
+            ctx.fillStyle='#dc2626';
+            ctx.fillRect(c.x-13,c.y-1,7,16);
+            ctx.fillRect(c.x-17.5,c.y+3.5,16,7);
+          }else if(c.type==='ammoBox'){
+            // 弾の並び
+            ctx.fillStyle='#fde68a';
+            for(var b=0;b<4;b++)ctx.fillRect(x+6+b*6,y+t.h-12,3,7);
+          }else{
+            // 取っ手
+            ctx.strokeStyle='#fed7aa';ctx.lineWidth=2.5;
+            ctx.beginPath();
+            ctx.moveTo(c.x-12,y+13);ctx.lineTo(c.x-12,y+18);
+            ctx.lineTo(c.x+12,y+18);ctx.lineTo(c.x+12,y+13);
+            ctx.stroke();
+          }
+          ctx.fillStyle=c.type==='medBag'?'#b91c1c':'#fff7ed';
+          ctx.font='bold 15px sans-serif';ctx.textAlign='center';
+          ctx.textBaseline='middle';
+          ctx.fillText(t.icon,c.x+(c.type==='medBag'?12:8),c.y+6);
+          ctx.textBaseline='alphabetic';
         }
       }else{ // locker
         ctx.fillStyle=c.searched?'#274b4a':'#2f6f6a';
@@ -6064,6 +6164,7 @@
     {title:'漁りと脱出',items:[
       '収納（棚・木箱・金庫・ロッカー）と倒した敵の死体は、近づいて<b>E</b>で1.5秒かけて漁れる。動いたり被弾したりすると中断。',
       '中身は弾パックと金銭。地域で傾向が変わる（廃墟は金銭、森林は高火力弾パック、工場跡は高貫通弾パックが多め）。バッグがいっぱいだと地面に残る。',
+      '<b>弾薬箱（弾）</b>は弾パック、<b>医療バッグ（医）</b>は回復、<b>工具箱（工）</b>は布・金属片が出やすい。欲しい物に合わせて探そう。',
       '敵の防具が自分より高ければ、死体から交換できる。',
       '<b>脱出口</b>は2か所。条件を満たすと開き、開いたら<b>E</b>で脱出して拠点へ戻る。',
       '全員倒しても即終了にはならない。自由に漁ってから脱出しよう。倒れたら敗北で拠点へ戻る。'
