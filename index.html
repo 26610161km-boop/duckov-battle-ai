@@ -643,8 +643,14 @@
     {name:'LMG',feature:'フルオート・大容量・銃声大',damage:6,interval:0.092,rpmLabel:'650発/分',mag:75,reload:4.5,pellets:1,spread:1.4,sound:11,bulletSpeed:600,flash:0.7,burst:[8,12],burstPause:[0.8,1.3]},
     {name:'スナイパーライフル',feature:'ボルトアクション・高威力',damage:45,interval:1.8,rpmLabel:'ボルト 1.8秒間隔',mag:5,reload:3.5,pellets:1,spread:0.35,sound:12,bulletSpeed:900,flash:0.8,burst:[1,1],burstPause:[0,0]},
     {name:'ショットガン',feature:'ポンプ・散弾8発・近距離安定',damage:4,interval:0.9,rpmLabel:'ポンプ 0.9秒間隔',mag:6,reload:3.0,pellets:8,spread:1.0,sound:10,bulletSpeed:480,flash:0.65,burst:[1,1],burstPause:[0,0]},
-    {name:'サプレッサー付きピストル',feature:'セミオート・銃声小',damage:7,interval:0.25,rpmLabel:'セミオート 0.25秒',mag:12,reload:1.6,pellets:1,spread:1.1,sound:2,bulletSpeed:500,flash:0.15,semi:true,enemyInterval:0.38,burst:[1,1],burstPause:[0,0]}
+    {name:'サプレッサー付きピストル',feature:'セミオート・銃声小',damage:7,interval:0.25,rpmLabel:'セミオート 0.25秒',mag:12,reload:1.6,pellets:1,spread:1.1,sound:2,bulletSpeed:500,flash:0.15,semi:true,enemyInterval:0.38,burst:[1,1],burstPause:[0,0]},
+    {name:'DMR',feature:'セミオート・正確・長射程',damage:18,interval:0.35,rpmLabel:'セミオート 0.35秒',mag:10,reload:2.4,pellets:1,spread:0.45,sound:10,bulletSpeed:820,flash:0.65,semi:true,enemyInterval:0.5,burst:[1,1],burstPause:[0,0]},
+    {name:'PDW',feature:'フルオート・最速射・移動速い',damage:4,interval:0.0667,rpmLabel:'900発/分',mag:40,reload:1.8,pellets:1,spread:1.9,sound:8,bulletSpeed:540,flash:0.5,moveMult:1.12,burst:[6,9],burstPause:[0.6,1.0]},
+    {name:'ハンドキャノン',feature:'セミオート・大威力・反動大',damage:28,interval:0.55,rpmLabel:'セミオート 0.55秒',mag:6,reload:2.0,pellets:1,spread:2.2,sound:11,bulletSpeed:640,flash:0.8,semi:true,kick:0.025,enemyInterval:0.7,burst:[1,1],burstPause:[0,0]},
+    {name:'オートショットガン',feature:'フルオート・散弾6発',damage:3,interval:0.45,rpmLabel:'フルオート 0.45秒間隔',mag:8,reload:3.2,pellets:6,spread:1.1,sound:11,bulletSpeed:500,flash:0.7,burst:[1,1],burstPause:[0,0]}
   ];
+  // ボス専用武器: 強化AR（通常ARより高威力・長バースト）。プレイヤーは選べない。
+  var BOSS_WEAPON={name:'ボス専用AR',feature:'ボス専用・強化AR',damage:9,interval:0.09,rpmLabel:'約667発/分',mag:40,reload:2.4,pellets:1,spread:0.85,sound:10,bulletSpeed:650,flash:0.65,burst:[6,9],burstPause:[0.45,0.75]};
   // 装備・弾システム（実験で採用した条件B）。
   // プレイヤーの武器・防具Lv0〜3は拠点で自由に選び、弾はバッグの弾パックで持ち、
   // 次ラウンドにも引き継がれる。AI側は今まで通りランダム
@@ -2051,6 +2057,7 @@
   // （撃ち残しはそのまま保持）。リロード中は射撃不可・移動0.7倍で、
   // ローリングと弾切り替えで中断する。敵も同じ仕組みで、リロード音が聞こえる。
   function agentWeapon(agent){
+    if(agent.side!==0&&agent.isBoss)return BOSS_WEAPON;
     return agent.side===0?WEAPONS[loadout.weapon]
       :WEAPONS[PERSONALITIES[agent.personality].weapon];
   }
@@ -2391,7 +2398,7 @@
     this.heardCount=0;this.footstepTimer=0;
     this.strafe=side===0?1:-1;
     this.strafeTimer=2;
-    this.alive=true;this.maxHp=100;this.shortName=name;this.meleeTarget=null;
+    this.alive=true;this.maxHp=100;this.shortName=name;this.meleeTarget=null;this.isBoss=false;
     this.spawnX=3150;this.spawnY=1200;
     this.handledFeintDodgeAt=-1;this.handledPredictedAttackAt=-1;
     this.resetPosition(false); // 生成時はまだラウンド開始ではない（防具の内訳に数えない）
@@ -2410,8 +2417,8 @@
   };
   Agent.prototype.resetPosition=function(countEquipment,preserveEstimate){
     this.x=this.side===0?450:this.spawnX;this.y=this.side===0?1200:this.spawnY;
-    this.vx=0;this.vy=0;this.r=17;
-    this.maxHp=this.side===0?100:diffEnemyHp()-(this.personality===5?5:0);
+    this.vx=0;this.vy=0;this.r=this.isBoss?24:17;
+    this.maxHp=this.side===0?100:(this.isBoss?320:diffEnemyHp()-(this.personality===5?5:0));
     this.hp=this.maxHp;
     this.alive=true;this.meleeWindup=-1;this.meleeCooldown=0;this.meleeFlash=0;this.meleeTarget=null;
     this.invuln=0;this.dashCooldown=0;this.detect=0;
@@ -2443,7 +2450,7 @@
       }
       this.ammo=[reserveAmmo(0),reserveAmmo(1),reserveAmmo(2)];
     }else{
-      this.armorLevel=rollEnemyArmor(); // 難易度で防具分布が変わる
+      this.armorLevel=this.isBoss?3:rollEnemyArmor(); // ボスは防具Lv3固定、通常敵は難易度で分布が変わる
       this.ammo=AMMO_TYPES.map(function(t){return t.count;});
       this.mags=[0,0,0];
       for(var mt=0;mt<3;mt++){
@@ -2533,12 +2540,13 @@
     if(count===4)return [[3150,450],[3150,1200],[3150,1950],[2475,1200]];
     return ENEMY_SPAWN_POINTS.slice();
   }
-  function createEnemy(point,countEquipment,preserveEstimate){
+  function createEnemy(point,countEquipment,preserveEstimate,isBoss){
     enemySpawnSeq++;
     var personality=Math.floor(rand()*6); // 性格は出現時に固定（武器も性格で決まり、途中で変わらない）
-    var en=new Agent('敵'+enemySpawnSeq,personality,
+    var en=new Agent(isBoss?'ボス':'敵'+enemySpawnSeq,personality,
       ENEMY_COLORS[(enemySpawnSeq-1)%ENEMY_COLORS.length],1);
-    en.shortName=String(enemySpawnSeq);
+    en.isBoss=!!isBoss;
+    en.shortName=isBoss?'ボス':String(enemySpawnSeq);
     attachBrain(en);
     en.spawnX=point[0];en.spawnY=point[1];
     en.resetPosition(countEquipment,preserveEstimate);
@@ -2552,11 +2560,28 @@
     en.fireTimer+=((enemySpawnSeq-1)%3)*0.35; // 一斉射撃にならないようずらす
     return en;
   }
+  var bossPresent=false; // 今回の出撃にボスがいるか（表示は「強い気配」だけ）
+  function bossSpawnPoint(){
+    // プレイヤーから遠く、通常敵の出現地点と重ならない場所を選ぶ。
+    var candidates=ENEMY_SPAWN_POINTS.filter(function(pt){
+      return len(pt[0]-450,pt[1]-1200)>1800&&!enemies.some(function(en){
+        return len(en.x-pt[0],en.y-pt[1])<260;
+      });
+    });
+    if(!candidates.length)candidates=ENEMY_SPAWN_POINTS.filter(function(pt){
+      return len(pt[0]-450,pt[1]-1200)>1800;
+    });
+    return candidates[Math.floor(rand()*candidates.length)];
+  }
   function createEnemies(countEquipment){
     enemySpawnSeq=0;killsThisRound=0;
     enemies=spawnPointsForCount(currentEnemyCount()).map(function(pt){
       return createEnemy(pt,countEquipment,false);
     });
+    // ボスは通常敵とは別に、出撃ごとに40%で1体だけ遠くに出現する。
+    // 準備画面の背景用（countEquipment=false）では出さない。敵数は表示しない。
+    bossPresent=!!countEquipment&&rand()<0.4;
+    if(bossPresent)enemies.push(createEnemy(bossSpawnPoint(),countEquipment,false,true));
     refreshRepresentative();
   }
   var bulletsA=[],bulletsB=[];
@@ -2908,6 +2933,7 @@
     // 弾の選択は毎ラウンド残弾のある最初の種類に戻す（通常弾があれば試し撃ちから）
     playerAmmoType=A.currentAmmo;
     floaters=[];
+    if(bossPresent)addFloater(A.x,A.y-92,'強い気配がする…','#fca5a5',3);
     if(winner){
       setStatus((winner==='player'?'脱出成功':'敗北')
         +'（撃破 '+killsBefore+'体）。出撃'+rounds+'回目へ。あなたの装備は'
@@ -3020,7 +3046,7 @@
     else if(cosAngle>0.259)angleFactor=0.35;
     else if(dist<70)angleFactor=0.5*(1-dist/70);
     var illum=illuminationAt(opp.x,opp.y);
-    if(los&&dist<900*(0.45+0.55*Math.min(1,illum))&&angleFactor>0){
+    if(los&&dist<900*(0.45+0.55*Math.min(1,illum))*(self.isBoss?1.1:1)&&angleFactor>0){
       var oppSpeed=len(opp.vx,opp.vy);
       var moveFactor=0.55+Math.min(oppSpeed,220)/220*0.9;
       var stealthFactor=isStealthed(opp,self)?0.25:1;
@@ -3030,7 +3056,7 @@
       if(actorInGrass(opp)){
         grassFactor=oppSpeed<60?0.2:(oppSpeed<150?0.45:0.7);
       }
-      var rate=6*angleFactor*Math.pow(260/(260+dist),1.5)*moveFactor*stealthFactor*grassFactor*diffDetectMult()*detectLightMult(opp.x,opp.y);
+      var rate=6*angleFactor*Math.pow(260/(260+dist),1.5)*moveFactor*stealthFactor*grassFactor*diffDetectMult()*detectLightMult(opp.x,opp.y)*(self.isBoss?1.35:1);
       self.detect=clamp(self.detect+rate*dt,0,1.2);
       // 気づきかけ（detect>0.25）になったら、視覚刺激のあった位置を追跡対象にする。
       // 射線が切れたらこの位置で止まるので、障害物越しに正確に追い続けることはない。
@@ -3956,7 +3982,7 @@
     }
     if(!stepRoll(A,dt)){
       if(A.meleeWindup>=0){vx=0;vy=0;}
-      else{var spd=205*(1-0.25*scopeAmount())*(A.reloading>0?0.7:1)*weightSpeedFactorFor(inventoryWeight())*(healChannel?0.6:1)*speedFactor;vx=move[0]*spd;vy=move[1]*spd;} // スコープ0.75倍・リロード0.7倍・重さ・回復中0.6倍
+      else{var spd=205*((WEAPONS[playerWeapon]&&WEAPONS[playerWeapon].moveMult)||1)*(1-0.25*scopeAmount())*(A.reloading>0?0.7:1)*weightSpeedFactorFor(inventoryWeight())*(healChannel?0.6:1)*speedFactor;vx=move[0]*spd;vy=move[1]*spd;} // PDWは移動1.12倍・スコープ0.75倍・リロード0.7倍・重さ・回復中0.6倍
       A.vx=vx;A.vy=vy;
       A.x+=vx*dt;A.y+=vy*dt;
       clampActor(A);
@@ -4017,7 +4043,7 @@
         if(scoped)pStats.scope.shots++;else pStats.normal.shots++;
       }
       A.fireTimer=weapon.interval;
-      A.bloom=Math.min(0.05,A.bloom+0.004); // 連射するほどブレが増える
+      A.bloom=Math.min(0.05,A.bloom+(weapon.kick||0.004)); // 連射するほどブレが増える（ハンドキャノンは反動大）
       if(A.mags[ammoType]<=0&&A.ammo[ammoType]>0)startReload(A,false); // 空で自動リロード
       brain.learner.recordAttack(dist,A,now); // 共有学習に1回だけ記録
       lastPlayerShotAt=now; // 夜は発砲の閃光で一瞬周りが照らされる
@@ -4140,11 +4166,17 @@
   function handleDeathsAndRoundEnd(){
     var playerDead=A.hp<=0;
     var dead=enemies.filter(function(en){return en.alive&&en.hp<=0;});
+    var bossDead=dead.some(function(en){return en.isBoss;});
     dead.forEach(function(en){
       en.alive=false;
       killsThisRound++;totalKills++;
       questProgress('kill',1);
       en.finishTactic(-50);
+      if(en.isBoss){
+        money+=800;lootStats.moneyEarned+=800;
+        addFloater(en.x,en.y-en.r-52,'ボス撃破！ +$800','#c084fc',2.4);
+        saveAccountRecord();
+      }
       addFloater(en.x,en.y-en.r-26,'撃破！','#facc15');
       fxOnKill(en);
       // 死体が残り、Eで漁ると残弾の一部とお金が手に入る
@@ -4158,6 +4190,14 @@
           money:randInt(8,20)*10+en.armorLevel*40,
           items:(function(){
             var drops=rollItemDrops(loadout.region,true);
+            if(en.isBoss){
+              // ボスの死体には紫の貴重品・医療キット・高貫通弾パックを必ず入れる。
+              drops.push({kind:'valuable',rarity:3,
+                value:RARITIES[3].min+Math.floor(rand()*(RARITIES[3].max-RARITIES[3].min+1)),
+                weight:RARITIES[3].weight});
+              drops.push({kind:'medkit'});
+              drops.push(makeAmmoPack(1));
+            }
             // 敵の残弾の一部が弾パックの形で残る
             var n0=Math.min(30,Math.ceil(totalAmmo(en,0)*0.3));
             if(n0>0&&rand()<0.75)drops.push(makeAmmoPack(0,n0));
@@ -4193,7 +4233,10 @@
       }
       return false;
     }
-    if(dead.length){
+    if(bossDead&&!escapeUnlocked){
+      unlockEscape('ボス撃破！脱出口が開放された。死体を漁ってから、ミニマップの緑の印の脱出口で'
+        +(touchUiVisible?'「調べる」ボタン':'Eキー')+'を押して脱出しよう。');
+    }else if(dead.length){
       if(!escapeUnlocked&&killsThisRound>=escapeNeedKills)unlockEscape();
       else setStatus('敵を撃破（'+killsThisRound+'体目）。まだ敵がいるかもしれない。'
         +(escapeUnlocked?'脱出口は開放中。':'脱出口は'+escapeConditionText()+'。'));
@@ -4382,6 +4425,7 @@
     ctx.restore();
     ctx.save();
     ctx.translate(ag.x,ag.y-bob*0.45);
+    if(ag.isBoss)ctx.scale(1.35,1.35); // ボスは体が大きい
     if(ag.rollTimer>0){
       // ローリング: 進行方向へ体ごと回転する
       ctx.rotate(ag.rollDir);
@@ -4759,22 +4803,24 @@
     drawFigure(ag,fa,figureAlpha);
     ctx.globalAlpha=1;
     if(ag.side===1){
-      // 性格名をHPバーの上に表示する
-      ctx.fillStyle='rgba(255,255,255,.92)';ctx.font='bold 11px sans-serif';
+      // 性格名をHPバーの上に表示する（ボスは「ボス・性格」）
+      ctx.fillStyle=ag.isBoss?'#e9d5ff':'rgba(255,255,255,.92)';
+      ctx.font='bold '+(ag.isBoss?13:11)+'px sans-serif';
       ctx.fillText(ag.name+'・'+ag.config.name,ag.x,ag.y-ag.r-24);
     }
+    var hpBarW=ag.isBoss?84:58;
     ctx.fillStyle='rgba(2,6,23,.65)';
     ctx.beginPath();
-    if(ctx.roundRect)ctx.roundRect(ag.x-29,ag.y-ag.r-17,58,8,4);else ctx.rect(ag.x-29,ag.y-ag.r-17,58,8);
+    if(ctx.roundRect)ctx.roundRect(ag.x-hpBarW/2,ag.y-ag.r-17,hpBarW,8,4);else ctx.rect(ag.x-hpBarW/2,ag.y-ag.r-17,hpBarW,8);
     ctx.fill();
     var hpRatio=clamp(ag.hp/(ag.maxHp||100),0,1);
-    var hpGrad=ctx.createLinearGradient(ag.x-28,0,ag.x+28,0);
+    var hpGrad=ctx.createLinearGradient(ag.x-hpBarW/2+1,0,ag.x+hpBarW/2-1,0);
     if(hpRatio>0.35){hpGrad.addColorStop(0,'#16a34a');hpGrad.addColorStop(1,'#4ade80');}
     else{hpGrad.addColorStop(0,'#b91c1c');hpGrad.addColorStop(1,'#f87171');}
     ctx.fillStyle=hpGrad;
     if(hpRatio>0){
       ctx.beginPath();
-      if(ctx.roundRect)ctx.roundRect(ag.x-28,ag.y-ag.r-16,56*hpRatio,6,3);else ctx.rect(ag.x-28,ag.y-ag.r-16,56*hpRatio,6);
+      if(ctx.roundRect)ctx.roundRect(ag.x-hpBarW/2+1,ag.y-ag.r-16,(hpBarW-2)*hpRatio,6,3);else ctx.rect(ag.x-hpBarW/2+1,ag.y-ag.r-16,(hpBarW-2)*hpRatio,6);
       ctx.fill();
     }
     if(ag.side===1&&ag.reloading>0){
@@ -5325,7 +5371,7 @@
     ctx.beginPath();ctx.ellipse(0,26,30,9,0,0,Math.PI*2);ctx.fill();
     ctx.scale(basePlayer.dir,1);
     var draft=prepDraft||loadout;
-    var gunLen=[38,28,42,56,36,20][draft.weapon]||34;
+    var gunLen=[38,28,42,56,36,20,48,30,24,38][draft.weapon]||34;
     ctx.fillStyle='#e2e8f0';ctx.fillRect(16,-3.5,gunLen,7);
     ctx.fillStyle='#0c4a6e';ctx.fillRect(-30,-16,15,32);
     ctx.beginPath();ctx.arc(0,0,25,0,Math.PI*2);
@@ -5963,7 +6009,7 @@
   var baseArmorRingEl=document.getElementById('va-base-armor-ring');
   var baseArmorPips=Array.prototype.slice.call(document.querySelectorAll('.va-armor-pip'));
   // 拠点キャラの銃の見た目（長さ・太さ・マガジン有無）。武器の選択で即変わる。
-  var BASE_GUNS=[[38,7,true],[28,7,true],[42,11,true],[56,5,false],[36,10,false],[20,6,false]];
+  var BASE_GUNS=[[38,7,true],[28,7,true],[42,11,true],[56,5,false],[36,10,false],[20,6,false],[48,6,true],[30,7,true],[24,9,false],[38,10,true]];
   var prepCancel=document.getElementById('va-prep-cancel');
   var overlayRestart=document.getElementById('va-overlay-restart');
   var sortieBtn=document.getElementById('va-sortie');
@@ -6248,7 +6294,7 @@
     ]},
     {title:'拠点での準備',items:[
       '拠点は<b>WASD・矢印キー</b>（スマホはスティック）で自由に歩ける。設備の前で<b>E</b>（スマホは調べるボタン）を押すと開く。',
-      '<b>武器庫</b>：武器6種から1つ選ぶ。<b>防具棚</b>：防具Lv0〜3（貫通しない命中8発で1段階壊れる）。',
+      '<b>武器庫</b>：武器10種から1つ選ぶ（DMR・PDW・ハンドキャノン・オートショットガン追加）。<b>防具棚</b>：防具Lv0〜3（貫通しない命中8発で1段階壊れる）。',
       '<b>弾薬箱</b>：弾パック（通常30発／高貫通4発／高火力4発）を無料で受け取れる。1パックでバッグ1マス埋まるので、持てる上限はバッグの空き次第。',
       '<b>作戦ボード</b>：難易度の自動調整ON/OFF。敵の数は分からない。',
       '<b>商店</b>：お金で弾パックや回復を買う（通常弾パック$60・特殊弾パック$150）。買った物はバッグに入る。',
@@ -6302,7 +6348,8 @@
       '敵はあなたの<b>移動の癖・攻撃の間隔・フェイント・ローリングの方向</b>を学習する。学習は全敵で共有。',
       '同じ動き・同じ間隔で撃ち続けると、先回りされて当たらなくなる。',
       '敵は6つの性格（慎重・フェイント・連射・狙撃・接近・暗殺）で動きと武器が違う。性格と武器は出現時に決まり、途中で変わらない。',
-      '動き方を変えることが一番の対策。'
+      '動き方を変えることが一番の対策。',
+      'たまに<b>ボス</b>がいる。出撃時に「強い気配がする…」と出たら注意。倒すと<b>+$800</b>と良い戦利品で、脱出口も開く。'
     ]}
   ];
   var bookOverlay=document.getElementById('va-book-overlay');
@@ -6546,7 +6593,7 @@
       var lo=raw.loadout;
       var weapon=Math.floor(Number(lo.weapon));
       var armor=Math.floor(Number(lo.armor));
-      out.loadout.weapon=Number.isFinite(weapon)?Math.max(0,Math.min(5,weapon)):0;
+      out.loadout.weapon=Number.isFinite(weapon)?Math.max(0,Math.min(WEAPONS.length-1,weapon)):0;
       out.loadout.armor=Number.isFinite(armor)?Math.max(0,Math.min(3,armor)):1;
       if(['grassland','ruins','forest','factory'].indexOf(lo.region)>=0)out.loadout.region=lo.region;
     }
