@@ -5109,16 +5109,15 @@
     vg.addColorStop(1,'rgba(0,0,0,0.28)');
     ctx.fillStyle=vg;ctx.fillRect(0,0,VIEW_W,VIEW_H);
   }
-  // マップ表示（ミニマップ／Mキーの拡大マップ共通）: 地形・収納・脱出口・
-  // 自分の位置と向き・表示範囲だけを描く。敵の位置は出さない。
+  // マップ表示（ミニマップ／Mキーの拡大マップ共通）: 地形・脱出口・
+  // 自分の位置と向き・表示範囲だけを描く。敵・収納・アイテムの位置は出さない。
   var mapCacheCanvas=document.createElement('canvas');
   var mapCacheKey='';
   function drawMapTerrain(mx,my,mw,mh,large,now){
     var region=regionInfo(loadout.region);
     var sx=mw/WORLD_W,sy=mh/WORLD_H;
-    // ミニマップの静的地形（床・草むら・障害物・収納）はキャッシュして使い回す
-    var cacheKey=large?'':(loadout.region+'|'+mw+'x'+mh+'|'
-      +containers.map(function(c){return c.searched?1:0;}).join(''));
+    // ミニマップの静的地形（床・草むら・障害物）はキャッシュして使い回す
+    var cacheKey=large?'':(loadout.region+'|'+mw+'x'+mh);
     var useCache=!large&&cacheKey===mapCacheKey&&mapCacheCanvas.width===mw;
     ctx.save();
     ctx.beginPath();ctx.rect(mx,my,mw,mh);ctx.clip();
@@ -5139,13 +5138,6 @@
         ctx.strokeStyle=region.wallEdge;ctx.lineWidth=1;
         ctx.strokeRect(mx+o.x*sx,my+o.y*sy,Math.max(1.6,o.w*sx),Math.max(1.6,o.h*sy));
       }
-    });
-    // 収納（未調査=黄色の点、調査済み=薄い灰色）
-    containers.forEach(function(c){
-      var cx=mx+c.x*sx,cy=my+c.y*sy;
-      ctx.beginPath();ctx.arc(cx,cy,c.searched?(large?3:1.8):(large?4.5:2.6),0,Math.PI*2);
-      ctx.fillStyle=c.searched?'rgba(148,163,184,.45)':'#fbbf24';ctx.fill();
-      if(!c.searched){ctx.strokeStyle='rgba(69,39,4,.9)';ctx.lineWidth=1;ctx.stroke();}
     });
     if(!large&&ctx.globalAlpha===1){
       if(mapCacheCanvas.width!==mw||mapCacheCanvas.height!==mh){
@@ -5210,7 +5202,7 @@
     // 凡例
     var ly=panelY+48+mapH+24,lx=panelX+18;
     ctx.font='bold 13px sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
-    var legend=[['#64748b','障害物'],['rgba(34,197,94,.7)','草むら'],['#fbbf24','収納'],
+    var legend=[['#64748b','障害物'],['rgba(34,197,94,.7)','草むら'],
       [escapeUnlocked?'#22c55e':'#b91c1c','脱出口'+(escapeUnlocked?'（開放中）':'（ロック中）')],['#38bdf8','あなた']];
     legend.forEach(function(item){
       ctx.fillStyle=item[0];ctx.fillRect(lx,ly-7,14,14);
@@ -5881,7 +5873,7 @@
       ctx.fillText('🎒 '+inventory.length+'/'+INV_SLOTS+'・'+bagW.toFixed(1)+'kg',bpX+bpW-14,bpY+126);
     }
     ctx.globalAlpha=1;
-    // ミニマップ（右上）: 地形・収納・脱出口・自分の位置と向き・表示範囲。
+    // ミニマップ（右上）: 地形・脱出口・自分の位置と向き・表示範囲。
     // 敵の位置は出さない。自分が下に来たら薄くしてキャラが見えるようにする。
     if(px>mmX-36&&py<mmY+mmH+36)ctx.globalAlpha=0.38;
     ctx.fillStyle='rgba(2,6,23,.72)';ctx.fillRect(mmX-3,mmY-3,mmW+6,mmH+6);
@@ -6321,7 +6313,7 @@
       '<b>右クリック長押し</b> 覗き込みスコープ（銃を構えてカメラが照準方向へ寄り、前方が広く見える。ブレが減り、距離も表示される）',
       '<b>Shift</b> ローリング / <b>F</b> 近接 / <b>R</b> リロード',
       '<b>E</b> 漁る・拾う・脱出 / <b>1・2・3</b> 弾切り替え / <b>4・5・6</b> 回復 / <b>Tab・I</b> バッグ / <b>Esc</b> ポーズ',
-      '<b>M</b> マップ拡大（もう一度<b>M</b>か<b>Esc</b>で閉じる。開いている間もゲームは進む）。右上のミニマップには地形・収納・脱出口が出る（敵は出ない）。',
+      '<b>M</b> マップ拡大（もう一度<b>M</b>か<b>Esc</b>で閉じる。開いている間もゲームは進む）。右上のミニマップには地形と脱出口が出る（敵・収納・アイテムは出ない）。',
       'スマホは横画面で、スティックとボタン操作。スコープボタンで覗き込みのON/OFF、ミニマップのタップでマップ拡大。'
     ]},
     {title:'拠点での準備',items:[
