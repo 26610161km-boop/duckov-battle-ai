@@ -333,7 +333,7 @@
     .va-system-controls{top:6px;right:6px}
   }
   @media (max-width:1320px){
-    .va-base-head{padding-right:94px} /* 右上アイコンと所持金・ラウンド表示の重なり回避 */
+    .va-base-head{padding-right:94px} /* 右上アイコンとお金・ラウンド表示の重なり回避 */
   }
   @media (max-width:760px){
     .va-overlay.prep{padding-top:54px}
@@ -432,7 +432,7 @@
       <div id="va-prep" aria-label="拠点（準備フェーズ）">
         <div class="va-base-head">
           <div class="va-base-sign"><span class="va-base-title">拠点</span><span class="va-base-sign-sub">BASE ・ 準備フェーズ</span></div>
-          <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center"><button id="va-book-open" class="va-book-btn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>チュートリアル本</button><div id="va-account-summary" class="va-account-summary">未ログイン</div><button id="va-prep-cancel" class="va-overlay-restart" type="button" hidden>← 対戦に戻る</button><button id="va-logout" class="va-logout-btn" type="button">ログアウト</button><div id="va-base-money" class="va-base-money">所持金 0金</div><div id="va-prep-round" class="va-base-round"></div></div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center"><button id="va-book-open" class="va-book-btn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>チュートリアル本</button><div id="va-account-summary" class="va-account-summary">未ログイン</div><button id="va-prep-cancel" class="va-overlay-restart" type="button" hidden>← 対戦に戻る</button><button id="va-logout" class="va-logout-btn" type="button">ログアウト</button><div id="va-base-money" class="va-base-money">$0</div><div id="va-prep-round" class="va-base-round"></div></div>
         </div>
         <div id="va-prep-sub" class="va-prep-sub" hidden></div>
         <div class="va-base-grid">
@@ -496,7 +496,7 @@
             <div class="va-facility-head">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/><path d="M2 3h3l2.6 12.5a1 1 0 0 0 1 .5h9.9a1 1 0 0 0 1-.8L21 7H6"/></svg>
               <span class="va-facility-name">商店</span>
-              <span id="va-shop-money" class="va-shop-money">所持金 0金</span>
+              <span id="va-shop-money" class="va-shop-money">$0</span>
             </div>
             <div id="va-shop-items" class="va-shop-grid" role="group" aria-label="商店で弾を買う"></div>
           </section>
@@ -549,7 +549,6 @@
         <div id="va-overlay-title" class="va-overlay-title">ポーズ中</div>
         <button id="va-resume" class="va-start-btn" type="button">▶ 再開</button>
         <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
-          <button id="va-pause-gear" class="va-overlay-restart" type="button">装備変更</button>
           <button id="va-overlay-restart" class="va-overlay-restart" type="button">リスタート</button>
         </div>
       </div>
@@ -588,7 +587,7 @@
     <div id="va-login-overlay" class="va-login-overlay">
       <form id="va-login-form" class="va-login-card" autocomplete="on">
         <div class="va-login-title">学習するAIと対戦</div>
-        <div class="va-login-sub">名前とパスワードでログインしてください。<br>戦績・所持金・難易度・装備の記録がアカウントごとに残ります。</div>
+        <div class="va-login-sub">名前とパスワードでログインしてください。<br>戦績・お金・難易度・装備の記録がアカウントごとに残ります。</div>
         <label class="va-login-label" for="va-login-name">名前</label>
         <input id="va-login-name" class="va-login-input" name="username" type="text" autocomplete="username" maxlength="24" required>
         <label class="va-login-label" for="va-login-password">パスワード</label>
@@ -730,7 +729,7 @@
        {x:1030,y:2100,w:290,h:170},{x:2530,y:240,w:260,h:150},{x:320,y:1230,w:280,h:220},
        {x:3210,y:1110,w:240,h:230}
      ]},
-    {id:'ruins',name:'廃墟',desc:'遮蔽多め・金銭多め・半屋内',
+    {id:'ruins',name:'廃墟',desc:'遮蔽多め・お金多め・半屋内',
      floor:'#211d24',wall:'#4b4038',wallEdge:'#8a7968',
      obstacles:[
        {x:840,y:390,w:255,h:82},{x:840,y:1928,w:255,h:82},{x:1350,y:930,w:120,h:420},
@@ -1030,12 +1029,12 @@
 
   // ---- 資源集め: 収納（棚・木箱・金庫・ロッカー）と倒した敵の死体を漁る ----
   // 近づいてEキー（スマホは「調べる」ボタン）で1.5秒かけて漁り、移動や被弾で中断する。
-  // 中身は弾薬と金銭。地域で傾向が変わり（草原=通常弾と少額／廃墟=金銭多め／
-  // 森林=高火力弾多め／工場跡=高貫通弾多め）、金庫は金銭多め・木箱は弾多め。
+  // 中身は弾薬とお金。地域で傾向が変わり（草原=通常弾と少額／廃墟=お金多め／
+  // 森林=高火力弾多め／工場跡=高貫通弾多め）、金庫はお金多め・木箱は弾多め。
   // テーマ別収納（弾薬箱・医療バッグ・工具箱）は関連アイテムが出やすい。
   // 配置総数は変えず、約25%を弾薬箱・20%を医療バッグ・20%を工具箱に置き換える
   // （金庫は貴重品寄りのまま残しやすいよう置き換え候補の後ろに回す）。
-  // 金銭はラウンドをまたいで保持し、拠点の商店で弾パックや回復を買える。
+  // お金はラウンドをまたいで保持し、拠点の商店で弾パックや回復を買える。
   // 弾はパックの形で地面に出て、バッグの空きスロットがあるときだけ拾える。
   // 敵の防具Lvが自分より高ければ、死体を漁るときに交換して次ラウンドにも持ち越す。
   var CONTAINER_TYPES={
@@ -1317,7 +1316,7 @@
           var def=ITEM_DEFS[item.kind];
           var color=item.kind==='valuable'?RARITIES[item.rarity||0].color:def.color;
           var sub=item.kind==='valuable'
-            ?'売値 '+item.value+'金・'+itemWeight(item).toFixed(1)+'kg'
+            ?'売値 $'+item.value+'・'+itemWeight(item).toFixed(1)+'kg'
             :(def.heal?'HP+'+def.heal+(def.channel?'（'+def.channel+'秒）':'（即時）')
               :(isAmmoPack(item)?'残り '+(item.rounds||0)+'発'
                 :((item.kind==='cloth'||item.kind==='scrap')?'クラフト素材':'')))
@@ -1392,7 +1391,7 @@
   function useItem(item){
     var def=ITEM_DEFS[item.kind];
     if(item.kind==='valuable'){
-      invMessage(itemName(item)+'：脱出すると'+item.value+'金で売れる。倒れると失う。');
+      invMessage(itemName(item)+'：脱出すると$'+item.value+'で売れる。倒れると失う。');
       return;
     }
     if(isAmmoPack(item)){
@@ -1530,11 +1529,11 @@
   function questText(q){
     if(q.type==='kill')return '敵を'+q.target+'体倒す';
     if(q.type==='escapeRegion')return regionInfo(q.region).name+'から脱出する';
-    if(q.type==='valuable')return '貴重品を合計'+q.target+'金分持ち帰る';
+    if(q.type==='valuable')return '貴重品を合計$'+q.target+'分持ち帰る';
     return '収納を'+q.target+'個漁る';
   }
   function questRewardText(q){
-    return q.rewardMoney+'金'+(q.rewardItem?' + '+ITEM_DEFS[q.rewardItem].name:'');
+    return '$'+q.rewardMoney+(q.rewardItem?' + '+ITEM_DEFS[q.rewardItem].name:'');
   }
   function questDone(q){return q.progress>=q.target;}
   function sanitizeQuest(raw){
@@ -1776,8 +1775,8 @@
     if(obj.contents.money>0){
       money+=obj.contents.money;
       lootStats.moneyEarned+=obj.contents.money;
-      parts.push(obj.contents.money+'金');
-      floats.push({text:'+'+obj.contents.money+'金',color:'#fde68a'});
+      parts.push('$'+obj.contents.money);
+      floats.push({text:'+$'+obj.contents.money,color:'#fde68a'});
     }
     (obj.contents.items||[]).forEach(function(item,i){
       lootStats.itemsFound++;
@@ -1817,7 +1816,7 @@
     });
     setStatus(target.label.replace(/を(調べる|漁る)$/,'')
       +'を漁った：'+(parts.length?parts.join('、'):'何もなかった')
-      +'。所持金 '+money+'金。');
+      +'。お金 $'+money+'。');
     syncPlayerReserve();
     if(A.mags[playerAmmoType]<=0&&A.ammo[playerAmmoType]>0)startReload(A,false);
     saveAccountRecord();
@@ -2936,7 +2935,7 @@
     // 脱出口は出撃ごとにランダム配置し直してロックする
     exits=spawnExits();escapeUnlocked=false;allCleared=false;
     escapeNeedKills=Math.ceil(currentEnemyCount()/2);
-    // 金銭・バッグ（弾パック含む）・マガジン残弾は保持する
+    // お金・バッグ（弾パック含む）・マガジン残弾は保持する
     // 弾の選択は毎ラウンド残弾のある最初の種類に戻す（通常弾があれば試し撃ちから）
     playerAmmoType=A.currentAmmo;
     floaters=[];
@@ -4105,7 +4104,7 @@
     return best;
   }
   // ラウンド終了で拠点（準備画面）へ戻る。脱出成功なら勝ち、倒れたら敗北。
-  // 金銭・漁った物・学習・装備は保持し、出撃ゲートから次のラウンドへ。
+  // お金・漁った物・学習・装備は保持し、出撃ゲートから次のラウンドへ。
   function endRoundToBase(result,message){
     var diffNote=adjustDifficulty(result);
     if(diffNote)message+=' '+diffNote;
@@ -4137,8 +4136,8 @@
     }
     questProgress('escapeRegion',1,loadout.region);
     endRoundToBase('player','脱出成功！（撃破 '+killsThisRound+'体・脱出 '+escapeStats.escapes
-      +'回目）'+(sold>0?'貴重品'+soldCount+'点を売却 +'+sold+'金。':'')
-      +'所持金 '+money+'金');
+      +'回目）'+(sold>0?'貴重品'+soldCount+'点を売却 +$'+sold+'。':'')
+      +'お金 $'+money);
   }
   // Eキー／調べるボタン: 脱出口のそばなら脱出（ロック中は条件表示）、
   // それ以外は収納・死体を漁る。
@@ -4179,7 +4178,7 @@
       en.finishTactic(-50);
       addFloater(en.x,en.y-en.r-26,'撃破！','#facc15');
       fxOnKill(en);
-      // 死体が残り、Eで漁ると残弾の一部と金銭が手に入る
+      // 死体が残り、Eで漁ると残弾の一部とお金が手に入る
       // （防具Lvが自分より高ければ交換できる）
       corpses.push({
         x:en.x,y:en.y,color:en.color,name:en.name,
@@ -4211,8 +4210,8 @@
         return true;
       });
       endRoundToBase('enemy','倒れてしまった…（撃破 '+killsThisRound+'体）拠点に戻った。'
-        +(lostCount>0?'貴重品'+lostCount+'点（'+lostValue+'金分）を失った。':'')
-        +'所持金 '+money+'金と学習は保持している。装備を整えて再出撃しよう。');
+        +(lostCount>0?'貴重品'+lostCount+'点（$'+lostValue+'分）を失った。':'')
+        +'お金 $'+money+'と学習は保持している。装備を整えて再出撃しよう。');
       return true;
     }
     if(aliveEnemies().length===0){
@@ -5140,7 +5139,7 @@
         ctx.strokeRect(mx+o.x*sx,my+o.y*sy,Math.max(1.6,o.w*sx),Math.max(1.6,o.h*sy));
       }
     });
-    // 収納（未調査=金色の点、調査済み=薄い灰色）
+    // 収納（未調査=黄色の点、調査済み=薄い灰色）
     containers.forEach(function(c){
       var cx=mx+c.x*sx,cy=my+c.y*sy;
       ctx.beginPath();ctx.arc(cx,cy,c.searched?(large?3:1.8):(large?4.5:2.6),0,Math.PI*2);
@@ -5461,7 +5460,7 @@
         if(claimed==='full'){setStatus('バッグがいっぱいで報酬アイテムを受け取れない。');return;}
         if(claimed){
           sfxLoot();
-          setStatus('クエスト報酬を受け取った：'+questRewardText(claimed)+'。所持金 '+money+'金。');
+          setStatus('クエスト報酬を受け取った：'+questRewardText(claimed)+'。お金 $'+money+'。');
           renderQuests();renderPrep();
         }
       });
@@ -5735,7 +5734,7 @@
     ctx.font='17px sans-serif';ctx.textAlign='left';ctx.textBaseline='alphabetic';
     var hudText='第'+rounds+'ラウンド / '+regionInfo(loadout.region).name+'（'+acoustics().label+'） / '+timeLabel()+' / '+now.toFixed(0)+'秒';
     var hudEnemies='難易度Lv'+difficultyLevel()+' / 撃破 '+killsThisRound+'体';
-    var hudLoot='所持金 '+money+'金 / 収納 残り'
+    var hudLoot='$'+money+' / 収納 残り'
       +containers.filter(function(c){return !c.searched;}).length+'/'+containers.length
       +' / 漁り '+(lootStats.containersSearched+lootStats.corpsesLooted)+'回 / 脱出 '+escapeStats.escapes+'回';
     var hudExit=escapeUnlocked
@@ -5847,7 +5846,7 @@
       ctx.textAlign='right';
       ctx.fillStyle=A.reloading>0?'#facc15':'rgba(255,255,255,.55)';
       ctx.font='11px sans-serif';
-      ctx.fillText(A.reloading>0?'リロード中…':(magNow<=0?'Rでリロード':'所持金 '+money+'金'),bpX+bpW-14,bpY+103);
+      ctx.fillText(A.reloading>0?'リロード中…':(magNow<=0?'Rでリロード':'$'+money),bpX+bpW-14,bpY+103);
       // 回復アイテムの所持数（4/5/6キー）とバッグの重さ
       ctx.textAlign='left';ctx.font='bold 13px sans-serif';
       var healLabels=[['bandage','[4]'],['medkit','[5]'],['ration','[6]']];
@@ -6123,15 +6122,15 @@
     prepFrame.textContent='弾はバッグのパックで持つ（1パック1マス）。バッグ '
       +inventory.length+'/'+INV_SLOTS+'スロット・空き '+(INV_SLOTS-inventory.length)+'マス';
     prepSummary.textContent='選択中：'+loadoutSummary(prepDraft)
-      +' / 所持金 '+money+'金';
-    baseMoneyEl.textContent='所持金 '+money+'金';
-    shopMoneyEl.textContent='所持金 '+money+'金';
+      +' / $'+money;
+    baseMoneyEl.textContent='$'+money;
+    shopMoneyEl.textContent='$'+money;
     shopBtns.forEach(function(btn,i){
       var item=SHOP_ITEMS[i];
       var bagFull=inventory.length>=INV_SLOTS;
       btn.disabled=money<item.price||bagFull;
       btn.querySelector('.sown').textContent=money<item.price
-        ?'所持金不足（あと'+(item.price-money)+'金）'
+        ?'お金不足（あと$'+(item.price-money)+'）'
         :(bagFull?'バッグがいっぱい'
           :'所持 '+inventoryCount(item.item)+'個・バッグ '+inventory.length+'/'+INV_SLOTS);
     });
@@ -6210,7 +6209,7 @@
         :(mode==='restart'?'出撃。敵の学習はリセット済み。':(mode==='return'?'再出撃。敵はあなたの癖を覚えている。':'出撃。敵はまだあなたの癖を知らない。')))
       +' あなたの装備は'+loadoutSummary(loadout)+'、高火力弾の貫通力は'+A.highFirePen
       +'。敵の数と性格は不明。敵の防具は通常弾の試し撃ちで推定しよう。'
-      +'収納や倒した敵はEキーで漁れる（所持金 '+money+'金）。'
+      +'収納や倒した敵はEキーで漁れる（お金 $'+money+'）。'
       +'脱出口はマップの端寄りに2か所（ミニマップの赤い印）。'
       +'条件を満たすと開き、開いたらEキーで脱出して拠点に戻れる。'
       +'Rキーでリロード（空マガジンでは自動）。');
@@ -6236,7 +6235,6 @@
     openPrep('change');
   }
   gearCorner.addEventListener('click',openGearChange);
-  document.getElementById('va-pause-gear').addEventListener('click',openGearChange);
   resumeBtn.addEventListener('click',function(){
     if(portraitBlocked||prepOpen)return;
     beginPlay();
@@ -6244,7 +6242,7 @@
   function restartFromCanvas(){
     if(portraitBlocked)return;
     // リスタートは敵の学習だけを初期化し、アカウントの記録は保持する
-    // （データ保存版と同じ扱い。所持金・戦績・難易度などを消さない）。
+    // （データ保存版と同じ扱い。お金・戦績・難易度などを消さない）。
     var kept={
       money:money,mags:A.mags.slice(),lootStats:lootStats,
       escapes:escapeStats.escapes,kills:totalKills,rounds:rounds,
@@ -6263,7 +6261,7 @@
   cornerRestart.addEventListener('click',restartFromCanvas);
   overlayRestart.addEventListener('click',restartFromCanvas);
   // ポーズの切り替えはボタンとEscキーで共通。準備フェーズ中・出撃前・
-  // 縦画面ブロック中は何も起きない。ポーズ中は中央に再開・装備変更・
+  // 縦画面ブロック中は何も起きない。ポーズ中は中央に再開・
   // リスタートのポーズ画面を表示し、もう一度Esc（または再開）で戻る。
   function togglePause(){
     if(!started||portraitBlocked||prepOpen)return;
@@ -6315,14 +6313,14 @@
       '<b>武器庫</b>：武器6種から1つ選ぶ。<b>防具棚</b>：防具Lv0〜3（貫通しない命中8発で1段階壊れる）。',
       '<b>弾薬箱</b>：弾パック（通常30発／高貫通4発／高火力4発）を無料で受け取れる。1パックでバッグ1マス埋まるので、持てる上限はバッグの空き次第。',
       '<b>作戦ボード</b>：難易度の自動調整ON/OFF。敵の数は分からない。',
-      '<b>商店</b>：金銭で弾パックや回復を買う（通常弾パック60金・特殊弾パック150金）。買った物はバッグに入る。',
+      '<b>商店</b>：お金で弾パックや回復を買う（通常弾パック$60・特殊弾パック$150）。買った物はバッグに入る。',
       '準備ができたら<b>出撃ドア</b>で行き先（草原・廃墟・森林・工場跡）を選ぶと出撃。敵の性格・装備はランダム。'
     ]},
     {title:'クラフトとクエスト',items:[
       '収納や死体からは素材の<b>布</b>と<b>金属片</b>も出る。バッグに入れて持ち帰ろう。',
       '<b>クラフト台</b>：包帯=布×2、医療キット=布×2+金属片×1、通常弾パック／高貫通弾パック／高火力弾パック=金属片×2。',
       '<b>クエストボード</b>：3件提示され、最大3件まで受注できる（敵を倒す・指定地域から脱出・貴重品を持ち帰る・収納を漁る）。',
-      '達成したらボードに戻って報酬（金銭やアイテム）を受け取る。進行はアカウントに保存される。'
+      '達成したらボードに戻って報酬（お金やアイテム）を受け取る。進行はアカウントに保存される。'
     ]},
     {title:'戦闘の基本',items:[
       '視野は<b>照準方向の扇形</b>だけ。背後は見えない（近距離だけ周囲が見える）。',
@@ -6342,7 +6340,7 @@
     ]},
     {title:'漁りと脱出',items:[
       '収納（棚・木箱・金庫・ロッカー）と倒した敵の死体は、近づいて<b>E</b>で1.5秒かけて漁れる。動いたり被弾したりすると中断。',
-      '中身は弾パックと金銭。地域で傾向が変わる（廃墟は金銭、森林は高火力弾パック、工場跡は高貫通弾パックが多め）。バッグがいっぱいだと地面に残る。',
+      '中身は弾パックとお金。地域で傾向が変わる（廃墟はお金、森林は高火力弾パック、工場跡は高貫通弾パックが多め）。バッグがいっぱいだと地面に残る。',
       '<b>弾薬箱（弾）</b>は弾パック、<b>医療バッグ（医）</b>は回復、<b>工具箱（工）</b>は布・金属片が出やすい。欲しい物に合わせて探そう。',
       '敵の防具が自分より高ければ、死体から交換できる。',
       '<b>脱出口</b>は2か所。条件を満たすと開き、開いたら<b>E</b>で脱出して拠点へ戻る。',
@@ -6353,8 +6351,8 @@
       '<b>4</b> 包帯（3秒でHP+25）／<b>5</b> 医療キット（5秒でHP+60）／<b>6</b> 食料（即時HP+15）。回復中は移動0.6倍で撃てず、被弾で中断する（アイテムは減らない）。バッグ内のクリックでも使える。',
       '<b>弾パック</b>は通常30発／高貫通4発／高火力4発。予備弾はパック残弾の合計で、リロードで自動で消費され、空のパックは消えてマスが空く。マガジンの残弾は次回出撃にも持ち越す。',
       '収納や死体からは回復・弾パック・<b>貴重品</b>も出る。バッグがいっぱいだと地面に残り、<b>E</b>で拾える。',
-      '重さ<b>8kg</b>を超えると少しずつ遅くなる（最低0.75倍）。貴重品は色で売値が変わり（白100〜150・緑180〜260・青300〜400・紫450〜500金）、脱出で自動売却、倒れると失う。',
-      '商店で包帯50金・医療キット150金・食料40金、弾パックも買える。バッグの中身はアカウントに保存される。'
+      '重さ<b>8kg</b>を超えると少しずつ遅くなる（最低0.75倍）。貴重品は色で売値が変わり（白$100〜150・緑$180〜260・青$300〜400・紫$450〜500）、脱出で自動売却、倒れると失う。',
+      '商店で包帯$50・医療キット$150・食料$40、弾パックも買える。バッグの中身はアカウントに保存される。'
     ]},
     {title:'難易度',items:[
       '難易度は<b>Lv1〜10</b>（初期Lv5）。作戦ボードで自動調整のON/OFFができる（OFFはLv5固定）。',
@@ -6507,11 +6505,11 @@
     btn.type='button';
     btn.className='va-shop-btn';
     btn.innerHTML='<div class="sname">'+item.label+'</div>'
-      +'<div class="sprice">'+item.price+'金で買う</div>'
+      +'<div class="sprice">'+'$'+item.price+'で買う</div>'
       +'<div class="sown"></div>';
     btn.addEventListener('click',function(){
       if(money<item.price){
-        setStatus('所持金が足りない（'+item.label+'は'+item.price+'金、所持金'+money+'金）。収納や死体を漁って稼ごう。');
+        setStatus('お金が足りない（'+item.label+'は$'+item.price+'、お金 $'+money+'）。収納や死体を漁って稼ごう。');
         return;
       }
       if(inventory.length>=INV_SLOTS){
@@ -6524,7 +6522,7 @@
       inventory.push(makeItem(item.item));
       syncPlayerReserve();
       renderPrep();
-      setStatus('商店で'+item.label+'を'+item.price+'金で買ってバッグに入れた。所持金 '+money+'金。');
+      setStatus('商店で'+item.label+'を$'+item.price+'で買ってバッグに入れた。お金 $'+money+'。');
     });
     shopItemsEl.appendChild(btn);
     shopBtns.push(btn);
