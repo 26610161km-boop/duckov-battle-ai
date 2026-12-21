@@ -33,7 +33,7 @@
   .va-overlay-restart{border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.1);color:#fff;border-radius:99px;padding:8px 22px;font:inherit;font-weight:700;cursor:pointer}
   .va-overlay-restart[hidden]{display:none}
   /* 拠点（準備フェーズ）: 室内の壁・床・照明の中で装備を整えて出撃ゲートへ。
-     武器庫・防具棚・弾薬箱・作戦ボードの設備パネルと、中央のプレイヤーキャラ。 */
+     チェスト・作戦ボードなどの設備パネルと、中央のプレイヤーキャラ。 */
   .va-overlay.prep{justify-content:flex-start;overflow-y:auto;padding:10px 12px;text-align:left;
     background-color:#0b1220;
     background-image:
@@ -69,12 +69,23 @@
   .va-facility{border:1px solid rgba(148,163,184,.4);border-top:3px solid var(--fac,#94a3b8);
     border-radius:10px;padding:8px 9px 9px;background:rgba(13,22,38,.82);
     box-shadow:0 6px 16px rgba(0,0,0,.42)}
-  .fac-weapons{--fac:#f59e0b;grid-area:weapons;
+  .fac-chest{--fac:#f59e0b;
     background-image:repeating-linear-gradient(90deg,rgba(245,158,11,.05) 0 1px,transparent 1px 34px)}
-  .fac-armor{--fac:#38bdf8;
-    background-image:repeating-linear-gradient(0deg,rgba(56,189,248,.05) 0 1px,transparent 1px 30px)}
-  .fac-ammo{--fac:#fb923c;grid-area:ammo;
-    background-image:repeating-linear-gradient(45deg,rgba(251,146,60,.045) 0 6px,transparent 6px 12px)}
+  .va-chest-equipped{font-size:13px;font-weight:800;color:#fde68a;line-height:1.6;
+    border:1px solid rgba(253,224,71,.5);border-radius:8px;padding:5px 10px;margin-bottom:7px;
+    background:rgba(69,39,4,.45)}
+  .va-chest-label{font-size:12px;font-weight:800;color:#bae6fd;margin:7px 0 4px}
+  .va-chest-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+  .va-chest-bag-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
+  .fac-chest .va-inv-slot{min-height:56px;padding:4px 2px;border-radius:8px}
+  .fac-chest .va-inv-icon{font-size:17px}
+  .fac-chest .va-inv-name{font-size:10px}
+  .fac-chest .va-inv-sub{font-size:9px}
+  .va-chest-msg{min-height:18px;font-size:12px;font-weight:700;color:#fde68a;margin-top:6px}
+  @media (max-width:680px){
+    .va-chest-grid{grid-template-columns:repeat(5,1fr)}
+    .va-chest-bag-grid{grid-template-columns:repeat(5,1fr)}
+  }
   .va-armor-shop{grid-area:armor;display:grid;gap:9px;align-content:start}
   .fac-shop{--fac:#facc15;
     background-image:repeating-linear-gradient(0deg,rgba(250,204,21,.05) 0 1px,transparent 1px 26px)}
@@ -110,35 +121,6 @@
   .va-armor-pip.on{background:#facc15;box-shadow:0 0 6px rgba(250,204,21,.75)}
   .va-base-ammo,.va-base-mission{font-size:11px;color:rgba(255,255,255,.82);line-height:1.5;margin-top:2px}
   .va-base-mission{color:#fda4af;font-weight:700}
-  .va-prep-weapons{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
-  #va-prep .va-prep-weapon{display:block;
-    border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:5px 8px;min-height:0;
-    background:rgba(255,255,255,.06);color:#fff;font:inherit;text-align:left;cursor:pointer}
-  .va-prep-weapon:hover{border-color:#fff}
-  .va-prep-weapon.selected{border:2px solid var(--fac,#f59e0b);padding:4px 7px;
-    background:rgba(245,158,11,.24);box-shadow:inset 0 0 0 1px rgba(245,158,11,.6)}
-  .va-prep-weapon .wname{font-weight:700;font-size:12.5px;line-height:1.3}
-  .va-prep-weapon .wstat{font-size:10px;color:rgba(255,255,255,.75);line-height:1.4;margin-top:1px}
-  .va-prep-armor{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
-  #va-prep .va-prep-armor-btn{border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:5px 4px;min-height:0;
-    background:rgba(255,255,255,.06);color:#fff;font:inherit;text-align:center;cursor:pointer}
-  .va-prep-armor-btn:hover{border-color:#fff}
-  .va-prep-armor-btn.selected{border:2px solid var(--fac,#38bdf8);padding:4px 3px;
-    background:rgba(56,189,248,.26);box-shadow:inset 0 0 0 1px rgba(56,189,248,.6)}
-  .va-prep-armor-btn .alv{font-weight:800;font-size:13px}
-  .va-prep-armor-btn .adesc{font-size:9.5px;color:rgba(255,255,255,.78);line-height:1.35;margin-top:1px}
-  .va-prep-ammo-row{border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:4px 8px;margin-bottom:5px;
-    background:rgba(255,255,255,.05)}
-  .va-prep-ammo-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-  .va-prep-ammo-name{font-weight:700;font-size:13px}
-  .va-prep-ammo-name .afeat{font-weight:400;font-size:10.5px;color:rgba(255,255,255,.7)}
-  .va-prep-stepper{display:flex;align-items:center;gap:6px;flex:none}
-  #va-prep .va-prep-step{width:36px;height:32px;min-height:32px;border:1px solid rgba(255,255,255,.45);border-radius:99px;
-    background:rgba(255,255,255,.1);color:#fff;font:inherit;font-size:17px;font-weight:800;cursor:pointer;padding:0}
-  .va-prep-step:disabled{opacity:.3;cursor:not-allowed}
-  .va-prep-count{min-width:46px;text-align:center;font-weight:800;font-size:15px}
-  .va-prep-count small{font-size:11px;font-weight:400;color:rgba(255,255,255,.72)}
-  .va-prep-ammo-row input[type=range]{width:100%;margin:0;accent-color:#fb923c;height:18px}
   .va-prep-frame{font-size:11.5px;color:#facc15;font-weight:700;line-height:1.5}
   .va-board-groups{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
   .va-board-label{font-weight:700;font-size:12px;margin:0 0 4px}
@@ -211,14 +193,12 @@
   @media (max-width:680px){
     .va-base-grid{grid-template-columns:1.05fr .95fr;
       grid-template-areas:"stage board" "weapons weapons" "armor ammo"}
-    .va-prep-weapons{grid-template-columns:repeat(2,1fr)}
     .va-board-groups{grid-template-columns:1fr}
     .va-base-char{width:min(150px,100%)}
   }
   @media (max-width:520px){
     .va-base-grid{grid-template-columns:1fr;
       grid-template-areas:"stage" "weapons" "board" "armor" "ammo"}
-    .va-prep-armor{grid-template-columns:repeat(4,1fr)}
     .va-base-sign-sub{display:none}
   }
   @media (orientation:landscape) and (max-height:430px){
@@ -405,12 +385,18 @@
         </div>
         <div id="va-prep-sub" class="va-prep-sub" hidden></div>
         <div class="va-base-grid">
-          <section class="va-facility fac-weapons" aria-label="武器庫">
+          <section class="va-facility fac-chest" aria-label="チェスト">
             <div class="va-facility-head">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 21V5"/><path d="M20 21V5"/><path d="M4 9h16"/><path d="M4 16h16"/><path d="M9 9v7"/><path d="M15 9v7"/></svg>
-              <span class="va-facility-name">武器庫</span>
+              <span class="va-facility-name">🧰 チェスト</span>
+              <span id="va-chest-count" class="va-shop-money"></span>
             </div>
-            <div id="va-prep-weapons" class="va-prep-weapons" role="group" aria-label="武器を選択"></div>
+            <div id="va-chest-equipped" class="va-chest-equipped"></div>
+            <div class="va-chest-label">チェスト（クリック：武器・防具は装備／その他はバッグへ）</div>
+            <div id="va-chest-grid" class="va-chest-grid" role="group" aria-label="チェストの中身"></div>
+            <div class="va-chest-label">バッグ（クリックでチェストへしまう）</div>
+            <div id="va-chest-bag-grid" class="va-chest-bag-grid" role="group" aria-label="バッグの中身"></div>
+            <div id="va-chest-msg" class="va-chest-msg" aria-live="polite"></div>
+            <div id="va-prep-frame" class="va-prep-frame"></div>
           </section>
           <div class="va-base-stage" aria-label="あなたの装備">
             <svg class="va-base-char" viewBox="0 0 200 132" role="img" aria-label="プレイヤーキャラ">
@@ -454,13 +440,6 @@
             </div>
           </div>
           <div class="va-armor-shop">
-          <section class="va-facility fac-armor" aria-label="防具棚">
-            <div class="va-facility-head">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"/></svg>
-              <span class="va-facility-name">防具棚</span>
-            </div>
-            <div id="va-prep-armor" class="va-prep-armor" role="group" aria-label="防具レベルを選択"></div>
-          </section>
           <section class="va-facility fac-shop" aria-label="商店">
             <div class="va-facility-head">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/><path d="M2 3h3l2.6 12.5a1 1 0 0 0 1 .5h9.9a1 1 0 0 0 1-.8L21 7H6"/></svg>
@@ -497,14 +476,6 @@
             <div id="va-prep-regions" class="va-prep-enemies" role="group" aria-label="行き先を選択して出撃"></div>
             <div id="va-door-info"></div>
             <div id="va-prep-summary" class="va-prep-summary"></div>
-          </section>
-          <section class="va-facility fac-ammo" aria-label="弾薬箱">
-            <div class="va-facility-head">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="1"/><path d="M3 7l9 6 9-6"/><path d="M12 13v7"/></svg>
-              <span class="va-facility-name">弾薬箱</span>
-            </div>
-            <div id="va-prep-ammo"></div>
-            <div id="va-prep-frame" class="va-prep-frame"></div>
           </section>
         </div>
         <button id="va-station-close" type="button" hidden>閉じる（Esc）</button>
@@ -1045,9 +1016,9 @@
       [1150,940,'shelf'],[330,960,'crate'],[2260,1650,'safe']]
   };
   var SHOP_ITEMS=[
-    {item:'ammoNormal',price:60,label:'通常弾パック（30発）'},
-    {item:'ammoAP',price:150,label:'高貫通弾パック（4発）'},
-    {item:'ammoHF',price:150,label:'高火力弾パック（4発）'},
+    {item:'ammoNormal',price:60,label:'通常弾パック（120発）'},
+    {item:'ammoAP',price:150,label:'高貫通弾パック（120発）'},
+    {item:'ammoHF',price:150,label:'高火力弾パック（120発）'},
     {item:'bandage',price:50,label:'包帯（HP+25）'},
     {item:'medkit',price:150,label:'医療キット（HP+60）'},
     {item:'ration',price:40,label:'食料（HP+15）'}
@@ -1058,21 +1029,27 @@
   // バッグは20スロット（1アイテム1スロット）。回復も弾パックも1個で1マス埋まる。
   // 重さ合計が8kgを超えると移動が少しずつ遅くなる（最低0.75倍）。
   // 回復: 包帯=3秒でHP+25／医療キット=5秒でHP+60（移動0.6倍・被弾で中断、アイテムは減らない）／
-  // 食料=即時HP+15。弾パック: 通常30発／高貫通4発／高火力4発。予備弾はパック残弾の合計で、
-  // リロードでパックから消費し、空になったパックは消えてスロットが空く。
+  // 食料=即時HP+15。弾は1スロット=120発までスタックする（全種類共通）。
+  // 拾う・買う・作る・漁るときは既存の端数スタックへ先に合流し、あふれた分だけ
+  // 新しいスロットを使う。予備弾はスタック残弾の合計で、リロードで消費し、
+  // 空になったスタックは消えてスロットが空く。
+  // 拠点のチェスト（40スロット）には武器・防具・弾・回復・素材・貴重品を
+  // スロットごとに置ける。武器・防具はチェストからクリックで装備する。
   // 貴重品はレアリティ色で売値が変わり、脱出で自動売却・倒れると失う。
   // INV_CORE_START
-  var INV_SLOTS=20,INV_WEIGHT_LIMIT=8;
+  var INV_SLOTS=20,INV_WEIGHT_LIMIT=8,CHEST_SLOTS=40,AMMO_STACK=120;
   var ITEM_DEFS={
     bandage:{name:'包帯',icon:'🩹',weight:0.2,heal:25,channel:3,color:'#fda4af'},
     medkit:{name:'医療キット',icon:'🧰',weight:0.8,heal:60,channel:5,color:'#f87171'},
     ration:{name:'食料',icon:'🍞',weight:0.4,heal:15,channel:0,color:'#fbbf24'},
     valuable:{name:'貴重品',icon:'◆',weight:0.5,color:'#e2e8f0'},
-    ammoNormal:{name:'通常弾パック',icon:'▦',weight:0.6,color:'#38bdf8',ammoType:0,packSize:30},
-    ammoAP:{name:'高貫通弾パック',icon:'▦',weight:0.2,color:'#e0f2fe',ammoType:1,packSize:4},
-    ammoHF:{name:'高火力弾パック',icon:'▦',weight:0.2,color:'#fbbf24',ammoType:2,packSize:4},
+    ammoNormal:{name:'通常弾パック',icon:'▦',weight:0.6,color:'#38bdf8',ammoType:0,packSize:120},
+    ammoAP:{name:'高貫通弾パック',icon:'▦',weight:0.2,color:'#e0f2fe',ammoType:1,packSize:120},
+    ammoHF:{name:'高火力弾パック',icon:'▦',weight:0.2,color:'#fbbf24',ammoType:2,packSize:120},
     cloth:{name:'布',icon:'🧵',weight:0.1,color:'#f9a8d4'},
-    scrap:{name:'金属片',icon:'⚙',weight:0.3,color:'#cbd5e1'}
+    scrap:{name:'金属片',icon:'⚙',weight:0.3,color:'#cbd5e1'},
+    weapon:{name:'武器',icon:'🔫',weight:2.5,color:'#f59e0b'},
+    armor:{name:'防具',icon:'🛡',weight:3.0,color:'#38bdf8'}
   };
   var RARITIES=[
     {name:'白',color:'#e2e8f0',min:100,max:150,weight:0.5},
@@ -1127,22 +1104,86 @@
     }
     return drawn;
   }
-  // マガジン超過分などをパックへ戻す。既存パックを上限まで詰め、空きがあれば
-  // 新パックを作る。戻しきれない分は leftover として返す（呼び出し側で保持）。
-  function returnRoundsToPacks(items,type,rounds){
-    var left=rounds,size=ITEM_DEFS[AMMO_PACK_KINDS[type]].packSize;
+  // 弾の合流: 既存の端数スタック（120未満）を先に詰め、あふれた分だけ
+  // 空きスロットに新しいスタックを作る。入りきらない分は leftover で返す。
+  // items はバッグ（詰まった配列）でもチェスト（null入り固定スロット）でもよい。
+  function addAmmoRoundsToItems(items,type,rounds,capacity){
+    var left=Math.max(0,Math.floor(rounds)||0);
     items.forEach(function(it){
       if(left<=0||!isAmmoPack(it)||ITEM_DEFS[it.kind].ammoType!==type)return;
-      var add=Math.min(size-(it.rounds||0),left);
+      var add=Math.min(AMMO_STACK-(it.rounds||0),left);
       if(add>0){it.rounds+=add;left-=add;}
     });
-    while(left>0&&items.length<INV_SLOTS){
-      var pack=makeAmmoPack(type,Math.min(size,left));
-      items.push(pack);left-=pack.rounds;
+    while(left>0){
+      var pack=makeAmmoPack(type,Math.min(AMMO_STACK,left));
+      var placed=false;
+      for(var i=0;i<items.length;i++){
+        if(!items[i]){items[i]=pack;placed=true;break;}
+      }
+      if(!placed){
+        if(items.length<capacity)items.push(pack);
+        else break;
+      }
+      left-=pack.rounds;
     }
     return left;
   }
+  // マガジン超過分などをバッグのスタックへ戻す。戻しきれない分は leftover。
+  function returnRoundsToPacks(items,type,rounds){
+    return addAmmoRoundsToItems(items,type,rounds,INV_SLOTS);
+  }
+  function ammoSpaceInItems(items,type,capacity){
+    var space=0,used=0;
+    items.forEach(function(it){
+      if(!it)return;
+      used++;
+      if(isAmmoPack(it)&&ITEM_DEFS[it.kind].ammoType===type)
+        space+=AMMO_STACK-(it.rounds||0);
+    });
+    return space+Math.max(0,capacity-used)*AMMO_STACK;
+  }
+  function canFitItemInItems(items,item,capacity){
+    if(!item)return false;
+    if(isAmmoPack(item))
+      return ammoSpaceInItems(items,ITEM_DEFS[item.kind].ammoType,capacity)>=(item.rounds||0);
+    var used=items.filter(Boolean).length;
+    return used<capacity;
+  }
+  // 同じ種類の端数スタック同士を120まで寄せて、空いたスロットを解放する
+  // （旧セーブの小さいパック群を読み込み時に1スタックへまとめる用）。
+  function compactAmmoStacks(items,fixedSlots){
+    [0,1,2].forEach(function(type){
+      var packs=items.filter(function(it){
+        return isAmmoPack(it)&&ITEM_DEFS[it.kind].ammoType===type;
+      });
+      if(packs.length<2)return;
+      var total=packs.reduce(function(n,it){return n+(it.rounds||0);},0);
+      packs.forEach(function(it){
+        var put=Math.min(AMMO_STACK,total);
+        it.rounds=put;total-=put;
+      });
+      for(var i=items.length-1;i>=0;i--){
+        if(isAmmoPack(items[i])&&(items[i].rounds||0)<=0){
+          if(fixedSlots)items[i]=null;
+          else items.splice(i,1);
+        }
+      }
+    });
+    return items;
+  }
   var inventory=startingInventory();
+  // 拠点チェスト: 40スロット固定（空きはnull）。武器10種・防具Lv1〜3・
+  // 弾パック（通常×2・高貫通×1・高火力×1、各120発）が最初から入っている。
+  function initialChestItems(){
+    var items=[];
+    for(var i=0;i<WEAPONS.length;i++)items.push({kind:'weapon',weapon:i});
+    [1,2,3].forEach(function(lv){items.push({kind:'armor',level:lv});});
+    items.push(makeAmmoPack(0),makeAmmoPack(0),makeAmmoPack(1),makeAmmoPack(2));
+    while(items.length<CHEST_SLOTS)items.push(null);
+    return items;
+  }
+  var chestItems=initialChestItems();
+  function chestUsedCount(){return chestItems.filter(Boolean).length;}
   var groundItems=[]; // 地面に落ちているアイテム {x,y,item}
   var healChannel=null; // {item,kind,progress,duration,rate,lastHp}
   var invOpen=false,invWasRunning=false,invAtBase=false;
@@ -1154,8 +1195,28 @@
   function itemName(item){
     if(!item||!ITEM_DEFS[item.kind])return '';
     if(item.kind==='valuable')return RARITIES[item.rarity||0].name+'の貴重品';
+    if(item.kind==='weapon')return WEAPONS[item.weapon]?WEAPONS[item.weapon].name:'武器';
+    if(item.kind==='armor')return '防具Lv'+(item.level||0);
     if(isAmmoPack(item))return ITEM_DEFS[item.kind].name+'（'+(item.rounds||0)+'発）';
     return ITEM_DEFS[item.kind].name;
+  }
+  function itemColor(item){
+    if(!item||!ITEM_DEFS[item.kind])return '#94a3b8';
+    return item.kind==='valuable'?RARITIES[item.rarity||0].color:ITEM_DEFS[item.kind].color;
+  }
+  function itemSubText(item){
+    if(!item||!ITEM_DEFS[item.kind])return '';
+    var def=ITEM_DEFS[item.kind];
+    if(item.kind==='valuable')return '売値 $'+item.value+'・'+itemWeight(item).toFixed(1)+'kg';
+    if(item.kind==='weapon'){
+      var w=WEAPONS[item.weapon];
+      return w?(w.feature+'・威力'+w.damage+(w.pellets>1?'×'+w.pellets:'')+'・マガジン'+w.mag):'';
+    }
+    if(item.kind==='armor')return ARMOR_DESCS[item.level||0]||'';
+    var sub=def.heal?'HP+'+def.heal+(def.channel?'（'+def.channel+'秒）':'（即時）')
+      :(isAmmoPack(item)?'残り '+(item.rounds||0)+'発 / '+AMMO_STACK
+        :((item.kind==='cloth'||item.kind==='scrap')?'クラフト素材':''));
+    return sub+'・'+itemWeight(item).toFixed(1)+'kg';
   }
   function inventoryWeightOf(items){
     var w=0;items.forEach(function(it){w+=itemWeight(it);});return w;
@@ -1166,6 +1227,14 @@
     return Math.max(0.75,1-(w-INV_WEIGHT_LIMIT)*0.03);
   }
   function addToInventoryArray(items,item){
+    if(isAmmoPack(item)){
+      // 端数スタックへ合流し、あふれたら新スロット。入りきらない分は
+      // item.rounds に残して false（呼び出し側が地面などに残す）。
+      var leftover=addAmmoRoundsToItems(items,
+        ITEM_DEFS[item.kind].ammoType,item.rounds||0,INV_SLOTS);
+      item.rounds=leftover;
+      return leftover<=0;
+    }
     if(items.length>=INV_SLOTS)return false;
     items.push(item);return true;
   }
@@ -1183,34 +1252,68 @@
     if(typeof A==='undefined'||!A||A.side!==0)return;
     A.ammo=[reserveAmmo(0),reserveAmmo(1),reserveAmmo(2)];
   }
+  function sanitizeItem(it){
+    if(!it||typeof it!=='object')return null;
+    if(it.kind==='ammobox')it={kind:'ammoNormal',rounds:20}; // 旧・弾薬箱を通常弾パックへ
+    if(!ITEM_DEFS[it.kind])return null;
+    if(isAmmoPack(it)){
+      var pack=makeAmmoPack(ITEM_DEFS[it.kind].ammoType,it.rounds);
+      return pack.rounds>0?pack:null;
+    }
+    if(it.kind==='valuable'){
+      var rarity=Math.max(0,Math.min(3,Math.floor(Number(it.rarity))||0));
+      var r=RARITIES[rarity];
+      var value=Math.floor(Number(it.value));
+      if(!Number.isFinite(value))value=r.min;
+      return {kind:'valuable',rarity:rarity,
+        value:Math.max(r.min,Math.min(r.max,value)),weight:r.weight};
+    }
+    if(it.kind==='weapon'){
+      var wi=Math.floor(Number(it.weapon));
+      if(!Number.isFinite(wi)||wi<0||wi>=WEAPONS.length)return null;
+      return {kind:'weapon',weapon:wi};
+    }
+    if(it.kind==='armor'){
+      var lv=Math.floor(Number(it.level));
+      if(!Number.isFinite(lv))return null;
+      return {kind:'armor',level:Math.max(0,Math.min(3,lv))};
+    }
+    return {kind:it.kind};
+  }
   function sanitizeInventoryItems(raw){
     if(!Array.isArray(raw))return startingInventory();
     var out=[];
     raw.forEach(function(it){
-      if(out.length>=INV_SLOTS||!it||typeof it!=='object')return;
-      if(it.kind==='ammobox')it={kind:'ammoNormal',rounds:20}; // 旧・弾薬箱を通常弾パックへ
-      if(!ITEM_DEFS[it.kind])return;
-      if(isAmmoPack(it)){
-        var pack=makeAmmoPack(ITEM_DEFS[it.kind].ammoType,it.rounds);
-        if(pack.rounds>0)out.push(pack);
-      }else if(it.kind==='valuable'){
-        var rarity=Math.max(0,Math.min(3,Math.floor(Number(it.rarity))||0));
-        var r=RARITIES[rarity];
-        var value=Math.floor(Number(it.value));
-        if(!Number.isFinite(value))value=r.min;
-        out.push({kind:'valuable',rarity:rarity,
-          value:Math.max(r.min,Math.min(r.max,value)),weight:r.weight});
-      }else out.push({kind:it.kind});
+      if(out.length>=INV_SLOTS)return;
+      var item=sanitizeItem(it);
+      if(item)out.push(item);
     });
-    return out;
+    return compactAmmoStacks(out,false);
+  }
+  // チェストは40スロット固定で保存する。記録にチェストが無い旧アカウントには
+  // 初期チェスト（武器10種・防具Lv1〜3・弾パック）を1回だけ渡す。
+  function sanitizeChestItems(raw){
+    if(!Array.isArray(raw))return initialChestItems();
+    var out=[];
+    for(var i=0;i<CHEST_SLOTS;i++)out.push(sanitizeItem(raw[i]));
+    return compactAmmoStacks(out,true);
+  }
+  function cloneItem(it){
+    if(!it)return null;
+    if(it.kind==='valuable')
+      return {kind:'valuable',rarity:it.rarity||0,value:it.value,weight:itemWeight(it)};
+    if(isAmmoPack(it))return {kind:it.kind,rounds:it.rounds||0};
+    if(it.kind==='weapon')return {kind:'weapon',weapon:it.weapon};
+    if(it.kind==='armor')return {kind:'armor',level:it.level||0};
+    return {kind:it.kind};
   }
   function cloneInventory(items){
-    return items.map(function(it){
-      if(it.kind==='valuable')
-        return {kind:'valuable',rarity:it.rarity||0,value:it.value,weight:itemWeight(it)};
-      if(isAmmoPack(it))return {kind:it.kind,rounds:it.rounds||0};
-      return {kind:it.kind};
-    });
+    return items.map(cloneItem);
+  }
+  function cloneChestItems(items){
+    var out=[];
+    for(var i=0;i<CHEST_SLOTS;i++)out.push(cloneItem(items[i]));
+    return out;
   }
   function rollValuable(regionId){
     var roll=rand();
@@ -1289,17 +1392,11 @@
         btn.className='va-inv-slot'+(item?'':' empty');
         if(item){
           var def=ITEM_DEFS[item.kind];
-          var color=item.kind==='valuable'?RARITIES[item.rarity||0].color:def.color;
-          var sub=item.kind==='valuable'
-            ?'売値 $'+item.value+'・'+itemWeight(item).toFixed(1)+'kg'
-            :(def.heal?'HP+'+def.heal+(def.channel?'（'+def.channel+'秒）':'（即時）')
-              :(isAmmoPack(item)?'残り '+(item.rounds||0)+'発'
-                :((item.kind==='cloth'||item.kind==='scrap')?'クラフト素材':'')))
-              +'・'+itemWeight(item).toFixed(1)+'kg';
+          var color=itemColor(item);
           btn.style.borderColor=color;
           btn.innerHTML='<span class="va-inv-icon" style="color:'+color+'">'+def.icon+'</span>'
             +'<span class="va-inv-name">'+itemName(item)+'</span>'
-            +'<span class="va-inv-sub">'+sub+'</span>';
+            +'<span class="va-inv-sub">'+itemSubText(item)+'</span>';
           btn.addEventListener('click',function(e){
             if(e.shiftKey)discardInventoryItem(idx);
             else useInventoryItem(idx);
@@ -1375,6 +1472,10 @@
     }
     if(item.kind==='cloth'||item.kind==='scrap'){
       invMessage(itemName(item)+'：拠点のクラフト台で使う素材。');
+      return;
+    }
+    if(item.kind==='weapon'||item.kind==='armor'){
+      invMessage(itemName(item)+'：拠点のチェストに入れてクリックすると装備できる。');
       return;
     }
     if(!started||prepOpen){
@@ -1458,9 +1559,9 @@
   var CRAFT_RECIPES=[
     {id:'bandage',label:'包帯',cost:{cloth:2},product:{kind:'bandage'}},
     {id:'medkit',label:'医療キット',cost:{cloth:2,scrap:1},product:{kind:'medkit'}},
-    {id:'ammoNormal',label:'通常弾パック（30発）',cost:{scrap:2},product:{kind:'ammoNormal'}},
-    {id:'ap',label:'高貫通弾パック（4発）',cost:{scrap:2},product:{kind:'ammoAP'}},
-    {id:'hf',label:'高火力弾パック（4発）',cost:{scrap:2},product:{kind:'ammoHF'}}
+    {id:'ammoNormal',label:'通常弾パック（120発）',cost:{scrap:2},product:{kind:'ammoNormal'}},
+    {id:'ap',label:'高貫通弾パック（120発）',cost:{scrap:2},product:{kind:'ammoAP'}},
+    {id:'hf',label:'高火力弾パック（120発）',cost:{scrap:2},product:{kind:'ammoHF'}}
   ];
   function craftCostText(recipe){
     return Object.keys(recipe.cost).map(function(k){
@@ -1468,11 +1569,19 @@
     }).join(' + ');
   }
   function canCraftWith(items,recipe){
-    var costCount=Object.keys(recipe.cost).reduce(function(n,k){return n+recipe.cost[k];},0);
-    if(recipe.product&&items.length-costCount+1>INV_SLOTS)return false;
-    return Object.keys(recipe.cost).every(function(k){
+    var hasCost=Object.keys(recipe.cost).every(function(k){
       return items.filter(function(it){return it.kind===k;}).length>=recipe.cost[k];
     });
+    if(!hasCost||!recipe.product)return hasCost;
+    // 素材を消費した後の空きで判定する（弾は端数スタックへの合流も含む）
+    var costCount=Object.keys(recipe.cost).reduce(function(n,k){return n+recipe.cost[k];},0);
+    var product=makeItem(recipe.product.kind);
+    if(isAmmoPack(product)){
+      var space=ammoSpaceInItems(items,ITEM_DEFS[product.kind].ammoType,INV_SLOTS)
+        +costCount*AMMO_STACK;
+      return space>=(product.rounds||0);
+    }
+    return items.length-costCount+1<=INV_SLOTS;
   }
   function craftWith(items,recipe){
     if(!canCraftWith(items,recipe))return false;
@@ -1482,7 +1591,7 @@
         if(items[i].kind===k){items.splice(i,1);need--;}
       }
     });
-    if(recipe.product)items.push(makeItem(recipe.product.kind));
+    if(recipe.product)addToInventoryArray(items,makeItem(recipe.product.kind));
     return true;
   }
   // クエスト: ボードに3件提示、最大3件まで受注。達成したらボードで報酬を受け取る。
@@ -1568,11 +1677,12 @@
     var i=questState.active.findIndex(function(q){return q.id===id;});
     if(i<0||!questDone(questState.active[i]))return null;
     var q=questState.active[i];
-    if(q.rewardItem&&inventory.length>=INV_SLOTS)return 'full';
+    if(q.rewardItem&&!canFitItemInItems(inventory,makeItem(q.rewardItem),INV_SLOTS))
+      return 'full';
     questState.active.splice(i,1);
     money+=q.rewardMoney;
     lootStats.moneyEarned+=q.rewardMoney;
-    if(q.rewardItem){inventory.push(makeItem(q.rewardItem));syncPlayerReserve();}
+    if(q.rewardItem){addToInventoryArray(inventory,makeItem(q.rewardItem));syncPlayerReserve();}
     ensureQuestOffers();
     saveAccountRecord();
     return q;
@@ -1755,16 +1865,21 @@
     }
     (obj.contents.items||[]).forEach(function(item,i){
       lootStats.itemsFound++;
+      var beforeRounds=isAmmoPack(item)?(item.rounds||0):0;
+      var fullName=itemName(item);
       if(addInventoryItem(item,true)){
-        if(isAmmoPack(item))lootStats.ammoGained[ITEM_DEFS[item.kind].ammoType]+=item.rounds||0;
-        parts.push(itemName(item));
-        floats.push({text:'+'+itemName(item),
-          color:item.kind==='valuable'?RARITIES[item.rarity||0].color:ITEM_DEFS[item.kind].color});
+        if(isAmmoPack(item))lootStats.ammoGained[ITEM_DEFS[item.kind].ammoType]+=beforeRounds;
+        parts.push(fullName);
+        floats.push({text:'+'+fullName,color:itemColor(item)});
       }else{
-        // バッグがいっぱいなら地面に残る（Eで拾える）
+        // 弾は端数スタックへ合流できた分だけ入り、残りは地面に残る（Eで拾える）
+        var gained=isAmmoPack(item)?beforeRounds-(item.rounds||0):0;
+        if(gained>0)lootStats.ammoGained[ITEM_DEFS[item.kind].ammoType]+=gained;
         groundItems.push({x:target.x+26+i*22,y:target.y+24,item:item});
-        parts.push(itemName(item)+'（バッグがいっぱいで地面に残った）');
-        floats.push({text:'バッグがいっぱい',color:'#fca5a5'});
+        parts.push(fullName+'（'+(gained>0?gained+'発だけ合流し、残りは':'バッグがいっぱいで')
+          +'地面に残った）');
+        floats.push({text:gained>0?'+'+gained+'発合流':'バッグがいっぱい',
+          color:gained>0?'#7dd3fc':'#fca5a5'});
       }
     });
     if(target.kind==='container'){
@@ -2088,7 +2203,7 @@
     }
     if(agent===A)syncPlayerReserve();
     if(agent.ammo[type]<=0){
-      if(manual&&agent===A)setStatus(AMMO_TYPES[type].name+'のパックがない。収納や死体を漁るか、拠点の弾薬箱で受け取ろう。');
+      if(manual&&agent===A)setStatus(AMMO_TYPES[type].name+'のパックがない。収納や死体を漁るか、拠点のチェストから取ろう。');
       return false;
     }
     agent.reloading=weapon.reload;
@@ -4149,10 +4264,17 @@
     }
     if(target&&target.kind==='ground'){
       var g=target.obj;
+      var beforeName=itemName(g.item);
+      var beforeRounds=isAmmoPack(g.item)?(g.item.rounds||0):0;
       if(addInventoryItem(g.item)){
         groundItems.splice(groundItems.indexOf(g),1);
-        addFloater(A.x,A.y-64,'+'+itemName(g.item),
-          g.item.kind==='valuable'?RARITIES[g.item.rarity||0].color:ITEM_DEFS[g.item.kind].color,1.5);
+        addFloater(A.x,A.y-64,'+'+beforeName,itemColor(g.item),1.5);
+        sfxLoot();
+        saveAccountRecord();
+      }else if(isAmmoPack(g.item)&&(g.item.rounds||0)<beforeRounds){
+        // 端数スタックへ一部だけ合流し、残りは地面に残る
+        addFloater(A.x,A.y-64,'+'+(beforeRounds-g.item.rounds)+'発合流（残り'
+          +g.item.rounds+'発）','#7dd3fc',1.5);
         sfxLoot();
         saveAccountRecord();
       }
@@ -5244,9 +5366,7 @@
   // 部屋はキャンバス座標（1440x880）で描き、設備に近づいてE／調べるボタンで
   // その設備のパネル（既存の選択UI）を開く。出撃ドアで行き先を選ぶと出撃する。
   var BASE_STATIONS=[
-    {id:'weapons',name:'武器庫',icon:'🔫',x:90,y:150,w:230,h:110,color:'#f59e0b',sel:'.fac-weapons'},
-    {id:'armor',name:'防具棚',icon:'🛡',x:390,y:140,w:210,h:100,color:'#38bdf8',sel:'.fac-armor'},
-    {id:'ammo',name:'弾薬箱',icon:'▦',x:670,y:140,w:210,h:100,color:'#fb923c',sel:'.fac-ammo'},
+    {id:'chest',name:'チェスト',icon:'🧰',x:90,y:140,w:790,h:100,color:'#f59e0b',sel:'.fac-chest'},
     {id:'shop',name:'商店',icon:'🛒',x:950,y:140,w:230,h:100,color:'#facc15',sel:'.fac-shop'},
     {id:'craft',name:'クラフト台',icon:'🔨',x:90,y:560,w:230,h:110,color:'#4ade80',sel:'.fac-craft'},
     {id:'quest',name:'クエストボード',icon:'📋',x:390,y:570,w:240,h:110,color:'#fde68a',sel:'.fac-quest'},
@@ -5304,6 +5424,7 @@
     if(closeBtn)closeBtn.hidden=false;
     if(id==='craft')renderCraft();
     if(id==='quest')renderQuests();
+    if(id==='chest')renderChest();
     renderPrep();
   }
   function closeStation(){
@@ -5411,6 +5532,142 @@
         :'WASD・矢印キーで移動／設備の前でEキー',VIEW_W/2,VIEW_H-58);
     }
   }
+  // チェスト画面: 40スロットのグリッド＋バッグ20スロット。
+  // チェストの武器・防具をクリックすると装備し、前に装備していた物が
+  // そのスロットへ戻る。その他はバッグへ移動（弾は端数スタックへ合流）。
+  // バッグ側をクリックするとチェストへしまう（弾は合流、あふれは空きスロットへ）。
+  var chestMsg='';
+  function chestSlotButton(item,onClick){
+    var btn=document.createElement('button');
+    btn.type='button';
+    btn.className='va-inv-slot'+(item?'':' empty');
+    if(item){
+      var color=itemColor(item);
+      btn.style.borderColor=color;
+      btn.innerHTML='<span class="va-inv-icon" style="color:'+color+'">'
+        +ITEM_DEFS[item.kind].icon+'</span>'
+        +'<span class="va-inv-name">'+itemName(item)+'</span>'
+        +'<span class="va-inv-sub">'+itemSubText(item)+'</span>';
+      btn.addEventListener('click',onClick);
+    }else{
+      btn.innerHTML='<span class="va-inv-icon">·</span><span class="va-inv-sub">空き</span>';
+      btn.disabled=true;
+    }
+    return btn;
+  }
+  function equipFromChest(idx){
+    var item=chestItems[idx];
+    if(!item)return;
+    var draft=prepDraft||loadout;
+    if(item.kind==='weapon'){
+      var prevWeapon=draft.weapon;
+      draft.weapon=item.weapon;
+      loadout.weapon=item.weapon;
+      playerWeapon=item.weapon;
+      chestItems[idx]={kind:'weapon',weapon:prevWeapon};
+      if(typeof A!=='undefined'&&A){cancelReload(A);capMags(A);
+        if(A.fireTimer>WEAPONS[item.weapon].interval)
+          A.fireTimer=WEAPONS[item.weapon].interval;}
+      chestMsg=WEAPONS[item.weapon].name+'を装備した（'
+        +WEAPONS[prevWeapon].name+'はチェストへ）。';
+    }else if(item.kind==='armor'){
+      var prevArmor=draft.armor;
+      draft.armor=item.level||0;
+      loadout.armor=draft.armor;
+      if(typeof A!=='undefined'&&A)A.armorLevel=draft.armor;
+      chestItems[idx]={kind:'armor',level:prevArmor};
+      chestMsg='防具Lv'+draft.armor+'を装備した（防具Lv'+prevArmor+'はチェストへ）。';
+    }else return;
+    sfxLoot();
+    renderPrep();
+  }
+  function takeFromChest(idx){
+    var item=chestItems[idx];
+    if(!item)return;
+    if(item.kind==='weapon'||item.kind==='armor'){equipFromChest(idx);return;}
+    var name=itemName(item);
+    var beforeRounds=isAmmoPack(item)?(item.rounds||0):0;
+    if(addToInventoryArray(inventory,item)){
+      chestItems[idx]=null;
+      chestMsg=name+'をバッグへ移した。';
+    }else if(isAmmoPack(item)&&(item.rounds||0)<beforeRounds){
+      chestMsg=(beforeRounds-item.rounds)+'発をバッグのスタックへ合流した（残り'
+        +item.rounds+'発はチェスト）。';
+    }else{
+      chestMsg='バッグがいっぱい（'+INV_SLOTS+'スロット）で移せない。';
+      renderChest();
+      return;
+    }
+    syncPlayerReserve();
+    sfxLoot();
+    renderPrep();
+  }
+  function storeToChest(idx){
+    var item=inventory[idx];
+    if(!item)return;
+    var name=itemName(item);
+    if(isAmmoPack(item)){
+      var beforeRounds=item.rounds||0;
+      var leftover=addAmmoRoundsToItems(chestItems,
+        ITEM_DEFS[item.kind].ammoType,beforeRounds,CHEST_SLOTS);
+      if(leftover<=0){
+        inventory.splice(idx,1);
+        chestMsg=name+'をチェストへしまった。';
+      }else if(leftover<beforeRounds){
+        item.rounds=leftover;
+        chestMsg=(beforeRounds-leftover)+'発をチェストのスタックへ合流した（残り'
+          +leftover+'発はバッグ）。';
+      }else{
+        chestMsg='チェストがいっぱい（'+CHEST_SLOTS+'スロット）でしまえない。';
+        renderChest();
+        return;
+      }
+    }else{
+      var empty=-1;
+      for(var i=0;i<CHEST_SLOTS;i++)if(!chestItems[i]){empty=i;break;}
+      if(empty<0){
+        chestMsg='チェストがいっぱい（'+CHEST_SLOTS+'スロット）でしまえない。';
+        renderChest();
+        return;
+      }
+      chestItems[empty]=item;
+      inventory.splice(idx,1);
+      chestMsg=name+'をチェストへしまった。';
+    }
+    syncPlayerReserve();
+    sfxLoot();
+    renderPrep();
+  }
+  function renderChest(){
+    var grid=document.getElementById('va-chest-grid');
+    var bagGrid=document.getElementById('va-chest-bag-grid');
+    if(!grid||!bagGrid)return;
+    var draft=prepDraft||loadout;
+    var eq=document.getElementById('va-chest-equipped');
+    if(eq)eq.textContent='装備中：'+WEAPONS[draft.weapon].name
+      +'（'+WEAPONS[draft.weapon].feature+'）／ 防具Lv'+draft.armor
+      +'（'+(ARMOR_DESCS[draft.armor]||'')+'）';
+    var count=document.getElementById('va-chest-count');
+    if(count)count.textContent=chestUsedCount()+'/'+CHEST_SLOTS+'スロット';
+    grid.innerHTML='';
+    for(var i=0;i<CHEST_SLOTS;i++){
+      (function(idx){
+        grid.appendChild(chestSlotButton(chestItems[idx],function(){
+          takeFromChest(idx);
+        }));
+      })(i);
+    }
+    bagGrid.innerHTML='';
+    for(var j=0;j<INV_SLOTS;j++){
+      (function(idx){
+        bagGrid.appendChild(chestSlotButton(inventory[idx],function(){
+          storeToChest(idx);
+        }));
+      })(j);
+    }
+    var msg=document.getElementById('va-chest-msg');
+    if(msg)msg.textContent=chestMsg;
+  }
   function renderCraft(){
     var el=document.getElementById('va-craft-items');
     var matEl=document.getElementById('va-craft-materials');
@@ -5426,7 +5683,7 @@
       var lack=Object.keys(recipe.cost).filter(function(k){
         return inventoryCount(k)<recipe.cost[k];
       }).map(function(k){return ITEM_DEFS[k].name+'が足りない';}).join('・');
-      var full=recipe.product&&inventory.length>=INV_SLOTS;
+      var full=recipe.product&&!ok&&!lack;
       btn.innerHTML='<div class="cname">'+recipe.label+'を作る</div>'
         +'<div class="csub">素材：'+craftCostText(recipe)
         +(ok?'':('（'+(full?'バッグがいっぱい':lack)+'）'))+'</div>';
@@ -6016,7 +6273,7 @@
   var resumeBtn=document.getElementById('va-resume');
   var portraitOverlay=document.getElementById('va-portrait');
   var prepDraft=null,prepWasRunning=false;
-  var prepWeaponBtns=[],prepArmorBtns=[],prepAmmoControls=[],prepRegionBtns=[],shopBtns=[];
+  var prepRegionBtns=[],shopBtns=[];
   var baseMoneyEl=document.getElementById('va-base-money');
   var shopMoneyEl=document.getElementById('va-shop-money');
   // 縦画面ではプレイ不可: 戦闘画面を覆って一時停止し、横に戻したら
@@ -6102,40 +6359,27 @@
   }
   function renderPrep(){
     if(!prepDraft)return;
-    prepWeaponBtns.forEach(function(btn,i){
-      btn.classList.toggle('selected',i===prepDraft.weapon);
-      btn.setAttribute('aria-pressed',i===prepDraft.weapon?'true':'false');
-    });
-    prepArmorBtns.forEach(function(btn,i){
-      btn.classList.toggle('selected',i===prepDraft.armor);
-      btn.setAttribute('aria-pressed',i===prepDraft.armor?'true':'false');
-    });
     prepRegionBtns.forEach(function(btn,i){
       var selected=REGIONS[i].id===prepDraft.region;
       btn.classList.toggle('selected',selected);
       btn.setAttribute('aria-pressed',selected?'true':'false');
     });
     syncPlayerReserve();
-    prepAmmoControls.forEach(function(c,type){
-      c.count.innerHTML='パック×'+packCount(type)+'<small>（予備'+reserveAmmo(type)
-        +'発・マガジン'+A.mags[type]+'発）</small>';
-      c.take.disabled=inventory.length>=INV_SLOTS;
-      c.take.textContent=inventory.length>=INV_SLOTS?'バッグがいっぱい'
-        :ITEM_DEFS[AMMO_PACK_KINDS[type]].name+'を受け取る（無料）';
-    });
-    prepFrame.textContent='弾はバッグのパックで持つ（1パック1マス）。バッグ '
-      +inventory.length+'/'+INV_SLOTS+'スロット・空き '+(INV_SLOTS-inventory.length)+'マス';
+    if(stationOpen==='chest')renderChest();
+    prepFrame.textContent='弾は1スロット120発までスタックする。バッグ '
+      +inventory.length+'/'+INV_SLOTS+'スロット・空き '+(INV_SLOTS-inventory.length)+'マス'
+      +'／チェスト '+chestUsedCount()+'/'+CHEST_SLOTS+'スロット';
     prepSummary.textContent='選択中：'+loadoutSummary(prepDraft)
       +' / $'+money;
     baseMoneyEl.textContent='$'+money;
     shopMoneyEl.textContent='$'+money;
     shopBtns.forEach(function(btn,i){
       var item=SHOP_ITEMS[i];
-      var bagFull=inventory.length>=INV_SLOTS;
-      btn.disabled=money<item.price||bagFull;
+      var fits=canFitItemInItems(inventory,makeItem(item.item),INV_SLOTS);
+      btn.disabled=money<item.price||!fits;
       btn.querySelector('.sown').textContent=money<item.price
         ?'お金不足（あと$'+(item.price-money)+'）'
-        :(bagFull?'バッグがいっぱい'
+        :(!fits?'バッグがいっぱい'
           :'所持 '+inventoryCount(item.item)+'個・バッグ '+inventory.length+'/'+INV_SLOTS);
     });
     prepRound.textContent='出撃'+rounds+'回目（難易度Lv'+difficultyLevel()+'・敵の数と性格は不明）';
@@ -6164,7 +6408,7 @@
     var doorInfo=document.getElementById('va-door-info');
     if(doorInfo)doorInfo.textContent='難易度Lv'+difficultyLevel()
       +'。敵の数・性格・防具は不明。脱出口は条件を満たすと開く。'
-      +(hasAmmo?'':'弾がまったくないので出撃できない。弾薬箱で弾パックを受け取ろう。');
+      +(hasAmmo?'':'弾がまったくないので出撃できない。チェストから弾を取ろう。');
     updateAccountSummary();
     saveAccountRecord();
   }
@@ -6197,7 +6441,7 @@
   sortieBtn.addEventListener('click',function(){
     if(portraitBlocked||!prepDraft)return; // 縦画面では出撃できない
     if(!hasAnyAmmo()){
-      setStatus('弾がまったくない。弾薬箱で弾パックを受け取ろう。');
+      setStatus('弾がまったくない。チェストから弾を取ろう。');
       return;
     }
     var mode=prepMode;
@@ -6294,8 +6538,9 @@
     ]},
     {title:'拠点での準備',items:[
       '拠点は<b>WASD・矢印キー</b>（スマホはスティック）で自由に歩ける。設備の前で<b>E</b>（スマホは調べるボタン）を押すと開く。',
-      '<b>武器庫</b>：武器10種から1つ選ぶ（DMR・PDW・ハンドキャノン・オートショットガン追加）。<b>防具棚</b>：防具Lv0〜3（貫通しない命中8発で1段階壊れる）。',
-      '<b>弾薬箱</b>：弾パック（通常30発／高貫通4発／高火力4発）を無料で受け取れる。1パックでバッグ1マス埋まるので、持てる上限はバッグの空き次第。',
+      '<b>チェスト</b>：武器・防具・弾・回復などを40スロットに置ける保管庫。武器10種と防具Lv1〜3、弾パックが最初から入っている。',
+      'チェストの<b>武器・防具をクリック</b>すると装備し、前に装備していた物がそのマスへ戻る。その他のアイテムはクリックでバッグへ、バッグ側をクリックするとチェストへしまう。防具は貫通しない命中8発で1段階壊れる。',
+      '<b>弾は1スロット120発まで</b>スタックする。拾う・買う・作ると既存の端数スタックへ先に合流し、あふれた分だけ新しいマスを使う。',
       '<b>作戦ボード</b>：難易度の自動調整ON/OFF。敵の数は分からない。',
       '<b>商店</b>：お金で弾パックや回復を買う（通常弾パック$60・特殊弾パック$150）。買った物はバッグに入る。',
       '準備ができたら<b>出撃ドア</b>で行き先（草原・廃墟・森林・工場跡）を選ぶと出撃。敵の性格・装備はランダム。'
@@ -6333,7 +6578,7 @@
     {title:'バッグと回復',items:[
       '<b>Tab / I</b>（スマホはバッグボタン）でバッグを開く。開いている間は一時停止。20スロットで、回復アイテムも弾パックも1個で1マス埋まる。',
       '<b>4</b> 包帯（3秒でHP+25）／<b>5</b> 医療キット（5秒でHP+60）／<b>6</b> 食料（即時HP+15）。回復中は移動0.6倍で撃てず、被弾で中断する（アイテムは減らない）。バッグ内のクリックでも使える。',
-      '<b>弾パック</b>は通常30発／高貫通4発／高火力4発。予備弾はパック残弾の合計で、リロードで自動で消費され、空のパックは消えてマスが空く。マガジンの残弾は次回出撃にも持ち越す。',
+      '<b>弾</b>は1スロット120発までスタックする（全種類共通）。予備弾はスタック残弾の合計で、リロードで自動で消費され、空のスタックは消えてマスが空く。マガジンの残弾は次回出撃にも持ち越す。',
       '収納や死体からは回復・弾パック・<b>貴重品</b>も出る。バッグがいっぱいだと地面に残り、<b>E</b>で拾える。',
       '重さ<b>8kg</b>を超えると少しずつ遅くなる（最低0.75倍）。貴重品は色で売値が変わり（白$100〜150・緑$180〜260・青$300〜400・紫$450〜500）、脱出で自動売却、倒れると失う。',
       '商店で包帯$50・医療キット$150・食料$40、弾パックも買える。バッグの中身はアカウントに保存される。'
@@ -6407,66 +6652,7 @@
     if(A.fireTimer>WEAPONS[i].interval)A.fireTimer=WEAPONS[i].interval;
   }
   selectWeapon(loadout.weapon);
-  // 準備フェーズのコントロール
-  var prepWeaponsEl=document.getElementById('va-prep-weapons');
-  WEAPONS.forEach(function(w,i){
-    var btn=document.createElement('button');
-    btn.type='button';
-    btn.className='va-prep-weapon';
-    btn.setAttribute('aria-pressed','false');
-    btn.innerHTML='<div class="wname">'+w.name+'</div>'
-      +'<div class="wstat">'+w.feature+' / 威力 '+w.damage+(w.pellets>1?'×'+w.pellets+'発':'')
-      +' / '+w.rpmLabel+' / マガジン'+w.mag+'発 / リロード'+w.reload.toFixed(1)+'秒</div>';
-    btn.addEventListener('click',function(){
-      if(!prepDraft)return;
-      prepDraft.weapon=i;
-      renderPrep();
-    });
-    prepWeaponsEl.appendChild(btn);
-    prepWeaponBtns.push(btn);
-  });
-  var prepArmorEl=document.getElementById('va-prep-armor');
-  ARMOR_DESCS.forEach(function(desc,lv){
-    var btn=document.createElement('button');
-    btn.type='button';
-    btn.className='va-prep-armor-btn';
-    btn.setAttribute('aria-pressed','false');
-    btn.innerHTML='<div class="alv">Lv'+lv+'</div><div class="adesc">'+desc+'</div>';
-    btn.addEventListener('click',function(){
-      if(!prepDraft)return;
-      prepDraft.armor=lv;
-      renderPrep();
-    });
-    prepArmorEl.appendChild(btn);
-    prepArmorBtns.push(btn);
-  });
-  var prepAmmoEl=document.getElementById('va-prep-ammo');
-  var AMMO_FEATS=['貫通1・試し撃ち','貫通3・高防具用','威力1.6倍・貫通1か2'];
-  AMMO_TYPES.forEach(function(t,type){
-    var row=document.createElement('div');
-    row.className='va-prep-ammo-row';
-    row.innerHTML='<div class="va-prep-ammo-top">'
-      +'<div class="va-prep-ammo-name">'+ITEM_DEFS[AMMO_PACK_KINDS[type]].name
-      +' <span class="afeat">'+AMMO_FEATS[type]+'・1パック1マス</span></div>'
-      +'<div class="va-prep-count"></div></div>'
-      +'<button type="button" class="va-prep-step" style="width:100%"></button>';
-    prepAmmoEl.appendChild(row);
-    var control={count:row.querySelector('.va-prep-count'),
-      take:row.querySelector('.va-prep-step')};
-    control.take.addEventListener('click',function(){
-      if(inventory.length>=INV_SLOTS){
-        setStatus('バッグがいっぱい（'+INV_SLOTS+'スロット）。');
-        return;
-      }
-      inventory.push(makeAmmoPack(type));
-      syncPlayerReserve();
-      sfxLoot();
-      setStatus('弾薬箱から'+ITEM_DEFS[AMMO_PACK_KINDS[type]].name+'を受け取った。バッグ '
-        +inventory.length+'/'+INV_SLOTS+'。');
-      renderPrep();
-    });
-    prepAmmoControls.push(control);
-  });
+  // 準備フェーズのコントロール（武器・防具・弾はチェストで扱う）
   var prepRegionsEl=document.getElementById('va-prep-regions');
   REGIONS.forEach(function(region){
     var btn=document.createElement('button');
@@ -6497,14 +6683,14 @@
         setStatus('お金が足りない（'+item.label+'は$'+item.price+'、お金 $'+money+'）。収納や死体を漁って稼ごう。');
         return;
       }
-      if(inventory.length>=INV_SLOTS){
+      if(!canFitItemInItems(inventory,makeItem(item.item),INV_SLOTS)){
         setStatus('バッグがいっぱい（'+INV_SLOTS+'スロット）。');
         return;
       }
       money-=item.price;
       lootStats.moneySpent+=item.price;
       lootStats.purchases++;
-      inventory.push(makeItem(item.item));
+      addToInventoryArray(inventory,makeItem(item.item));
       syncPlayerReserve();
       renderPrep();
       setStatus('商店で'+item.label+'を$'+item.price+'で買ってバッグに入れた。お金 $'+money+'。');
@@ -6542,7 +6728,7 @@
   }
   function defaultAccountRecord(){
     return {
-      version:2,
+      version:3,
       ammoPacksMigrated:true,
       mags:[0,0,0],
       money:0,
@@ -6553,6 +6739,7 @@
       lootStats:{containersSearched:0,corpsesLooted:0,moneyEarned:0,moneySpent:0,
         ammoGained:[0,0,0],armorSwaps:0,purchases:0,itemsFound:0,valuablesSold:0},
       inventory:startingInventory(),
+      chest:initialChestItems(),
       quests:{offers:[],active:[]}
     };
   }
@@ -6616,6 +6803,7 @@
       }
     }
     out.inventory=sanitizeInventoryItems(raw.inventory);
+    out.chest=sanitizeChestItems(raw.chest); // 無ければ初期チェストを渡す（移行）
     out.quests=sanitizeQuestState(raw.quests);
     if(raw.ammoPacksMigrated!==true){
       // 旧記録の移行（1回だけ）: 弾配分＋購入分を弾パックへ換算し、空きマス分だけ入れる。
@@ -6639,14 +6827,14 @@
       });
       if(!out.inventory.some(isAmmoPack)){
         // パックが1つも入らなかったら初期パックを入れる（他アイテムは消さない。
-        // バッグ満杯なら入らないが、拠点の弾薬箱で受け取れる）。
+        // バッグ満杯なら入らないが、拠点のチェストから取れる）。
         startingInventory().filter(isAmmoPack).forEach(function(pack){
           if(out.inventory.length<INV_SLOTS)out.inventory.push(pack);
         });
       }
     }
     out.ammoPacksMigrated=true;
-    out.version=2;
+    out.version=3;
     return out;
   }
   function readAccountStore(){
@@ -6745,7 +6933,7 @@
   function collectAccountRecord(){
     var effectiveLoadout=prepDraft?cloneLoadout(prepDraft):cloneLoadout(loadout);
     return sanitizeAccountRecord({
-      version:2,
+      version:3,
       ammoPacksMigrated:true,
       mags:A?A.mags.slice():[0,0,0],
       money:money,
@@ -6764,6 +6952,7 @@
       },
       lootStats:lootStats,
       inventory:cloneInventory(inventory),
+      chest:cloneChestItems(chestItems),
       quests:JSON.parse(JSON.stringify(questState))
     });
   }
@@ -6801,6 +6990,8 @@
     rounds=saved.stats.rounds;
     lootStats=saved.lootStats;
     inventory=saved.inventory;
+    chestItems=saved.chest;
+    chestMsg='';
     A.mags=saved.mags.slice();
     syncPlayerReserve();
     questState=saved.quests;
