@@ -2941,7 +2941,7 @@
     floaters=[];
     if(winner){
       setStatus((winner==='player'?'脱出成功':'敗北')
-        +'（撃破 '+killsBefore+'体）。第'+rounds+'ラウンドへ。あなたの装備は'
+        +'（撃破 '+killsBefore+'体）。出撃'+rounds+'回目へ。あなたの装備は'
         +loadoutSummary(loadout)+'、高火力弾の貫通力は'+A.highFirePen+'。');
     }
     A.facing=[1,0];
@@ -5732,7 +5732,7 @@
       ctx.fillStyle='#fff';ctx.fill();
     }
     ctx.font='17px sans-serif';ctx.textAlign='left';ctx.textBaseline='alphabetic';
-    var hudText='第'+rounds+'ラウンド / '+regionInfo(loadout.region).name+'（'+acoustics().label+'） / '+timeLabel()+' / '+now.toFixed(0)+'秒';
+    var hudText='出撃'+rounds+'回目 / '+regionInfo(loadout.region).name+'（'+acoustics().label+'） / '+timeLabel()+' / '+now.toFixed(0)+'秒';
     var hudEnemies='難易度Lv'+difficultyLevel()+' / 撃破 '+killsThisRound+'体';
     var hudLoot='$'+money+' / 収納 残り'
       +containers.filter(function(c){return !c.searched;}).length+'/'+containers.length
@@ -5912,7 +5912,7 @@
       return en.name+':'+agentWeapon(en).name+'・'+AMMO_TYPES[en.currentAmmo].short
         +'装填'+en.mags[en.currentAmmo]+(en.reloading>0?'（リロード中）':'');
     }).join(' ');
-    return '難易度Lv'+difficultyLevel()+' / 撃破 このラウンド'+killsThisRound+'体・累計'+totalKills+'体<br>'+
+    return '難易度Lv'+difficultyLevel()+' / 撃破 今回の出撃'+killsThisRound+'体・累計'+totalKills+'体<br>'+
       '学習Lv.'+l.level()+' / 観測 '+l.observations+'回（全敵で共有）<br>'+
       '距離別命中率 近 '+dr(0)+' / 中 '+dr(1)+' / 遠 '+dr(2)+' / 近接 '+ag.meleeHits+'/'+ag.meleeSwings+'命中（奇襲'+ag.backstabs+'） / 最大発見度 '+Math.round(Math.min(1,maxEnemyDetect())*100)+'% / 草むら潜伏 '+grassCount+'体 / 音で気づいた '+ag.heardCount+'回<br>'+
       '代表（最も近い敵）の戦術 '+TACTIC_NAMES[ag.tactic]+'（報酬 '+Math.round(ag.totalReward)+' / 探索率 '+ag.epsilon.toFixed(2)+'）<br>'+
@@ -6134,7 +6134,7 @@
         :(bagFull?'バッグがいっぱい'
           :'所持 '+inventoryCount(item.item)+'個・バッグ '+inventory.length+'/'+INV_SLOTS);
     });
-    prepRound.textContent='第'+rounds+'ラウンド（難易度Lv'+difficultyLevel()+'・敵の数と性格は不明）';
+    prepRound.textContent='出撃'+rounds+'回目（難易度Lv'+difficultyLevel()+'・敵の数と性格は不明）';
     renderDifficultyBoard();
     // 拠点中央のキャラへ選択を即反映する（武器名・銃の形・防具Lvとリング・弾・作戦）
     var bw=WEAPONS[prepDraft.weapon];
@@ -6205,7 +6205,7 @@
     saveAccountRecord();
     beginPlay();
     setStatus((mode==='change'
-        ?'装備を変更して第'+rounds+'ラウンドを仕切り直した。'
+        ?'装備を変更して出撃'+rounds+'回目を仕切り直した。'
         :(mode==='restart'?'出撃。敵の学習はリセット済み。':(mode==='return'?'再出撃。敵はあなたの癖を覚えている。':'出撃。敵はまだあなたの癖を知らない。')))
       +' あなたの装備は'+loadoutSummary(loadout)+'、高火力弾の貫通力は'+A.highFirePen
       +'。敵の数と性格は不明。敵の防具は通常弾の試し撃ちで推定しよう。'
@@ -6357,7 +6357,7 @@
     {title:'難易度',items:[
       '難易度は<b>Lv1〜10</b>（初期Lv5）。作戦ボードで自動調整のON/OFFができる（OFFはLv5固定）。',
       '脱出で<b>+1</b>、全員倒して脱出でさらに<b>+1</b>、倒れると<b>-1</b>。',
-      '被ダメージが少ない・撃破が多いほど上がりやすい。1ラウンドの変動は最大±2。',
+      '被ダメージが少ない・撃破が多いほど上がりやすい。1回の出撃の変動は最大±2。',
       'Lvが上がると敵の照準ブレが減り、発見が速くなり、バーストが長く、防具とHPも上がる。'
     ]},
     {title:'敵は学習する',items:[
