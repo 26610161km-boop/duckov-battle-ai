@@ -269,7 +269,7 @@
   #va-btn-bag{left:16px;top:230px;width:66px;height:66px;font-size:12px;line-height:1.35;
     border-color:rgba(125,211,252,.65);background:rgba(12,74,110,.38)}
   #va-btn-bag.active{background:rgba(2,132,199,.75);border-color:#fff}
-  /* インベントリ（バッグ）: 12スロットのグリッド。開いている間は一時停止 */
+  /* インベントリ（バッグ）: 20スロットのグリッド。開いている間は一時停止 */
   .va-inv-overlay{position:absolute;inset:0;z-index:7;display:flex;align-items:center;justify-content:center;
     padding:16px;border-radius:14px;background:rgba(2,6,23,.72)}
   .va-inv-overlay[hidden]{display:none}
@@ -283,7 +283,7 @@
   #va-inv-close{width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;cursor:pointer;
     font:inherit;font-weight:800;color:#fff;background:rgba(255,255,255,.12);
     border:1px solid rgba(255,255,255,.5)}
-  .va-inv-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 10px}
+  .va-inv-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0 10px}
   #va-root .va-inv-slot{min-height:76px;padding:7px 4px;border-radius:11px;cursor:pointer;font:inherit;
     color:#fff;background:rgba(255,255,255,.07);border:1.5px solid rgba(148,163,184,.45);
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center}
@@ -654,7 +654,7 @@
   // 弾は通常弾（貫通1）／高貫通弾（同威力・貫通3）／
   // 高火力弾（威力1.6倍・貫通は1か2をラウンドごとにランダム）。
   // プレイヤーの予備弾はバッグ内の弾パック（1パック1スロット）で持ち、
-  // 持てる上限はバッグ12スロット。count は敵の初期弾数。
+  // 持てる上限はバッグ20スロット。count は敵の初期弾数。
   var AMMO_TYPES=[
     {name:'通常弾',short:'通常',penetration:1,count:120,damageMult:1},
     {name:'高貫通弾',short:'高貫通',penetration:3,count:8,damageMult:1},
@@ -1049,14 +1049,14 @@
   var money=0;
 
   // ---- インベントリと回復 ----
-  // バッグは12スロット（1アイテム1スロット）。回復も弾パックも1個で1マス埋まる。
+  // バッグは20スロット（1アイテム1スロット）。回復も弾パックも1個で1マス埋まる。
   // 重さ合計が8kgを超えると移動が少しずつ遅くなる（最低0.75倍）。
   // 回復: 包帯=3秒でHP+25／医療キット=5秒でHP+60（移動0.6倍・被弾で中断、アイテムは減らない）／
   // 食料=即時HP+15。弾パック: 通常30発／高貫通4発／高火力4発。予備弾はパック残弾の合計で、
   // リロードでパックから消費し、空になったパックは消えてスロットが空く。
   // 貴重品はレアリティ色で売値が変わり、脱出で自動売却・倒れると失う。
   // INV_CORE_START
-  var INV_SLOTS=12,INV_WEIGHT_LIMIT=8;
+  var INV_SLOTS=20,INV_WEIGHT_LIMIT=8;
   var ITEM_DEFS={
     bandage:{name:'包帯',icon:'🩹',weight:0.2,heal:25,channel:3,color:'#fda4af'},
     medkit:{name:'医療キット',icon:'🧰',weight:0.8,heal:60,channel:5,color:'#f87171'},
@@ -6285,7 +6285,7 @@
       '全員倒しても即終了にはならない。自由に漁ってから脱出しよう。倒れたら敗北で拠点へ戻る。'
     ]},
     {title:'バッグと回復',items:[
-      '<b>Tab / I</b>（スマホはバッグボタン）でバッグを開く。開いている間は一時停止。12スロットで、回復アイテムも弾パックも1個で1マス埋まる。',
+      '<b>Tab / I</b>（スマホはバッグボタン）でバッグを開く。開いている間は一時停止。20スロットで、回復アイテムも弾パックも1個で1マス埋まる。',
       '<b>4</b> 包帯（3秒でHP+25）／<b>5</b> 医療キット（5秒でHP+60）／<b>6</b> 食料（即時HP+15）。回復中は移動0.6倍で撃てず、被弾で中断する（アイテムは減らない）。バッグ内のクリックでも使える。',
       '<b>弾パック</b>は通常30発／高貫通4発／高火力4発。予備弾はパック残弾の合計で、リロードで自動で消費され、空のパックは消えてマスが空く。マガジンの残弾は次回出撃にも持ち越す。',
       '収納や死体からは回復・弾パック・<b>貴重品</b>も出る。バッグがいっぱいだと地面に残り、<b>E</b>で拾える。',
