@@ -75,6 +75,12 @@
     border:1px solid rgba(253,224,71,.5);border-radius:8px;padding:5px 10px;margin-bottom:7px;
     background:rgba(69,39,4,.45)}
   .va-chest-label{font-size:12px;font-weight:800;color:#bae6fd;margin:7px 0 4px}
+  .va-chest-label-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  #va-prep .va-organize-btn{border:1px solid rgba(253,224,71,.55);border-radius:7px;
+    padding:3px 12px;min-height:26px;background:rgba(245,158,11,.16);color:#fde68a;
+    font:inherit;font-size:12px;font-weight:800;cursor:pointer;flex:none}
+  #va-prep .va-organize-btn:hover{border-color:#fde68a;filter:brightness(1.2)}
+  #va-prep .va-organize-btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
   .va-chest-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
   .va-chest-bag-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
   .fac-chest .va-inv-slot{min-height:56px;padding:4px 2px;border-radius:8px}
@@ -391,9 +397,9 @@
               <span id="va-chest-count" class="va-shop-money"></span>
             </div>
             <div id="va-chest-equipped" class="va-chest-equipped"></div>
-            <div class="va-chest-label">チェスト（クリック：武器・防具は装備／その他はバッグへ）</div>
+            <div class="va-chest-label va-chest-label-row"><span>チェスト（クリック：武器・防具は装備／その他はバッグへ）</span><button id="va-chest-organize" class="va-organize-btn" type="button">整理</button></div>
             <div id="va-chest-grid" class="va-chest-grid" role="group" aria-label="チェストの中身"></div>
-            <div class="va-chest-label">バッグ（クリックでチェストへしまう）</div>
+            <div class="va-chest-label va-chest-label-row"><span>バッグ（クリックでチェストへしまう）</span><button id="va-bag-organize" class="va-organize-btn" type="button">整理</button></div>
             <div id="va-chest-bag-grid" class="va-chest-bag-grid" role="group" aria-label="バッグの中身"></div>
             <div id="va-chest-msg" class="va-chest-msg" aria-live="polite"></div>
             <div id="va-prep-frame" class="va-prep-frame"></div>
@@ -1170,6 +1176,62 @@
       }
     });
     return items;
+  }
+  // 整理: 同じ弾種のスタックを120発まで合流し、カテゴリ順
+  // （武器→防具→弾→回復→素材→貴重品）に並べ替えて左上へ詰める。
+  // カテゴリ内は武器=名前順／防具=Lv高い順／弾=種類順・残弾多い順／
+  // 回復=回復量多い順／素材=名前順／貴重品=レアリティ・売値高い順。
+  function itemCategoryRank(item){
+    if(!item)return 9;
+    if(item.kind==='weapon')return 0;
+    if(item.kind==='armor')return 1;
+    if(isAmmoPack(item))return 2;
+    if(item.kind==='bandage'||item.kind==='medkit'||item.kind==='ration')return 3;
+    if(item.kind==='cloth'||item.kind==='scrap')return 4;
+    if(item.kind==='valuable')return 5;
+    return 6;
+  }
+  function compareItemsForOrganize(a,b){
+    var ra=itemCategoryRank(a),rb=itemCategoryRank(b);
+    if(ra!==rb)return ra-rb;
+    if(a.kind==='weapon'&&b.kind==='weapon'){
+      var na=WEAPONS[a.weapon]?WEAPONS[a.weapon].name:'';
+      var nb=WEAPONS[b.weapon]?WEAPONS[b.weapon].name:'';
+      return na<nb?-1:(na>nb?1:0);
+    }
+    if(a.kind==='armor'&&b.kind==='armor')
+      return (b.level||0)-(a.level||0);
+    if(isAmmoPack(a)&&isAmmoPack(b)){
+      var ta=ITEM_DEFS[a.kind].ammoType,tb=ITEM_DEFS[b.kind].ammoType;
+      if(ta!==tb)return ta-tb;
+      return (b.rounds||0)-(a.rounds||0);
+    }
+    if(ra===3){
+      var ha=ITEM_DEFS[a.kind].heal||0,hb=ITEM_DEFS[b.kind].heal||0;
+      if(ha!==hb)return hb-ha;
+    }
+    if(a.kind==='valuable'&&b.kind==='valuable'){
+      if((a.rarity||0)!==(b.rarity||0))return (b.rarity||0)-(a.rarity||0);
+      return (b.value||0)-(a.value||0);
+    }
+    var sa=itemName(a),sb=itemName(b);
+    return sa<sb?-1:(sa>sb?1:0);
+  }
+  // items をその場で整理する。fixedSlots=true は null 入り固定スロット
+  // （チェスト）、false は詰まった配列（バッグ）。空いたスロット数を返す。
+  function organizeItems(items,capacity,fixedSlots){
+    var before=items.filter(Boolean).length;
+    var sorted=items.filter(Boolean);
+    compactAmmoStacks(sorted,false);
+    sorted=sorted.map(function(it,i){return {it:it,i:i};})
+      .sort(function(x,y){
+        return compareItemsForOrganize(x.it,y.it)||(x.i-y.i);
+      })
+      .map(function(x){return x.it;});
+    items.length=0;
+    sorted.forEach(function(it){items.push(it);});
+    if(fixedSlots)while(items.length<capacity)items.push(null);
+    return before-sorted.length;
   }
   var inventory=startingInventory();
   // 拠点チェスト: 40スロット固定（空きはnull）。武器10種・防具Lv1〜3・
@@ -5668,6 +5730,27 @@
     var msg=document.getElementById('va-chest-msg');
     if(msg)msg.textContent=chestMsg;
   }
+  function organizeChest(){
+    var freed=organizeItems(chestItems,CHEST_SLOTS,true);
+    chestMsg='チェストを整理した。'
+      +(freed>0?'弾の合流で'+freed+'スロット空いた。':'');
+    sfxLoot();
+    renderPrep(); // renderChest＋saveAccountRecord まで行う
+  }
+  function organizeBag(){
+    var freed=organizeItems(inventory,INV_SLOTS,false);
+    chestMsg='バッグを整理した。'
+      +(freed>0?'弾の合流で'+freed+'スロット空いた。':'');
+    syncPlayerReserve();
+    sfxLoot();
+    renderPrep(); // renderChest＋saveAccountRecord まで行う
+  }
+  (function(){
+    var chestBtn=document.getElementById('va-chest-organize');
+    if(chestBtn)chestBtn.addEventListener('click',organizeChest);
+    var bagBtn=document.getElementById('va-bag-organize');
+    if(bagBtn)bagBtn.addEventListener('click',organizeBag);
+  })();
   function renderCraft(){
     var el=document.getElementById('va-craft-items');
     var matEl=document.getElementById('va-craft-materials');
@@ -6539,7 +6622,7 @@
     {title:'拠点での準備',items:[
       '拠点は<b>WASD・矢印キー</b>（スマホはスティック）で自由に歩ける。設備の前で<b>E</b>（スマホは調べるボタン）を押すと開く。',
       '<b>チェスト</b>：武器・防具・弾・回復などを40スロットに置ける保管庫。武器10種と防具Lv1〜3、弾パックが最初から入っている。',
-      'チェストの<b>武器・防具をクリック</b>すると装備し、前に装備していた物がそのマスへ戻る。その他のアイテムはクリックでバッグへ、バッグ側をクリックするとチェストへしまう。防具は貫通しない命中8発で1段階壊れる。',
+      'チェストの<b>武器・防具をクリック</b>すると装備し、前に装備していた物がそのマスへ戻る。その他のアイテムはクリックでバッグへ、バッグ側をクリックするとチェストへしまう。<b>整理</b>ボタンで弾を合流して種類順に並べ替えられる（バッグ側にもある）。防具は貫通しない命中8発で1段階壊れる。',
       '<b>弾は1スロット120発まで</b>スタックする。拾う・買う・作ると既存の端数スタックへ先に合流し、あふれた分だけ新しいマスを使う。',
       '<b>作戦ボード</b>：難易度の自動調整ON/OFF。敵の数は分からない。',
       '<b>商店</b>：お金で弾パックや回復を買う（通常弾パック$60・特殊弾パック$150）。買った物はバッグに入る。',
