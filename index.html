@@ -24,28 +24,14 @@
   #va-canvas{touch-action:none;cursor:none}
 .va-stage{position:relative;margin:0 auto;width:min(100%,calc((100dvh - 16px)*1.63636))}
   #va-canvas{box-shadow:0 18px 48px rgba(0,0,0,.38)}
-  /* 右上の最小コントロール（音・ポーズ・リスタート） */
-  .va-system-controls{position:absolute;top:10px;right:10px;z-index:4;display:flex;gap:6px;align-items:center}
-  #va-root .va-icon-btn{width:38px;height:38px;min-height:38px;padding:0;border-radius:50%;
-    border:1px solid rgba(255,255,255,.38);background:rgba(15,23,42,.68);color:#fff;cursor:pointer;
-    display:inline-flex;align-items:center;justify-content:center;
-    box-shadow:0 6px 18px rgba(0,0,0,.34);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-  .va-icon-btn:hover:not(:disabled){border-color:#fff;background:rgba(30,41,59,.86)}
-  .va-icon-btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
-  .va-icon-btn:disabled{opacity:.42;cursor:not-allowed}
-  .va-icon-btn svg{width:19px;height:19px;display:block}
-  #va-mute[data-state="off"] .icon-sound-on,#va-mute[data-state="on"] .icon-sound-off,
-  #va-pause[data-state="play"] .icon-pause,#va-pause[data-state="pause"] .icon-play{display:none}
   .va-overlay{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(0,0,0,.45);border-radius:14px;text-align:center;padding:20px}
   .va-overlay[hidden]{display:none}
   .va-overlay-title{color:#fff;font-weight:800;font-size:clamp(22px,5vw,34px);line-height:1.3}
   .va-start-btn{border:none;background:var(--accent);color:var(--on-accent);border-radius:99px;padding:16px 52px;font:inherit;font-size:24px;font-weight:800;letter-spacing:.04em;cursor:pointer;box-shadow:0 10px 28px rgba(0,0,0,.45)}
   .va-start-btn:hover{filter:brightness(1.12)}
-  .va-start-btn:focus-visible,.va-overlay-restart:focus-visible,.va-corner-restart:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  .va-start-btn:focus-visible,.va-overlay-restart:focus-visible{outline:3px solid #fff;outline-offset:2px}
   .va-overlay-restart{border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.1);color:#fff;border-radius:99px;padding:8px 22px;font:inherit;font-weight:700;cursor:pointer}
   .va-overlay-restart[hidden]{display:none}
-  .va-corner-restart{height:38px;min-height:38px;border:1px solid rgba(255,255,255,.35);background:rgba(15,23,42,.68);color:#fff;border-radius:99px;padding:5px 12px;font:inherit;font-size:12px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.34);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-  .va-corner-restart[hidden]{display:none}
   /* 拠点（準備フェーズ）: 室内の壁・床・照明の中で装備を整えて出撃ゲートへ。
      武器庫・防具棚・弾薬箱・作戦ボードの設備パネルと、中央のプレイヤーキャラ。 */
   .va-overlay.prep{justify-content:flex-start;overflow-y:auto;padding:10px 12px;text-align:left;
@@ -330,13 +316,8 @@
     body{padding:6px}
     #va-root{width:min(1600px,100%,calc((100dvh - 12px)*1.63636))}
     .va-stage{width:min(100%,calc((100dvh - 12px)*1.63636))}
-    .va-system-controls{top:6px;right:6px}
-  }
-  @media (max-width:1320px){
-    .va-base-head{padding-right:94px} /* 右上アイコンとお金・ラウンド表示の重なり回避 */
   }
   @media (max-width:760px){
-    .va-overlay.prep{padding-top:54px}
     .va-base-head{padding-right:0}
   }
   /* ログイン: アカウントごとの記録をこのブラウザに保存する */
@@ -416,17 +397,6 @@
 <div id="va-root" tabindex="0" style="font-family:inherit;color:var(--text)">
   <div class="va-stage">
     <canvas id="va-canvas" width="1440" height="880" style="display:block;width:100%;height:auto;border:1px solid var(--border);border-radius:16px;background:#0f172a"></canvas>
-    <div class="va-system-controls" aria-label="システム">
-      <button id="va-mute" class="va-icon-btn" type="button" data-state="on" aria-pressed="false" aria-label="音をオフにする" title="音 ON/OFF">
-        <svg class="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
-        <svg class="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="m16 9 5 6"/><path d="m21 9-5 6"/></svg>
-      </button>
-      <button id="va-pause" class="va-icon-btn" type="button" data-state="pause" aria-label="ポーズ" title="ポーズ (Esc)" disabled>
-        <svg class="icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
-        <svg class="icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
-      </button>
-      <button id="va-restart-corner" class="va-corner-restart" type="button" hidden>↻ リスタート</button>
-    </div>
     <div id="va-overlay" class="va-overlay prep">
       <div id="va-prep" aria-label="拠点（準備フェーズ）">
         <div class="va-base-head">
@@ -1357,7 +1327,7 @@
     document.getElementById('va-inv-overlay').hidden=true;
     if(invAtBase||prepOpen)return; // 拠点では準備画面のまま
     if(invWasRunning&&started)beginPlay();
-    else if(started){running=false;showOverlay('pause');syncPauseButton();}
+    else if(started){running=false;showOverlay('pause');}
   }
   function toggleInventory(){
     if(invOpen)closeInventory();else openInventory();
@@ -5637,11 +5607,11 @@
       ctx.fillStyle=vg2;ctx.fillRect(0,0,VIEW_W,VIEW_H);
     }
     drawLootPrompt(px,py);
-    // HUD配置: ミニマップは右上（アイコン列の下）、HP・弾薬は左下。
+    // HUD配置: ミニマップは右上、HP・弾薬は左下。
     // アイコン列はCSSピクセル基準なので、表示倍率で換算して重ならないようにする。
     var cssScale=VIEW_W/Math.max(1,canvas.clientWidth||VIEW_W);
     var mmW=240,mmH=160,mmX=VIEW_W-mmW-14;
-    var mmY=Math.min(176,Math.max(64,56*cssScale+8));
+    var mmY=14;
     minimapRect={x:mmX,y:mmY,w:mmW,h:mmH};
     // 開いた脱出口の方向表示（視野外・画面外でも分かる）
     if(escapeUnlocked&&started){
@@ -5996,18 +5966,9 @@
   var BASE_GUNS=[[38,7,true],[28,7,true],[42,11,true],[56,5,false],[36,10,false],[20,6,false]];
   var prepCancel=document.getElementById('va-prep-cancel');
   var overlayRestart=document.getElementById('va-overlay-restart');
-  var cornerRestart=document.getElementById('va-restart-corner');
   var sortieBtn=document.getElementById('va-sortie');
   var resumeBtn=document.getElementById('va-resume');
   var portraitOverlay=document.getElementById('va-portrait');
-  var pauseBtn=document.getElementById('va-pause');
-  function syncPauseButton(){
-    if(!pauseBtn)return;
-    var label=running?'ポーズ':'再開';
-    pauseBtn.dataset.state=running?'pause':'play';
-    pauseBtn.setAttribute('aria-label',label);
-    pauseBtn.title=label+' (Esc)';
-  }
   var prepDraft=null,prepWasRunning=false;
   var prepWeaponBtns=[],prepArmorBtns=[],prepAmmoControls=[],prepRegionBtns=[],shopBtns=[];
   var baseMoneyEl=document.getElementById('va-base-money');
@@ -6039,8 +6000,6 @@
       if(started&&!prepOpen){
         running=true;
         showOverlay(null);
-        cornerRestart.hidden=false;
-        syncPauseButton();
       }
     }
   }
@@ -6052,7 +6011,6 @@
     overlay.classList.toggle('prep',mode==='prep');
     prepPanel.hidden=mode!=='prep';
     pausePanel.hidden=mode!=='pause';
-    cornerRestart.hidden=true;
   }
   function beginPlay(){
     prepOpen=false;
@@ -6061,9 +6019,6 @@
     started=true;
     running=true;
     showOverlay(null);
-    cornerRestart.hidden=false;
-    pauseBtn.disabled=false;
-    syncPauseButton();
     root.focus();
   }
   // ---- 準備フェーズ ----
@@ -6192,7 +6147,6 @@
     prepSub.hidden=!prepSub.textContent;
     renderPrep();
     showOverlay('prep');
-    pauseBtn.disabled=true; // 準備中はポーズボタンを使わない
   }
   sortieBtn.addEventListener('click',function(){
     if(portraitBlocked||!prepDraft)return; // 縦画面では出撃できない
@@ -6228,8 +6182,6 @@
     }else{
       running=false;
       showOverlay('pause');
-      pauseBtn.disabled=false;
-      syncPauseButton();
     }
     setStatus('装備変更をやめて対戦に戻った。装備は'+loadoutSummary(loadout)+'のまま。');
   });
@@ -6256,9 +6208,8 @@
     saveAccountRecord();
     openPrep('restart');
   }
-  cornerRestart.addEventListener('click',restartFromCanvas);
   overlayRestart.addEventListener('click',restartFromCanvas);
-  // ポーズの切り替えはボタンとEscキーで共通。準備フェーズ中・出撃前・
+  // ポーズの切り替えはEscキーで行う。準備フェーズ中・出撃前・
   // 縦画面ブロック中は何も起きない。ポーズ中は中央に再開・
   // リスタートのポーズ画面を表示し、もう一度Esc（または再開）で戻る。
   function togglePause(){
@@ -6268,22 +6219,11 @@
       mouseDown=false;scopeHeld=false;
       Object.keys(keys).forEach(function(k){keys[k]=false;});
       resetTouchInputs();
-      syncPauseButton();
       showOverlay('pause');
     }else{
-      beginPlay(); // 再開（ポーズボタンの表示も「ポーズ」に戻る）
+      beginPlay(); // 再開
     }
   }
-  pauseBtn.addEventListener('click',togglePause);
-  var muteBtn=document.getElementById('va-mute');
-  if(muteBtn)muteBtn.addEventListener('click',function(){
-    audioMuted=!audioMuted;
-    muteBtn.dataset.state=audioMuted?'off':'on';
-    muteBtn.setAttribute('aria-pressed',audioMuted?'true':'false');
-    muteBtn.setAttribute('aria-label',audioMuted?'音をオンにする':'音をオフにする');
-    if(!audioMuted)ensureAudio();
-    if(audioMaster)audioMaster.gain.value=audioMuted?0:0.9;
-  });
   window.addEventListener('keydown',function(e){
     if(e.key!=='Escape'||e.repeat)return;
     var tag=e.target&&e.target.tagName;
