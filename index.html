@@ -934,7 +934,7 @@
     var dist=Math.sqrt((x-A.x)*(x-A.x)+(y-A.y)*(y-A.y));
     return Math.pow(160/(160+dist),1.6);
   }
-  function sfxNoise(dur,freq,gainVal,x,y,echoAmt){
+  function sfxNoise(dur,freq,gainVal,x,y,echoAmt,pan){
     if(!audioCtx||audioMuted)return;
     var t=audioCtx.currentTime;
     var n=Math.max(1,Math.floor(audioCtx.sampleRate*dur));
@@ -947,7 +947,11 @@
     var v=gainVal*sfxDistGain(x,y);
     g.gain.setValueAtTime(v,t);
     g.gain.exponentialRampToValueAtTime(Math.max(0.0001,v*0.02),t+dur);
-    src.connect(f);f.connect(g);g.connect(audioMaster);
+    src.connect(f);f.connect(g);
+    if(pan&&audioCtx.createStereoPanner){ // 敵の足音などの左右定位
+      var pn=audioCtx.createStereoPanner();pn.pan.value=clamp(pan,-0.85,0.85);
+      g.connect(pn);pn.connect(audioMaster);
+    }else g.connect(audioMaster);
     audioWet.gain.value=acoustics().wet;
     g.connect(audioWet); // 室内ほど反響の尾が付く
     if(echoAmt&&audioEchoIn){ // 室内の発砲エコーへ送る
@@ -956,7 +960,7 @@
     }
     src.start(t);
   }
-  function sfxTone(freq0,freq1,dur,gainVal,x,y,type){
+  function sfxTone(freq0,freq1,dur,gainVal,x,y,type,pan){
     if(!audioCtx||audioMuted)return;
     var t=audioCtx.currentTime;
     var o=audioCtx.createOscillator();o.type=type||'sine';
@@ -966,10 +970,72 @@
     var v=gainVal*sfxDistGain(x,y);
     g.gain.setValueAtTime(v,t);
     g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-    o.connect(g);g.connect(audioMaster);
+    o.connect(g);
+    if(pan&&audioCtx.createStereoPanner){
+      var pn2=audioCtx.createStereoPanner();pn2.pan.value=clamp(pan,-0.85,0.85);
+      g.connect(pn2);pn2.connect(audioMaster);
+    }else g.connect(audioMaster);
     audioWet.gain.value=acoustics().wet;
     g.connect(audioWet);
     o.start(t);o.stop(t+dur+0.02);
+  }
+  // 室内エコーの設定。scaleは送り量の倍率（銃声1、足音は小さめ）。戻り値はエコーへ送る量。
+  function configureEcho(region,scale){
+    if(!audioEchoFb)return 0;
+    if(region==='factory'){audioEchoDelay.delayTime.value=0.13;audioEchoFb.gain.value=0.45;audioEchoOut.gain.value=0.55;return 0.9*scale;}
+    if(region==='ruins'){audioEchoDelay.delayTime.value=0.16;audioEchoFb.gain.value=0.30;audioEchoOut.gain.value=0.32;return 0.7*scale;}
+    if(region==='base'){audioEchoDelay.delayTime.value=0.09;audioEchoFb.gain.value=0.22;audioEchoOut.gain.value=0.28;return 0.6*scale;}
+    audioEchoFb.gain.value=0;audioEchoOut.gain.value=0;return 0;
+  }
+  // 足音: 地面（地域）で音が変わる。volは音量倍率、panは左右定位（敵用）。
+  function sfxFootstep(x,y,surface,vol,pan,inGrass){
+    if(!audioCtx||audioMuted)return;
+    var v=vol||1,r=0.9+Math.random()*0.2; // 一歩ごとに少しだけ音程を変える
+    if(surface==='forest'){ // 落ち葉を踏む音
+      sfxNoise(0.12,1400*r,0.10*v,x,y,0,pan);
+      setTimeout(function(){sfxNoise(0.07,900*r,0.06*v,x,y,0,pan);},35);
+    }else if(surface==='ruins'){ // 砂利・瓦礫の音
+      sfxNoise(0.10,2100*r,0.11*v,x,y,configureEcho('ruins',0.35),pan);
+      setTimeout(function(){sfxNoise(0.06,2700*r,0.05*v,x,y,0,pan);},30);
+      sfxTone(95,60,0.06,0.04*v,x,y,'triangle',pan);
+    }else if(surface==='factory'){ // 硬い床＋少しエコー
+      sfxNoise(0.06,2600*r,0.09*v,x,y,configureEcho('factory',0.45),pan);
+      sfxTone(185,95,0.05,0.045*v,x,y,'triangle',pan);
+    }else if(surface==='base'){ // 拠点の室内の床
+      sfxNoise(0.06,1800*r,0.07*v,x,y,configureEcho('base',0.6),pan);
+      sfxTone(150,85,0.05,0.035*v,x,y,'triangle',pan);
+    }else{ // 草原: 柔らかい土の音
+      sfxNoise(0.09,520*r,0.12*v,x,y,0,pan);
+      sfxTone(92,55,0.07,0.05*v,x,y,'triangle',pan);
+    }
+    if(inGrass)sfxGrassRustle(x,y,0.7*v,pan);
+  }
+  function sfxGrassRustle(x,y,vol,pan){
+    if(!audioCtx||audioMuted)return;
+    var v=vol||1;
+    sfxNoise(0.14,1900,0.07*v,x,y,0,pan);
+    setTimeout(function(){sfxNoise(0.10,1500,0.04*v,x,y,0,pan);},60);
+  }
+  function sfxPanFor(x){ // プレイヤーから見た左右（画面の左右と一致）
+    if(typeof A==='undefined'||!A)return 0;
+    return clamp((x-A.x)/600,-0.85,0.85);
+  }
+  var playerStepTimer=0,baseStepTimer=0;
+  // 自分の足音: 速度で間隔が変わり（約0.35〜0.5秒）、スコープ・回復中は遅く小さく、止まれば無音。
+  function updatePlayerFootsteps(dt){
+    if(typeof A==='undefined'||!A)return;
+    var speed=len(A.vx,A.vy);
+    if(speed<25||A.rollTimer>0){playerStepTimer=Math.min(playerStepTimer,0.08);return;}
+    var scoped=scopeAmount();
+    var healing=(typeof healChannel!=='undefined'&&healChannel)?1:0;
+    var interval=clamp(0.62-speed*0.0013,0.35,0.5)*(1+0.3*scoped+0.25*healing);
+    playerStepTimer-=dt;
+    if(playerStepTimer<=0){
+      playerStepTimer=interval;
+      var vol=clamp(speed/205,0.35,1)*(1-0.35*scoped)*(healing?0.65:1);
+      var region=(typeof loadout!=='undefined'&&loadout)?loadout.region:'grassland';
+      sfxFootstep(A.x,A.y,region,vol,0,actorInGrass(A));
+    }
   }
   function sfxGun(x,y,weapon){
     // 銃声の大きさは武器のsoundに比例（サプレッサーは小さい）
@@ -977,12 +1043,7 @@
     var freq=weapon.sound<=2?900:(weapon.pellets>1?1400:2200);
     // 室内（工場跡）は強く、半屋内（廃墟）は弱くエコーが返る。屋外はなし
     var region=(typeof loadout!=='undefined'&&loadout)?loadout.region:'grassland';
-    var echoAmt=0;
-    if(audioEchoFb){
-      if(region==='factory'){audioEchoDelay.delayTime.value=0.13;audioEchoFb.gain.value=0.45;audioEchoOut.gain.value=0.55;echoAmt=0.9;}
-      else if(region==='ruins'){audioEchoDelay.delayTime.value=0.16;audioEchoFb.gain.value=0.30;audioEchoOut.gain.value=0.32;echoAmt=0.7;}
-      else{audioEchoFb.gain.value=0;audioEchoOut.gain.value=0;}
-    }
+    var echoAmt=configureEcho(region,1);
     sfxNoise(weapon.pellets>1?0.28:0.16,freq,0.15+0.75*loud,x,y,echoAmt);
     sfxTone(150,45,0.12,0.35*loud,x,y,'triangle');
   }
@@ -4637,6 +4698,9 @@
           listeners.forEach(function(o,i){
             hearSound(o,self.x,self.y,0.3,self.color,i>0);
           });
+          // 敵の足音は実際に聞こえる（距離で小さく、左右で定位。暗殺型は無音）
+          if(self!==A)sfxFootstep(self.x,self.y,loadout.region,
+            clamp(len(self.vx,self.vy)/190,0.5,1)*0.9,sfxPanFor(self.x),false);
         }
       }
       // 草むらの中で速く動くと、0.5秒ごとに草をかき分ける音がする。
@@ -4648,6 +4712,8 @@
           listeners.forEach(function(o,i){
             hearSound(o,self.x,self.y,self.personality===5?0.35:0.55,'#4ade80',i>0);
           });
+          // 敵の草音も聞こえる（暗殺型でも完全には消えない）
+          if(self!==A)sfxGrassRustle(self.x,self.y,self.personality===5?0.55:0.9,sfxPanFor(self.x));
         }
       }else{
         self.grassTimer=0;
@@ -4683,6 +4749,7 @@
     }
     var prevPlayerX=A.x,prevPlayerY=A.y;
     updatePlayer(dt);
+    updatePlayerFootsteps(dt);
     pStats.moveDistance+=len(A.x-prevPlayerX,A.y-prevPlayerY);
     pStats.playTime+=dt;
     if(actorInGrass(A))pStats.grassTime+=dt;
@@ -5655,12 +5722,22 @@
     var m=norm(vx,vy);
     if((m[0]||m[1])&&factor>0){
       var spd=260*factor;
+      var prevBX=basePlayer.x,prevBY=basePlayer.y;
       var nx=basePlayer.x+m[0]*spd*dt,ny=basePlayer.y+m[1]*spd*dt;
       if(!baseBlocked(nx,basePlayer.y))basePlayer.x=nx;
       if(!baseBlocked(basePlayer.x,ny))basePlayer.y=ny;
       if(m[0])basePlayer.dir=m[0]>0?1:-1;
       basePlayer.walk+=dt*10;
-    }
+      // 拠点の床の足音（実際に動いた時だけ。位置は距離減衰なしで自分の位置扱い）
+      var movedB=dt>0?len(basePlayer.x-prevBX,basePlayer.y-prevBY)/dt:0;
+      if(movedB>25){
+        baseStepTimer-=dt;
+        if(baseStepTimer<=0){
+          baseStepTimer=clamp(0.62-movedB*0.0013,0.35,0.5);
+          sfxFootstep(A.x,A.y,'base',clamp(movedB/260,0.3,1)*0.8,0,false);
+        }
+      }else baseStepTimer=Math.min(baseStepTimer,0.08);
+    }else baseStepTimer=Math.min(baseStepTimer,0.08);
   }
   function openStation(id){
     var st=BASE_STATIONS.filter(function(x){return x.id===id;})[0];
@@ -7011,7 +7088,7 @@
     {title:'戦闘の基本',items:[
       '視野は<b>照準方向の扇形</b>だけ。背後や障害物の裏は薄暗く、地形だけうっすら見える（敵やアイテムは見えない。近距離だけ周囲が見える）。',
       '障害物は視線と弾を遮る。影に入れば見つかりにくい。',
-      '<b>音</b>で敵の方向が分かる。銃声は大きく、室内（工場跡）は反響して遠くまで届くが位置がぼやけ、発砲音も響いて返ってくる。風や鳥の声などの環境音や、遠くの銃声も聞こえる。',
+      '<b>音</b>で敵の方向が分かる。銃声は大きく、室内（工場跡）は反響して遠くまで届くが位置がぼやけ、発砲音も響いて返ってくる。風や鳥の声などの環境音や、遠くの銃声も聞こえる。<b>足音</b>も聞こえ、地面で音が変わる（草原は柔らかく、森林は落ち葉、廃墟は砂利、工場跡は硬い床で響く）。敵の足音は距離と左右で分かり、暗殺型は足音がしないが草音はする。',
       '<b>草むら</b>に入ると見つかりにくい。ただし動くと草が鳴り、撃つとマズルフラッシュで気づかれる。',
       '敵も同じ仕組みであなたを探す。視界の外・草むら・遮蔽を活かそう。',
       '出撃ごとに<b>時刻</b>はランダムで、時間は進む（約4分で1日）。<b>夜</b>は暗くて見える範囲が狭い代わり、敵にも見つかりにくい。',
