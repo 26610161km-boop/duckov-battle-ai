@@ -81,7 +81,10 @@
     font:inherit;font-size:12px;font-weight:800;cursor:pointer;flex:none}
   #va-prep .va-organize-btn:hover{border-color:#fde68a;filter:brightness(1.2)}
   #va-prep .va-organize-btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
-  .va-chest-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+  .va-chest-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px;max-height:44vh;overflow-y:auto;padding-right:2px}
+  #va-prep .va-expand-btn{border:1px solid rgba(253,224,71,.7);border-radius:7px;padding:3px 10px;cursor:pointer;font:inherit;font-size:12px;font-weight:800;color:#451a03;background:linear-gradient(180deg,#fde68a,#f59e0b)}
+  #va-prep .va-expand-btn:disabled{opacity:.42;cursor:not-allowed}
+  .va-base-level{font-size:12px;font-weight:800;color:#fde68a}
   .va-chest-bag-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
   .fac-chest .va-inv-slot{min-height:56px;padding:4px 2px;border-radius:8px}
   .fac-chest .va-inv-icon{font-size:17px}
@@ -387,13 +390,15 @@
       <div id="va-prep" aria-label="拠点（準備フェーズ）">
         <div class="va-base-head">
           <div class="va-base-sign"><span class="va-base-title">拠点</span><span class="va-base-sign-sub">BASE ・ 準備フェーズ</span></div>
-          <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center"><button id="va-book-open" class="va-book-btn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>チュートリアル本</button><div id="va-account-summary" class="va-account-summary">未ログイン</div><button id="va-prep-cancel" class="va-overlay-restart" type="button" hidden>← 対戦に戻る</button><button id="va-logout" class="va-logout-btn" type="button">ログアウト</button><div id="va-base-money" class="va-base-money">$0</div><div id="va-prep-round" class="va-base-round"></div></div>
+          <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center"><button id="va-book-open" class="va-book-btn" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>チュートリアル本</button><div id="va-account-summary" class="va-account-summary">未ログイン</div><button id="va-prep-cancel" class="va-overlay-restart" type="button" hidden>← 対戦に戻る</button><button id="va-logout" class="va-logout-btn" type="button">ログアウト</button><div id="va-base-level-top" class="va-base-money">拠点Lv1</div><div id="va-base-money" class="va-base-money">$0</div><div id="va-prep-round" class="va-base-round"></div></div>
         </div>
         <div id="va-prep-sub" class="va-prep-sub" hidden></div>
         <div class="va-base-grid">
           <section class="va-facility fac-chest" aria-label="チェスト">
             <div class="va-facility-head">
               <span class="va-facility-name">🧰 チェスト</span>
+              <span id="va-base-level" class="va-base-level">拠点Lv1</span>
+              <button id="va-base-expand" class="va-expand-btn" type="button">拡張する $2000</button>
               <span id="va-chest-count" class="va-shop-money"></span>
             </div>
             <div id="va-chest-equipped" class="va-chest-equipped"></div>
@@ -1047,6 +1052,36 @@
   // 貴重品はレアリティ色で売値が変わり、脱出で自動売却・倒れると失う。
   // INV_CORE_START
   var INV_SLOTS=20,INV_WEIGHT_LIMIT=8,CHEST_SLOTS=40,AMMO_STACK=120;
+  // 拠点拡張: お金で拠点Lvを上げるとチェスト（スタッシュ）が広がり、
+  // Lv3で商店10%引き、Lv4で商店20%引き＋クラフト素材-1（2個以上必要な素材）。
+  var BASE_LEVELS=[
+    {level:1,chestSlots:40,expandCost:0,shopDiscount:0},
+    {level:2,chestSlots:60,expandCost:2000,shopDiscount:0},
+    {level:3,chestSlots:80,expandCost:5000,shopDiscount:0.10},
+    {level:4,chestSlots:100,expandCost:10000,shopDiscount:0.20}
+  ];
+  var baseLevel=1;
+  function sanitizeBaseLevel(raw){
+    var lv=Math.floor(Number(raw));
+    return Number.isFinite(lv)?Math.max(1,Math.min(BASE_LEVELS.length,lv)):1;
+  }
+  function baseLevelInfo(lv){return BASE_LEVELS[sanitizeBaseLevel(lv)-1];}
+  function chestCapacity(){return baseLevelInfo(baseLevel).chestSlots;}
+  function nextBaseLevelInfo(){
+    return baseLevel<BASE_LEVELS.length?BASE_LEVELS[baseLevel]:null;
+  }
+  function shopPriceFor(item){
+    return Math.round(item.price*(1-baseLevelInfo(baseLevel).shopDiscount));
+  }
+  function effectiveCraftCost(recipe){
+    var out={};
+    Object.keys(recipe.cost).forEach(function(k){
+      var n=recipe.cost[k];
+      if(baseLevel>=4&&n>=2)n=Math.max(1,n-1);
+      out[k]=n;
+    });
+    return out;
+  }
   var ITEM_DEFS={
     bandage:{name:'包帯',icon:'🩹',weight:0.2,heal:25,channel:3,color:'#fda4af'},
     medkit:{name:'医療キット',icon:'🧰',weight:0.8,heal:60,channel:5,color:'#f87171'},
@@ -1360,10 +1395,15 @@
   }
   // チェストは40スロット固定で保存する。記録にチェストが無い旧アカウントには
   // 初期チェスト（武器10種・防具Lv1〜3・弾パック）を1回だけ渡す。
-  function sanitizeChestItems(raw){
-    if(!Array.isArray(raw))return initialChestItems();
+  function sanitizeChestItems(raw,capacity){
+    var cap=capacity||CHEST_SLOTS;
+    if(!Array.isArray(raw)){
+      var init=initialChestItems();
+      while(init.length<cap)init.push(null);
+      return init.slice(0,cap);
+    }
     var out=[];
-    for(var i=0;i<CHEST_SLOTS;i++)out.push(sanitizeItem(raw[i]));
+    for(var i=0;i<cap;i++)out.push(sanitizeItem(raw[i]));
     return compactAmmoStacks(out,true);
   }
   function cloneItem(it){
@@ -1379,8 +1419,8 @@
     return items.map(cloneItem);
   }
   function cloneChestItems(items){
-    var out=[];
-    for(var i=0;i<CHEST_SLOTS;i++)out.push(cloneItem(items[i]));
+    var out=[],cap=Math.max(chestCapacity(),items.length);
+    for(var i=0;i<cap;i++)out.push(cloneItem(items[i]));
     return out;
   }
   function rollValuable(regionId){
@@ -1632,17 +1672,19 @@
     {id:'hf',label:'高火力弾パック（120発）',cost:{scrap:2},product:{kind:'ammoHF'}}
   ];
   function craftCostText(recipe){
-    return Object.keys(recipe.cost).map(function(k){
-      return ITEM_DEFS[k].name+'×'+recipe.cost[k];
-    }).join(' + ');
+    var cost=effectiveCraftCost(recipe);
+    return Object.keys(cost).map(function(k){
+      return ITEM_DEFS[k].name+'×'+cost[k];
+    }).join(' + ')+(baseLevel>=4?'（拠点Lv4で素材-1）':'');
   }
   function canCraftWith(items,recipe){
-    var hasCost=Object.keys(recipe.cost).every(function(k){
-      return items.filter(function(it){return it.kind===k;}).length>=recipe.cost[k];
+    var cost=effectiveCraftCost(recipe);
+    var hasCost=Object.keys(cost).every(function(k){
+      return items.filter(function(it){return it.kind===k;}).length>=cost[k];
     });
     if(!hasCost||!recipe.product)return hasCost;
     // 素材を消費した後の空きで判定する（弾は端数スタックへの合流も含む）
-    var costCount=Object.keys(recipe.cost).reduce(function(n,k){return n+recipe.cost[k];},0);
+    var costCount=Object.keys(cost).reduce(function(n,k){return n+cost[k];},0);
     var product=makeItem(recipe.product.kind);
     if(isAmmoPack(product)){
       var space=ammoSpaceInItems(items,ITEM_DEFS[product.kind].ammoType,INV_SLOTS)
@@ -1653,8 +1695,9 @@
   }
   function craftWith(items,recipe){
     if(!canCraftWith(items,recipe))return false;
-    Object.keys(recipe.cost).forEach(function(k){
-      var need=recipe.cost[k];
+    var cost=effectiveCraftCost(recipe);
+    Object.keys(cost).forEach(function(k){
+      var need=cost[k];
       for(var i=items.length-1;i>=0&&need>0;i--){
         if(items[i].kind===k){items.splice(i,1);need--;}
       }
@@ -5534,6 +5577,46 @@
     var glow=ctx.createRadialGradient(720,110,10,720,110,520);
     glow.addColorStop(0,'rgba(253,224,71,.20)');glow.addColorStop(1,'rgba(253,224,71,0)');
     ctx.fillStyle=glow;ctx.fillRect(40,104,VIEW_W-80,VIEW_H-140);
+    // 拠点拡張の飾り: Lvが上がるほど木箱・棚・明かりが増える（見た目のみ）
+    (function(){
+      function crate(x,y,w,h,label){
+        ctx.fillStyle='rgba(120,72,20,.92)';ctx.fillRect(x,y,w,h);
+        ctx.strokeStyle='rgba(253,224,71,.55)';ctx.lineWidth=2;ctx.strokeRect(x,y,w,h);
+        ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+w,y+h);
+        ctx.moveTo(x+w,y);ctx.lineTo(x,y+h);ctx.stroke();
+        if(label){ctx.fillStyle='#fde68a';ctx.font='bold 12px sans-serif';
+          ctx.textAlign='center';ctx.textBaseline='middle';
+          ctx.fillText(label,x+w/2,y+h/2);}
+      }
+      function shelf(x,y,w){
+        ctx.fillStyle='rgba(30,41,59,.95)';ctx.fillRect(x,y,w,64);
+        ctx.strokeStyle='rgba(125,211,252,.6)';ctx.lineWidth=2;ctx.strokeRect(x,y,w,64);
+        for(var r=0;r<3;r++){
+          ctx.fillStyle='rgba(125,211,252,.35)';ctx.fillRect(x+4,y+18+r*20,w-8,3);
+          for(var cix=0;cix<5;cix++){
+            ctx.fillStyle=['#f59e0b','#38bdf8','#4ade80','#f472b6','#facc15'][(r+cix)%5];
+            ctx.fillRect(x+10+cix*((w-24)/5),y+6+r*20,12,12);
+          }
+        }
+      }
+      if(baseLevel>=2){crate(64,724,64,64);crate(136,724,64,64);crate(100,662,64,62,'保管');}
+      if(baseLevel>=3){shelf(1120,724,220);crate(1248,662,64,62);}
+      if(baseLevel>=4){
+        crate(64,300,56,56);crate(64,364,56,56,'武器');shelf(1120,724,220);
+        // 吊り明かりと絨毯
+        ctx.fillStyle='rgba(127,29,29,.55)';
+        ctx.beginPath();ctx.ellipse(720,430,300,120,0,0,Math.PI*2);ctx.fill();
+        ctx.strokeStyle='rgba(253,224,71,.4)';ctx.lineWidth=2;ctx.stroke();
+        [300,720,1140].forEach(function(lx){
+          ctx.strokeStyle='rgba(226,232,240,.5)';ctx.lineWidth=2;
+          ctx.beginPath();ctx.moveTo(lx,104);ctx.lineTo(lx,132);ctx.stroke();
+          var lg=ctx.createRadialGradient(lx,142,2,lx,142,90);
+          lg.addColorStop(0,'rgba(253,224,71,.55)');lg.addColorStop(1,'rgba(253,224,71,0)');
+          ctx.fillStyle=lg;ctx.beginPath();ctx.arc(lx,142,90,0,Math.PI*2);ctx.fill();
+          ctx.fillStyle='#fde68a';ctx.beginPath();ctx.arc(lx,142,7,0,Math.PI*2);ctx.fill();
+        });
+      }
+    })();
     var near=stationOpen?null:nearestStation();
     BASE_STATIONS.forEach(function(st){
       var isDoor=st.id==='door';
@@ -5550,6 +5633,11 @@
       ctx.fillText(st.icon,st.x+st.w/2,st.y+st.h/2-20);
       ctx.fillStyle='#fff';ctx.font='bold 19px sans-serif';
       ctx.fillText(st.name,st.x+st.w/2,st.y+st.h/2+22);
+      if(st.id==='chest'){
+        ctx.fillStyle='#fde68a';ctx.font='bold 14px sans-serif';
+        ctx.fillText('拠点Lv'+baseLevel+'・'+chestUsedCount()+'/'+chestCapacity()+'スロット',
+          st.x+st.w/2,st.y+st.h/2+46);
+      }
       if(st.id==='quest'&&questState.active.some(questDone)){
         ctx.fillStyle='#facc15';ctx.font='bold 15px sans-serif';
         ctx.fillText('報酬あり！',st.x+st.w/2,st.y+st.h/2+46);
@@ -5685,7 +5773,7 @@
     if(isAmmoPack(item)){
       var beforeRounds=item.rounds||0;
       var leftover=addAmmoRoundsToItems(chestItems,
-        ITEM_DEFS[item.kind].ammoType,beforeRounds,CHEST_SLOTS);
+        ITEM_DEFS[item.kind].ammoType,beforeRounds,chestCapacity());
       if(leftover<=0){
         inventory.splice(idx,1);
         chestMsg=name+'をチェストへしまった。';
@@ -5694,15 +5782,15 @@
         chestMsg=(beforeRounds-leftover)+'発をチェストのスタックへ合流した（残り'
           +leftover+'発はバッグ）。';
       }else{
-        chestMsg='チェストがいっぱい（'+CHEST_SLOTS+'スロット）でしまえない。';
+        chestMsg='チェストがいっぱい（'+chestCapacity()+'スロット）でしまえない。';
         renderChest();
         return;
       }
     }else{
       var empty=-1;
-      for(var i=0;i<CHEST_SLOTS;i++)if(!chestItems[i]){empty=i;break;}
+      for(var i=0;i<chestCapacity();i++)if(!chestItems[i]){empty=i;break;}
       if(empty<0){
-        chestMsg='チェストがいっぱい（'+CHEST_SLOTS+'スロット）でしまえない。';
+        chestMsg='チェストがいっぱい（'+chestCapacity()+'スロット）でしまえない。';
         renderChest();
         return;
       }
@@ -5723,10 +5811,24 @@
     if(eq)eq.textContent='装備中：'+WEAPONS[draft.weapon].name
       +'（'+WEAPONS[draft.weapon].feature+'）／ 防具Lv'+draft.armor
       +'（'+(ARMOR_DESCS[draft.armor]||'')+'）';
+    var lvEl=document.getElementById('va-base-level');
+    if(lvEl)lvEl.textContent='拠点Lv'+baseLevel
+      +(baseLevel>=3?'（商店'+Math.round(baseLevelInfo(baseLevel).shopDiscount*100)+'%引き'
+        +(baseLevel>=4?'・クラフト素材-1':'')+'）':'');
+    var expandBtn=document.getElementById('va-base-expand');
+    if(expandBtn){
+      var next=nextBaseLevelInfo();
+      if(!next){expandBtn.textContent='拠点Lv最大';expandBtn.disabled=true;}
+      else{
+        expandBtn.textContent='拡張する $'+next.expandCost
+          +'（チェスト'+next.chestSlots+'スロット）';
+        expandBtn.disabled=money<next.expandCost;
+      }
+    }
     var count=document.getElementById('va-chest-count');
-    if(count)count.textContent=chestUsedCount()+'/'+CHEST_SLOTS+'スロット';
+    if(count)count.textContent=chestUsedCount()+'/'+chestCapacity()+'スロット';
     grid.innerHTML='';
-    for(var i=0;i<CHEST_SLOTS;i++){
+    for(var i=0;i<chestCapacity();i++){
       (function(idx){
         grid.appendChild(chestSlotButton(chestItems[idx],function(){
           takeFromChest(idx);
@@ -5745,7 +5847,7 @@
     if(msg)msg.textContent=chestMsg;
   }
   function organizeChest(){
-    var freed=organizeItems(chestItems,CHEST_SLOTS,true);
+    var freed=organizeItems(chestItems,chestCapacity(),true);
     chestMsg='チェストを整理した。'
       +(freed>0?'弾の合流で'+freed+'スロット空いた。':'');
     sfxLoot();
@@ -5759,7 +5861,26 @@
     sfxLoot();
     renderPrep(); // renderChest＋saveAccountRecord まで行う
   }
+  function expandBase(){
+    var next=nextBaseLevelInfo();
+    if(!next){chestMsg='拠点は最大Lv'+baseLevel+'だ。';renderChest();return false;}
+    if(money<next.expandCost){
+      chestMsg='お金が足りない（拡張は$'+next.expandCost+'、お金 $'+money+'）。';
+      renderChest();return false;
+    }
+    money-=next.expandCost;
+    lootStats.moneySpent+=next.expandCost;
+    baseLevel=next.level;
+    while(chestItems.length<chestCapacity())chestItems.push(null);
+    chestMsg='拠点をLv'+baseLevel+'に拡張した！チェストは'+chestCapacity()+'スロット'
+      +(baseLevel===3?'、商店10%引き':(baseLevel===4?'、商店20%引き＋クラフト素材-1':''))+'。';
+    sfxLoot();
+    renderPrep(); // 保存まで行う
+    return true;
+  }
   (function(){
+    var expandBtn=document.getElementById('va-base-expand');
+    if(expandBtn)expandBtn.addEventListener('click',expandBase);
     var chestBtn=document.getElementById('va-chest-organize');
     if(chestBtn)chestBtn.addEventListener('click',organizeChest);
     var bagBtn=document.getElementById('va-bag-organize');
@@ -5777,8 +5898,9 @@
       btn.type='button';btn.className='va-craft-btn';
       var ok=canCraftWith(inventory,recipe);
       btn.disabled=!ok;
-      var lack=Object.keys(recipe.cost).filter(function(k){
-        return inventoryCount(k)<recipe.cost[k];
+      var effCost=effectiveCraftCost(recipe);
+      var lack=Object.keys(effCost).filter(function(k){
+        return inventoryCount(k)<effCost[k];
       }).map(function(k){return ITEM_DEFS[k].name+'が足りない';}).join('・');
       var full=recipe.product&&!ok&&!lack;
       btn.innerHTML='<div class="cname">'+recipe.label+'を作る</div>'
@@ -6465,17 +6587,23 @@
     if(stationOpen==='chest')renderChest();
     prepFrame.textContent='弾は1スロット120発までスタックする。バッグ '
       +inventory.length+'/'+INV_SLOTS+'スロット・空き '+(INV_SLOTS-inventory.length)+'マス'
-      +'／チェスト '+chestUsedCount()+'/'+CHEST_SLOTS+'スロット';
+      +'／チェスト '+chestUsedCount()+'/'+chestCapacity()+'スロット';
     prepSummary.textContent='選択中：'+loadoutSummary(prepDraft)
       +' / $'+money;
     baseMoneyEl.textContent='$'+money;
+    var baseLvTop=document.getElementById('va-base-level-top');
+    if(baseLvTop)baseLvTop.textContent='拠点Lv'+baseLevel;
     shopMoneyEl.textContent='$'+money;
     shopBtns.forEach(function(btn,i){
       var item=SHOP_ITEMS[i];
+      var price=shopPriceFor(item);
+      var discount=baseLevelInfo(baseLevel).shopDiscount;
+      btn.querySelector('.sprice').textContent='$'+price+'で買う'
+        +(discount?'（拠点Lv'+baseLevel+'で'+Math.round(discount*100)+'%引き）':'');
       var fits=canFitItemInItems(inventory,makeItem(item.item,item.level),INV_SLOTS);
-      btn.disabled=money<item.price||!fits;
-      btn.querySelector('.sown').textContent=money<item.price
-        ?'お金不足（あと$'+(item.price-money)+'）'
+      btn.disabled=money<price||!fits;
+      btn.querySelector('.sown').textContent=money<price
+        ?'お金不足（あと$'+(price-money)+'）'
         :(!fits?'バッグがいっぱい'
           :'所持 '+(item.item==='armor'
             ?inventory.filter(function(it){
@@ -6639,7 +6767,8 @@
     ]},
     {title:'拠点での準備',items:[
       '拠点は<b>WASD・矢印キー</b>（スマホはスティック）で自由に歩ける。設備の前で<b>E</b>（スマホは調べるボタン）を押すと開く。',
-      '<b>チェスト</b>：武器・防具・弾・回復などを40スロットに置ける保管庫。武器10種と防具Lv1〜3、弾パックが最初から入っている。',
+      '<b>チェスト</b>：武器・防具・弾・回復などを置ける保管庫（スタッシュ）。武器10種と防具Lv1〜3、弾パックが最初から入っている。',
+      '<b>拠点拡張</b>：チェスト画面の「拡張する」でお金を使って拠点Lvを上げられる。Lv2 $2000でチェスト60スロット、Lv3 $5000で80スロット＋商店10%引き、Lv4 $10000で100スロット＋商店20%引き＋クラフト素材-1（2個以上必要な素材）。拠点の見た目も豪華になる。',
       'チェストの<b>武器・防具をクリック</b>すると装備し、前に装備していた物がそのマスへ戻る。その他のアイテムはクリックでバッグへ、バッグ側をクリックするとチェストへしまう。<b>整理</b>ボタンで弾を合流して種類順に並べ替えられる（バッグ側にもある）。防具は貫通しない命中8発で1段階壊れる。',
       '<b>弾は1スロット120発まで</b>スタックする。拾う・買う・作ると既存の端数スタックへ先に合流し、あふれた分だけ新しいマスを使う。',
       '<b>作戦ボード</b>：難易度の自動調整ON/OFF。敵の数は分からない。',
@@ -6780,21 +6909,22 @@
       +'<div class="sprice">'+'$'+item.price+'で買う</div>'
       +'<div class="sown"></div>';
     btn.addEventListener('click',function(){
-      if(money<item.price){
-        setStatus('お金が足りない（'+item.label+'は$'+item.price+'、お金 $'+money+'）。収納や死体を漁って稼ごう。');
+      var price=shopPriceFor(item);
+      if(money<price){
+        setStatus('お金が足りない（'+item.label+'は$'+price+'、お金 $'+money+'）。収納や死体を漁って稼ごう。');
         return;
       }
       if(!canFitItemInItems(inventory,makeItem(item.item,item.level),INV_SLOTS)){
         setStatus('バッグがいっぱい（'+INV_SLOTS+'スロット）。');
         return;
       }
-      money-=item.price;
-      lootStats.moneySpent+=item.price;
+      money-=price;
+      lootStats.moneySpent+=price;
       lootStats.purchases++;
       addToInventoryArray(inventory,makeItem(item.item,item.level));
       syncPlayerReserve();
       renderPrep();
-      setStatus('商店で'+item.label+'を$'+item.price+'で買ってバッグに入れた。お金 $'+money+'。');
+      setStatus('商店で'+item.label+'を$'+price+'で買ってバッグに入れた。お金 $'+money+'。');
     });
     shopItemsEl.appendChild(btn);
     shopBtns.push(btn);
@@ -6841,6 +6971,7 @@
         ammoGained:[0,0,0],armorSwaps:0,purchases:0,itemsFound:0,valuablesSold:0},
       inventory:startingInventory(),
       chest:initialChestItems(),
+      baseLevel:1,
       quests:{offers:[],active:[]}
     };
   }
@@ -6904,7 +7035,8 @@
       }
     }
     out.inventory=sanitizeInventoryItems(raw.inventory);
-    out.chest=sanitizeChestItems(raw.chest); // 無ければ初期チェストを渡す（移行）
+    out.baseLevel=sanitizeBaseLevel(raw.baseLevel); // 旧記録はLv1
+    out.chest=sanitizeChestItems(raw.chest,baseLevelInfo(out.baseLevel).chestSlots); // 無ければ初期チェストを渡す（移行）
     out.quests=sanitizeQuestState(raw.quests);
     if(raw.ammoPacksMigrated!==true){
       // 旧記録の移行（1回だけ）: 弾配分＋購入分を弾パックへ換算し、空きマス分だけ入れる。
@@ -7054,6 +7186,7 @@
       lootStats:lootStats,
       inventory:cloneInventory(inventory),
       chest:cloneChestItems(chestItems),
+      baseLevel:baseLevel,
       quests:JSON.parse(JSON.stringify(questState))
     });
   }
@@ -7091,7 +7224,9 @@
     rounds=saved.stats.rounds;
     lootStats=saved.lootStats;
     inventory=saved.inventory;
+    baseLevel=saved.baseLevel;
     chestItems=saved.chest;
+    while(chestItems.length<chestCapacity())chestItems.push(null);
     chestMsg='';
     A.mags=saved.mags.slice();
     syncPlayerReserve();
