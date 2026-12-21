@@ -1027,7 +1027,10 @@
     {item:'ammoHF',price:150,label:'高火力弾パック（120発）'},
     {item:'bandage',price:50,label:'包帯（HP+25）'},
     {item:'medkit',price:150,label:'医療キット（HP+60）'},
-    {item:'ration',price:40,label:'食料（HP+15）'}
+    {item:'ration',price:40,label:'食料（HP+15）'},
+    {item:'armor',level:1,price:300,label:'防具Lv1'},
+    {item:'armor',level:2,price:700,label:'防具Lv2'},
+    {item:'armor',level:3,price:1500,label:'防具Lv3'}
   ];
   var money=0;
 
@@ -1071,9 +1074,12 @@
     if(!Number.isFinite(n))n=size;
     return {kind:kind,rounds:Math.max(0,Math.min(size,n))};
   }
-  function makeItem(kind){
+  function makeItem(kind,level){
     var type=AMMO_PACK_KINDS.indexOf(kind);
-    return type>=0?makeAmmoPack(type):{kind:kind};
+    if(type>=0)return makeAmmoPack(type);
+    if(kind==='armor')
+      return {kind:'armor',level:Math.max(0,Math.min(3,level===undefined?1:level))};
+    return {kind:kind};
   }
   function isAmmoPack(item){
     return !!(item&&ITEM_DEFS[item.kind]&&ITEM_DEFS[item.kind].ammoType!==undefined);
@@ -1820,7 +1826,14 @@
       else if(regionId==='factory')packs.push(makeAmmoPack(1,randInt(2,4)));
       else if(rand()<0.5)packs.push(makeAmmoPack(rand()<0.5?1:2,randInt(2,4)));
     }
-    return {money:Math.max(20,gain),items:packs.concat(rollItemDrops(regionId,false))};
+    var items=packs.concat(rollItemDrops(regionId,false));
+    // 防具も出る: 金庫は25%でLv2〜3、棚・木箱・ロッカーは10%でLv1〜2。
+    if(type==='safe'){
+      if(rand()<0.25)items.push(makeItem('armor',rand()<0.6?2:3));
+    }else if(rand()<0.10){
+      items.push(makeItem('armor',rand()<0.7?1:2));
+    }
+    return {money:Math.max(20,gain),items:items};
   }
   // CONTAINER_LOOT_END
   function spawnContainers(){
@@ -4375,12 +4388,13 @@
           items:(function(){
             var drops=rollItemDrops(loadout.region,true);
             if(en.isBoss){
-              // ボスの死体には紫の貴重品・医療キット・高貫通弾パックを必ず入れる。
+              // ボスの死体には紫の貴重品・医療キット・高貫通弾パック・防具Lv3を必ず入れる。
               drops.push({kind:'valuable',rarity:3,
                 value:RARITIES[3].min+Math.floor(rand()*(RARITIES[3].max-RARITIES[3].min+1)),
                 weight:RARITIES[3].weight});
               drops.push({kind:'medkit'});
               drops.push(makeAmmoPack(1));
+              drops.push(makeItem('armor',3)); // 防具Lv3も必ず落とす（交換とは別にアイテムとして）
             }
             // 敵の残弾の一部が弾パックの形で残る
             var n0=Math.min(30,Math.ceil(totalAmmo(en,0)*0.3));
@@ -6458,12 +6472,16 @@
     shopMoneyEl.textContent='$'+money;
     shopBtns.forEach(function(btn,i){
       var item=SHOP_ITEMS[i];
-      var fits=canFitItemInItems(inventory,makeItem(item.item),INV_SLOTS);
+      var fits=canFitItemInItems(inventory,makeItem(item.item,item.level),INV_SLOTS);
       btn.disabled=money<item.price||!fits;
       btn.querySelector('.sown').textContent=money<item.price
         ?'お金不足（あと$'+(item.price-money)+'）'
         :(!fits?'バッグがいっぱい'
-          :'所持 '+inventoryCount(item.item)+'個・バッグ '+inventory.length+'/'+INV_SLOTS);
+          :'所持 '+(item.item==='armor'
+            ?inventory.filter(function(it){
+              return it.kind==='armor'&&(it.level||0)===item.level;}).length
+            :inventoryCount(item.item))
+          +'個・バッグ '+inventory.length+'/'+INV_SLOTS);
     });
     prepRound.textContent='出撃'+rounds+'回目（難易度Lv'+difficultyLevel()+'・敵の数と性格は不明）';
     renderDifficultyBoard();
@@ -6625,7 +6643,7 @@
       'チェストの<b>武器・防具をクリック</b>すると装備し、前に装備していた物がそのマスへ戻る。その他のアイテムはクリックでバッグへ、バッグ側をクリックするとチェストへしまう。<b>整理</b>ボタンで弾を合流して種類順に並べ替えられる（バッグ側にもある）。防具は貫通しない命中8発で1段階壊れる。',
       '<b>弾は1スロット120発まで</b>スタックする。拾う・買う・作ると既存の端数スタックへ先に合流し、あふれた分だけ新しいマスを使う。',
       '<b>作戦ボード</b>：難易度の自動調整ON/OFF。敵の数は分からない。',
-      '<b>商店</b>：お金で弾パックや回復を買う（通常弾パック$60・特殊弾パック$150）。買った物はバッグに入る。',
+      '<b>商店</b>：お金で弾パック・回復・防具を買う（通常弾パック$60・特殊弾パック$150、防具Lv1 $300・Lv2 $700・Lv3 $1500）。買った物はバッグに入る。',
       '準備ができたら<b>出撃ドア</b>で行き先（草原・廃墟・森林・工場跡）を選ぶと出撃。敵の性格・装備はランダム。'
     ]},
     {title:'クラフトとクエスト',items:[
@@ -6654,7 +6672,7 @@
       '収納（棚・木箱・金庫・ロッカー）と倒した敵の死体は、近づいて<b>E</b>で1.5秒かけて漁れる。動いたり被弾したりすると中断。',
       '中身は弾パックとお金。地域で傾向が変わる（廃墟はお金、森林は高火力弾パック、工場跡は高貫通弾パックが多め）。バッグがいっぱいだと地面に残る。',
       '<b>弾薬箱（弾）</b>は弾パック、<b>医療バッグ（医）</b>は回復、<b>工具箱（工）</b>は布・金属片が出やすい。欲しい物に合わせて探そう。',
-      '敵の防具が自分より高ければ、死体から交換できる。',
+      '防具は収納からも出る（金庫はLv2〜3、棚・木箱・ロッカーはLv1〜2）。拾った防具はバッグに入り、拠点のチェストにしまってクリックで装備できる。敵の防具が自分より高ければ、死体から交換もできる。',
       '<b>脱出口</b>は2か所。条件を満たすと開き、開いたら<b>E</b>で脱出して拠点へ戻る。',
       '全員倒しても即終了にはならない。自由に漁ってから脱出しよう。倒れたら敗北で拠点へ戻る。'
     ]},
@@ -6664,7 +6682,7 @@
       '<b>弾</b>は1スロット120発までスタックする（全種類共通）。予備弾はスタック残弾の合計で、リロードで自動で消費され、空のスタックは消えてマスが空く。マガジンの残弾は次回出撃にも持ち越す。',
       '収納や死体からは回復・弾パック・<b>貴重品</b>も出る。バッグがいっぱいだと地面に残り、<b>E</b>で拾える。',
       '重さ<b>8kg</b>を超えると少しずつ遅くなる（最低0.75倍）。貴重品は色で売値が変わり（白$100〜150・緑$180〜260・青$300〜400・紫$450〜500）、脱出で自動売却、倒れると失う。',
-      '商店で包帯$50・医療キット$150・食料$40、弾パックも買える。バッグの中身はアカウントに保存される。'
+      '商店で包帯$50・医療キット$150・食料$40、弾パックと防具（Lv1 $300・Lv2 $700・Lv3 $1500）も買える。バッグの中身はアカウントに保存される。'
     ]},
     {title:'難易度',items:[
       '難易度は<b>Lv1〜10</b>（初期Lv5）。作戦ボードで自動調整のON/OFFができる（OFFはLv5固定）。',
@@ -6677,7 +6695,7 @@
       '同じ動き・同じ間隔で撃ち続けると、先回りされて当たらなくなる。',
       '敵は6つの性格（慎重・フェイント・連射・狙撃・接近・暗殺）で動きと武器が違う。性格と武器は出現時に決まり、途中で変わらない。',
       '動き方を変えることが一番の対策。',
-      'たまに<b>ボス</b>がいる。出撃時に「強い気配がする…」と出たら注意。倒すと<b>+$800</b>と良い戦利品で、脱出口も開く。'
+      'たまに<b>ボス</b>がいる。出撃時に「強い気配がする…」と出たら注意。倒すと<b>+$800</b>と良い戦利品（防具Lv3も必ず落とす）で、脱出口も開く。'
     ]}
   ];
   var bookOverlay=document.getElementById('va-book-overlay');
@@ -6766,14 +6784,14 @@
         setStatus('お金が足りない（'+item.label+'は$'+item.price+'、お金 $'+money+'）。収納や死体を漁って稼ごう。');
         return;
       }
-      if(!canFitItemInItems(inventory,makeItem(item.item),INV_SLOTS)){
+      if(!canFitItemInItems(inventory,makeItem(item.item,item.level),INV_SLOTS)){
         setStatus('バッグがいっぱい（'+INV_SLOTS+'スロット）。');
         return;
       }
       money-=item.price;
       lootStats.moneySpent+=item.price;
       lootStats.purchases++;
-      addToInventoryArray(inventory,makeItem(item.item));
+      addToInventoryArray(inventory,makeItem(item.item,item.level));
       syncPlayerReserve();
       renderPrep();
       setStatus('商店で'+item.label+'を$'+item.price+'で買ってバッグに入れた。お金 $'+money+'。');
