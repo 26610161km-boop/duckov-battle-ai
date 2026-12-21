@@ -5010,7 +5010,8 @@
     }
   }
   // Escape from Duckov風の視野表現: プレイヤーの照準方向150度と
-  // 周囲約95pxの気配範囲だけが明るく、それ以外（障害物の裏側を含む）は黒く塗る。
+  // 周囲約95pxの気配範囲だけが明るく、それ以外（障害物の裏側を含む）は
+  // 薄暗くする（地形・障害物はうっすら見えるが、敵やアイテムは描かない）。
   var lightCanvas=document.createElement('canvas');lightCanvas.width=VIEW_W;lightCanvas.height=VIEW_H;
   var lightCtx=lightCanvas.getContext('2d');
   var maskCanvas=document.createElement('canvas');maskCanvas.width=VIEW_W;maskCanvas.height=VIEW_H;
@@ -5068,11 +5069,11 @@
       return [(ox+dx*dist-camX)*zoom,(oy+dy*dist-camY)*zoom];
     });
   }
-  function drawFovMask(fa){
+  function drawFovMask(fa,pts){
     var px=(A.x-camX)*zoom,py=(A.y-camY)*zoom; // プレイヤーの画面座標
     lightCtx.clearRect(0,0,VIEW_W,VIEW_H);
     lightCtx.fillStyle='#fff';
-    var pts=fovPolygon(A.x,A.y,fa);
+    pts=pts||fovPolygon(A.x,A.y,fa);
     lightCtx.beginPath();lightCtx.moveTo(px,py);
     pts.forEach(function(pt){lightCtx.lineTo(pt[0],pt[1]);});
     lightCtx.closePath();lightCtx.fill();
@@ -5087,7 +5088,7 @@
     maskCtx.globalCompositeOperation='source-over';
     maskCtx.globalAlpha=1;
     maskCtx.clearRect(0,0,VIEW_W,VIEW_H);
-    maskCtx.fillStyle='#000';maskCtx.fillRect(0,0,VIEW_W,VIEW_H);
+    maskCtx.fillStyle='rgba(10,16,32,0.72)';maskCtx.fillRect(0,0,VIEW_W,VIEW_H); // 視野外は真っ黒ではなく薄暗い青灰色
     maskCtx.globalCompositeOperation='destination-out';
     // 明るい範囲を少しずつ回して重ね、視野の境界と影の縁をぼかす
     var offsets=[-0.045,0,0.045];
@@ -5495,16 +5496,35 @@
     var px=(A.x-camX)*zoom+fxShakeX,py=(A.y-camY)*zoom+fxShakeY;
     ctx.clearRect(0,0,VIEW_W,VIEW_H);
     ctx.fillStyle='#0b1220';ctx.fillRect(0,0,VIEW_W,VIEW_H);
+    var aimDist=len(mouseX-A.x,mouseY-A.y);
+    var fa=aimDist>5?Math.atan2(mouseY-A.y,mouseX-A.x):Math.atan2(A.facing[1],A.facing[0]);
+    var fovPts=fovPolygon(A.x,A.y,fa);
+    // 背景（地形・障害物・明かりの器具）だけ先に描き、視野外を薄暗くする
     ctx.save();
     ctx.translate(fxShakeX,fxShakeY);
     ctx.scale(zoom,zoom);
     ctx.translate(-camX,-camY);
     drawGroundDetail();
     drawGrassPatches();
-    drawFxGround();
     drawObstacles();
-    drawContainers();
     drawLightFixtures();
+    ctx.restore();
+    drawFovMask(fa,fovPts);
+    // 敵・アイテム・収納などは視野内（扇形＋周囲の気配範囲）だけ描く。
+    // 薄暗い視野外に透けて見えないようクリップする。
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(px,py);
+    fovPts.forEach(function(pt){ctx.lineTo(pt[0]+fxShakeX,pt[1]+fxShakeY);});
+    ctx.closePath();
+    ctx.moveTo(px+100*zoom,py);
+    ctx.arc(px,py,100*zoom,0,Math.PI*2);
+    ctx.clip('nonzero');
+    ctx.translate(fxShakeX,fxShakeY);
+    ctx.scale(zoom,zoom);
+    ctx.translate(-camX,-camY);
+    drawFxGround();
+    drawContainers();
     drawGroundItems();
     drawExits();
     drawCorpses();
@@ -5540,11 +5560,7 @@
         b.ammoType===2?'rgba(245,158,11,.75)':'rgba(251,113,133,.7)');
     });
     ctx.restore();
-    // 視野マスク: 照準方向150度と気配範囲以外を黒く塗る。
-    // AIの視界扇形・発見度リング・弾・音の輪はマスクの下なので視野内でのみ見える。
-    var aimDist=len(mouseX-A.x,mouseY-A.y);
-    var fa=aimDist>5?Math.atan2(mouseY-A.y,mouseX-A.x):Math.atan2(A.facing[1],A.facing[0]);
-    drawFovMask(fa);
+    // 昼夜の暗さは視野マスクの上から重ねる（夜は薄暗い範囲もさらに暗い）
     drawDayNightOverlay(px,py);
     // 視野外で聞いた音の方向インジケーター
     soundIndicators.forEach(function(si){
@@ -6323,7 +6339,7 @@
       '達成したらボードに戻って報酬（お金やアイテム）を受け取る。進行はアカウントに保存される。'
     ]},
     {title:'戦闘の基本',items:[
-      '視野は<b>照準方向の扇形</b>だけ。背後は見えない（近距離だけ周囲が見える）。',
+      '視野は<b>照準方向の扇形</b>だけ。背後や障害物の裏は薄暗く、地形だけうっすら見える（敵やアイテムは見えない。近距離だけ周囲が見える）。',
       '障害物は視線と弾を遮る。影に入れば見つかりにくい。',
       '<b>音</b>で敵の方向が分かる。銃声は大きく、室内（工場跡）は反響して遠くまで届くが位置がぼやける。',
       '<b>草むら</b>に入ると見つかりにくい。ただし動くと草が鳴り、撃つとマズルフラッシュで気づかれる。',
