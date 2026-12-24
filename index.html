@@ -605,7 +605,7 @@
   var WORLD_W=7200,WORLD_H=4800; // ワールド（マップ）サイズ（旧3600x2400の縦横2倍）
   var TILE_W=3600,TILE_H=2400; // 地形レイアウトの基準タイル（4象限へ鏡像配置して広げる）
   var PLAYER_SPAWN=[900,2400];
-  var ENEMY_SPAWN_POINTS=[[3600,900],[3600,3900],[4500,2400],[6300,900],[6300,3900]];
+  var ENEMY_SPAWN_POINTS=[[3600,900],[3600,3900],[4500,2400],[6300,900],[6300,3900],[2700,2400],[900,3900]];
   var BOSS_SPAWN_POINTS=[[6300,900],[6300,3900],[6300,2400],[4500,600],[4500,4200]];
   var W=WORLD_W,H=WORLD_H; // 既存ロジックの境界はワールド座標
   var camX=0,camY=0; // カメラ左上のワールド座標
@@ -675,11 +675,11 @@
     {name:'高火力弾',short:'高火力',penetration:null,count:8,damageMult:1.6}
   ];
   var ARMOR_DESCS=['全弾フル','貫通0を半減','貫通1を半減','貫通2を半減'];
-  // 敵の数はプレイヤーが選べず、難易度Lvで決まる（Lv1-2=1体 … Lv9-10=5体）。
+  // 敵の数はプレイヤーが選べず、難易度Lvで決まる（Lv1-2=3体 … Lv9-10=7体）。
   // BASE_CORE_START
   function enemyCountForLevel(lv){
     lv=Math.max(1,Math.min(10,Math.floor(Number(lv))||5));
-    return Math.ceil(lv/2);
+    return Math.ceil(lv/2)+2;
   }
   function currentEnemyCount(){return enemyCountForLevel(difficultyLevel());}
   // BASE_CORE_END
@@ -1351,6 +1351,7 @@
     cloth:{name:'布',icon:'🧵',weight:0.1,color:'#f9a8d4'},
     scrap:{name:'金属片',icon:'⚙',weight:0.3,color:'#cbd5e1'},
     weapon:{name:'武器',icon:'🔫',weight:2.5,color:'#f59e0b'},
+    key:{name:'鍵',icon:'🗝',weight:0.1,color:'#fde68a'},
     armor:{name:'防具',icon:'🛡',weight:3.0,color:'#38bdf8'}
   };
   var RARITIES=[
@@ -1486,7 +1487,7 @@
     if(item.kind==='armor')return 1;
     if(isAmmoPack(item))return 2;
     if(item.kind==='bandage'||item.kind==='medkit'||item.kind==='ration')return 3;
-    if(item.kind==='cloth'||item.kind==='scrap')return 4;
+    if(item.kind==='cloth'||item.kind==='scrap'||item.kind==='key')return 4;
     if(item.kind==='valuable')return 5;
     return 6;
   }
@@ -1576,7 +1577,8 @@
     if(item.kind==='armor')return ARMOR_DESCS[item.level||0]||'';
     var sub=def.heal?'HP+'+def.heal+(def.channel?'（'+def.channel+'秒）':'（即時）')
       :(isAmmoPack(item)?'残り '+(item.rounds||0)+'発 / '+AMMO_STACK
-        :((item.kind==='cloth'||item.kind==='scrap')?'クラフト素材':''));
+        :(item.kind==='key'?'施錠部屋の扉を開ける'
+        :((item.kind==='cloth'||item.kind==='scrap')?'クラフト素材':'')));
     return sub+'・'+itemWeight(item).toFixed(1)+'kg';
   }
   function inventoryWeightOf(items){
@@ -1838,6 +1840,10 @@
     }
     if(item.kind==='cloth'||item.kind==='scrap'){
       invMessage(itemName(item)+'：拠点のクラフト台で使う素材。');
+      return;
+    }
+    if(item.kind==='key'){
+      invMessage('鍵：施錠された部屋の扉の前でEを押すと開けられる（1回で消費）。');
       return;
     }
     if(item.kind==='weapon'||item.kind==='armor'){
@@ -2159,9 +2165,22 @@
     quotas.forEach(function(q){
       for(var k=0;k<q[1]&&cursor<n;k++,cursor++)types[order[cursor]]=q[0];
     });
-    containers=layout.map(function(c,i){
-      return {x:c[0],y:c[1],type:types[i],searched:false,
-        contents:rollContainerContents(loadout.region,types[i])};
+    containers=layout.map(function(c,i){return [c,i];})
+      .filter(function(pair){return !pointInRoom(pair[0][0],pair[0][1],30);})
+      .map(function(pair){
+      var c=pair[0],i=pair[1];
+      var contents=rollContainerContents(loadout.region,types[i]);
+      if(rand()<0.15)contents.items.push({kind:'key'}); // 鍵は収納から15%
+      return {x:c[0],y:c[1],type:types[i],searched:false,contents:contents};
+    });
+    // 部屋の中の収納（施錠部屋は高額ルート）
+    rooms.forEach(function(room){
+      roomContainerSpots(room).forEach(function(spot,i){
+        var type=room.locked?(i===0?'safe':'crate'):(i===0?'shelf':'crate');
+        containers.push({x:spot[0],y:spot[1],type:type,searched:false,
+          contents:room.locked?rollLockedRoomContents(i)
+            :rollContainerContents(loadout.region,type)});
+      });
     });
   }
   function lootData(){
@@ -2198,6 +2217,7 @@
     var best=null,bestD=88;
     containers.forEach(function(c){
       if(c.searched)return;
+      if(lineBlocked(A.x,A.y,c.x,c.y))return; // 壁越し・施錠部屋の中は漁れない
       var d=len(c.x-A.x,c.y-A.y);
       if(d<bestD){bestD=d;best={kind:'container',obj:c,x:c.x,y:c.y,
         label:CONTAINER_TYPES[c.type].name+'を調べる'};}
@@ -2495,6 +2515,26 @@
       ctx.fillText('漁り中… '+Math.round(ratio*100)+'%',px,by-10);
       ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(bx,by+2,bw,9);
       ctx.fillStyle='#4ade80';ctx.fillRect(bx,by+2,bw*ratio,9);
+      return;
+    }
+    var doorRoom=nearestLockedDoor();
+    if(doorRoom){
+      var hasKey=inventory.some(function(it){return it.kind==='key';});
+      var doorText=hasKey
+        ?(touchUiVisible?'調べるボタン':'E')+'：鍵で施錠部屋を開ける'
+        :'施錠中：鍵が必要（収納・敵から入手）';
+      ctx.font='bold 14px sans-serif';
+      var doorW=ctx.measureText(doorText).width+22;
+      var doorX=px-doorW/2,doorY=py-92*zoom;
+      ctx.fillStyle='rgba(0,0,0,.68)';
+      ctx.beginPath();
+      if(ctx.roundRect)ctx.roundRect(doorX,doorY,doorW,28,8);else ctx.rect(doorX,doorY,doorW,28);
+      ctx.fill();
+      ctx.strokeStyle=hasKey?'rgba(250,204,21,.95)':'rgba(248,113,113,.85)';
+      ctx.lineWidth=1.5;ctx.stroke();
+      ctx.fillStyle=hasKey?'#fef9c3':'#fecaca';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(doorText,px,doorY+14);
       return;
     }
     var ex=nearExit();
@@ -2890,6 +2930,7 @@
     this.strafe=side===0?1:-1;
     this.strafeTimer=2;
     this.alive=true;this.maxHp=100;this.shortName=name;this.meleeTarget=null;this.isBoss=false;
+    this.faction=0;this.currentTarget=null;this.targetSeen=false;this.aggroTarget=null;this.aggroUntil=0;this.killedBy=null;
     this.spawnX=4500;this.spawnY=2400;
     this.handledFeintDodgeAt=-1;this.handledPredictedAttackAt=-1;
     this.resetPosition(false); // 生成時はまだラウンド開始ではない（防具の内訳に数えない）
@@ -2965,6 +3006,7 @@
   };
 
   var A=new Agent('P',1,'#0284c7',0);
+  A.faction=-1; // プレイヤーは全派閥と敵対
   // 学習は全敵で共有する1つの「脳」: 動き・攻撃・フェイント・ローリングの癖
   // （Learner）、Q学習、防具推定、累積統計を共有する。
   // 性格と武器は出現時に決まり、その敵が生きている間は変わらない。
@@ -3025,11 +3067,9 @@
   // 出現地点はプレイヤー（900,2400）から1000px以上離れたマップ各所。
   // 障害物は出現地点の周りを空けてある（SPAWN_CLEAR_POINTS）。
   function spawnPointsForCount(count){
-    if(count<=1)return [[4500,2400]];
-    if(count===2)return [[3600,900],[3600,3900]];
-    if(count===3)return [[3600,900],[3600,3900],[4500,2400]];
-    if(count===4)return [[3600,900],[3600,3900],[4500,2400],[6300,2400]];
-    return ENEMY_SPAWN_POINTS.slice();
+    var pts=[[3600,900],[3600,3900],[4500,2400],[6300,900],[6300,3900],
+      [2700,2400],[900,3900]];
+    return pts.slice(0,Math.max(1,Math.min(pts.length,count)));
   }
   function createEnemy(point,countEquipment,preserveEstimate,isBoss){
     enemySpawnSeq++;
@@ -3066,13 +3106,19 @@
   }
   function createEnemies(countEquipment){
     enemySpawnSeq=0;killsThisRound=0;
-    enemies=spawnPointsForCount(currentEnemyCount()).map(function(pt){
-      return createEnemy(pt,countEquipment,false);
+    enemies=spawnPointsForCount(currentEnemyCount()).map(function(pt,i){
+      var en=createEnemy(pt,countEquipment,false);
+      en.faction=i%2; // 敵は2派閥に分かれ、別派閥同士も撃ち合う
+      return en;
     });
     // ボスは通常敵とは別に、出撃ごとに40%で1体だけ遠くに出現する。
     // 準備画面の背景用（countEquipment=false）では出さない。敵数は表示しない。
     bossPresent=!!countEquipment&&rand()<0.4;
-    if(bossPresent)enemies.push(createEnemy(bossSpawnPoint(),countEquipment,false,true));
+    if(bossPresent){
+      var boss=createEnemy(bossSpawnPoint(),countEquipment,false,true);
+      boss.faction=2; // ボスは全員と敵対する別派閥
+      enemies.push(boss);
+    }
     refreshRepresentative();
   }
   var bulletsA=[],bulletsB=[];
@@ -3391,12 +3437,143 @@
   }
 
   function setStatus(text){/* 下部表示は削除済み */}
+
+  // ---- 壁で囲まれた部屋と施錠 ----
+  // 各地域に4部屋。壁に囲まれ出入口は1か所だけ。うち1〜2部屋はランダムで
+  // 施錠され、扉が塞がれる。鍵（収納15%・敵20%で入手）を扉の前で使うと
+  // その出撃の間だけ開く。施錠部屋の中は高額ルート。マップには壁だけ出る。
+  var rooms=[];
+  var ROOM_DEFS=[
+    {x:1500,y:850,w:620,h:460,door:'east'},
+    {x:5080,y:850,w:620,h:460,door:'west'},
+    {x:1500,y:3490,w:620,h:460,door:'east'},
+    {x:5080,y:3490,w:620,h:460,door:'west'}
+  ];
+  function roomWalls(room){
+    var t=36,gap=120,cy=room.y+room.h/2,walls=[];
+    walls.push({x:room.x,y:room.y,w:room.w,h:t,roomWall:true});
+    walls.push({x:room.x,y:room.y+room.h-t,w:room.w,h:t,roomWall:true});
+    var sides=['west','east'];
+    sides.forEach(function(side){
+      var wx=side==='west'?room.x:room.x+room.w-t;
+      if(room.door===side){
+        walls.push({x:wx,y:room.y,w:t,h:cy-gap/2-room.y,roomWall:true});
+        walls.push({x:wx,y:cy+gap/2,w:t,h:room.y+room.h-(cy+gap/2),roomWall:true});
+      }else{
+        walls.push({x:wx,y:room.y,w:t,h:room.h,roomWall:true});
+      }
+    });
+    return walls;
+  }
+  function roomDoorRect(room){
+    var t=36,gap=120,cy=room.y+room.h/2;
+    var wx=room.door==='west'?room.x:room.x+room.w-t;
+    return {x:wx,y:cy-gap/2,w:t,h:gap,roomDoor:true};
+  }
+  function roomDoorCenter(room){
+    var d=roomDoorRect(room);
+    return [d.x+d.w/2,d.y+d.h/2];
+  }
+  function pointInRoom(x,y,pad){
+    pad=pad||0;
+    return rooms.some(function(r){
+      return x>r.x-pad&&x<r.x+r.w+pad&&y>r.y-pad&&y<r.y+r.h+pad;
+    });
+  }
+  function pointInLockedRoom(x,y){
+    return rooms.some(function(r){
+      return r.locked&&x>r.x&&x<r.x+r.w&&y>r.y&&y<r.y+r.h;
+    });
+  }
+  function rectIntersectsRoom(r,pad){
+    return rooms.some(function(room){
+      return r.x<room.x+room.w+pad&&r.x+r.w>room.x-pad
+        &&r.y<room.y+room.h+pad&&r.y+r.h>room.y-pad;
+    });
+  }
+  function spawnRooms(){
+    rooms=ROOM_DEFS.map(function(d){
+      return {x:d.x,y:d.y,w:d.w,h:d.h,door:d.door,locked:false};
+    });
+    var order=[0,1,2,3];
+    for(var i=order.length-1;i>0;i--){
+      var j=Math.floor(rand()*(i+1)),tmp=order[i];order[i]=order[j];order[j]=tmp;
+    }
+    var lockedCount=1+Math.floor(rand()*2); // 1〜2部屋が施錠
+    for(var k=0;k<lockedCount;k++)rooms[order[k]].locked=true;
+  }
+  function rebuildObstacles(){
+    var region=regionInfo(loadout.region);
+    OBSTACLES=region.obstacles.filter(function(r){
+      return !rectIntersectsRoom(r,24);
+    });
+    rooms.forEach(function(room){
+      OBSTACLES=OBSTACLES.concat(roomWalls(room));
+      if(room.locked)OBSTACLES.push(roomDoorRect(room));
+    });
+    GRASS=region.grass.filter(function(r){return !rectIntersectsRoom(r,0);});
+  }
+  function roomContainerSpots(room){
+    return [[room.x+150,room.y+130],[room.x+room.w-150,room.y+room.h-130]];
+  }
+  function rollLockedRoomContents(idx){
+    // 施錠部屋は高額ルート: 紫・青の貴重品、防具Lv2〜3、高貫通弾、お金多め
+    var items=[];
+    if(idx===0){
+      items.push({kind:'valuable',rarity:3,
+        value:RARITIES[3].min+Math.floor(rand()*(RARITIES[3].max-RARITIES[3].min+1)),
+        weight:RARITIES[3].weight});
+      items.push(makeItem('armor',rand()<0.5?2:3));
+      items.push(makeAmmoPack(1,20));
+    }else{
+      items.push({kind:'valuable',rarity:2,
+        value:RARITIES[2].min+Math.floor(rand()*(RARITIES[2].max-RARITIES[2].min+1)),
+        weight:RARITIES[2].weight});
+      items.push({kind:'medkit'});
+      items.push(makeAmmoPack(1,12));
+    }
+    return {money:randInt(40,80)*10,items:items};
+  }
+  function nearestLockedDoor(){
+    var best=null,bestD=110;
+    rooms.forEach(function(room){
+      if(!room.locked)return;
+      var c=roomDoorCenter(room);
+      var d=len(c[0]-A.x,c[1]-A.y);
+      if(d<bestD){bestD=d;best=room;}
+    });
+    return best;
+  }
+  function drawRooms(){
+    var vw=VIEW_W/zoom,vh=VIEW_H/zoom;
+    rooms.forEach(function(room){
+      if(room.x+room.w<camX-60||room.x>camX+vw+60
+        ||room.y+room.h<camY-60||room.y>camY+vh+60)return;
+      // 部屋の床を少し明るくして「部屋」だと分かるようにする
+      ctx.fillStyle=room.locked?'rgba(250,204,21,.07)':'rgba(226,232,240,.05)';
+      ctx.fillRect(room.x+36,room.y+36,room.w-72,room.h-72);
+      var d=roomDoorRect(room);
+      if(room.locked){
+        ctx.fillStyle='#7c2d12';
+        ctx.fillRect(d.x,d.y,d.w,d.h);
+        ctx.strokeStyle='#facc15';ctx.lineWidth=2.5;
+        ctx.strokeRect(d.x+1,d.y+1,d.w-2,d.h-2);
+        ctx.fillStyle='#fde68a';ctx.font='bold 20px sans-serif';
+        ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillText('🔒',d.x+d.w/2,d.y+d.h/2);
+      }else{
+        // 開いた出入口の枠
+        ctx.strokeStyle='rgba(74,222,128,.65)';ctx.lineWidth=2.5;
+        ctx.strokeRect(d.x+1,d.y+1,d.w-2,d.h-2);
+      }
+    });
+  }
+  spawnRooms();
   createEnemies(false); // 準備フェーズの背景用（出撃時に作り直す）
   spawnContainers();
   function applyRegion(){
-    var region=regionInfo(loadout.region);
-    OBSTACLES=region.obstacles;
-    GRASS=region.grass;
+    spawnRooms(); // 部屋と施錠は出撃ごとに抽選
+    rebuildObstacles();
   }
   function resetRound(winner){
     mapOpen=false;
@@ -3585,6 +3762,7 @@
     }
   }
   function perceivedPos(self,opp){
+    if(opp!==A)return[opp.x,opp.y]; // 別派閥の敵は視認中だけ狙う
     if(self.visible)return[opp.x,opp.y];
     var age=Math.min(now-self.lastSeenTime,1.2);
     return[self.lastSeenX+self.lastSeenVx*age,self.lastSeenY+self.lastSeenVy*age];
@@ -3793,10 +3971,14 @@
       self.shotsByDist[bucket]++;
     }
     hearSound(opp,self.x,self.y,weapon.sound,self.color);
+    if(opp!==A){
+      hearSound(A,self.x,self.y,weapon.sound,self.color,true); // プレイヤーにも銃声が届く
+      opp.aggroTarget=self;opp.aggroUntil=now+4;
+    }
     sfxGun(self.x,self.y,weapon);
     muzzleFlash(self,opp,weapon.flash);
     fxOnShoot(self,angle,weapon);
-    opp.learner.recordAttack(dist,self,now);
+    if(opp===A)opp.learner.recordAttack(dist,self,now); // 学習はプレイヤーの癖だけ
   }
   function moveAgent(self,opp,incoming,dt){
     self.invuln=Math.max(0,self.invuln-dt);
@@ -3903,6 +4085,9 @@
         }else{
           self.searchX=60+rand()*(W-120);
           self.searchY=60+rand()*(H-120);
+          if(pointInLockedRoom(self.searchX,self.searchY)){
+            self.searchX=self.lastSeenX;self.searchY=self.lastSeenY;
+          }
         }
         self.searchTimer=2.5;
       }
@@ -4012,6 +4197,8 @@
       var target=null,targetDist=1e18;
       if(b.traveled>=armDist){
         targets.forEach(function(t){
+          if(t===shooter)return;
+          if(shooter.side===1&&t.side===1&&t.faction===shooter.faction)return; // 同派閥には当たらない
           if(!t.alive||t.hp<=0||t.invuln>0.05||(t.invuln>0&&!isPellet))return;
           var d=len(b.x-t.x,b.y-t.y);
           if(d<b.r+t.r&&d<targetDist){target=t;targetDist=d;}
@@ -4024,6 +4211,10 @@
         var factor=armorDamageFactor(penetration,target.armorLevel);
         var actual=(b.damage||10)*factor;
         target.hp=Math.max(0,target.hp-actual);
+        if(target.hp<=0)target.killedBy=shooter;
+        if(target.side===1&&shooter.side===1){
+          target.aggroTarget=shooter;target.aggroUntil=now+4;
+        }
         sfxHit(target.x,target.y,target===A);
         fxOnHit(target,shooter,actual,false,b);
         target.invuln=isPellet?0.05:0.15; // 連射で溶けない程度に短め
@@ -4033,7 +4224,7 @@
           shooter.ammoHits[b.ammoType]++;
           shooter.ammoDamage[b.ammoType]+=actual;
         }
-        if(shooter.side===1){
+        if(shooter.side===1&&target===A){
           // ダメージの入り具合からプレイヤーの防具レベルを推定する（全敵で共有）
           if(factor>=0.99){
             shooter.estArmorHigh=Math.min(shooter.estArmorHigh,penetration);
@@ -4102,9 +4293,9 @@
           if(d<dist){dist=d;opp=en;}
         });
       }else{
-        opp=A;dist=len(A.x-self.x,A.y-self.y);
+        opp=self.currentTarget||A;dist=len(opp.x-self.x,opp.y-self.y);
       }
-      if(opp&&dist<72&&self.meleeCooldown<=0&&self.tactic===1&&self.visible&&
+      if(opp&&dist<72&&self.meleeCooldown<=0&&self.tactic===1&&(self===A||self.targetSeen)&&
          self.reloading<=0&&
          !lineBlocked(self.x,self.y,opp.x,opp.y)){
         if(self===A)cancelReload(A);
@@ -4113,7 +4304,7 @@
         self.meleeTarget=opp;
         // プレイヤーの近接は共有学習に1回だけ記録する
         if(self===A)brain.learner.recordAttack(dist,A,now);
-        else A.learner.recordAttack(dist,self,now);
+        else if(opp===A)A.learner.recordAttack(dist,self,now);
         triggerDodge(opp,self,true);
         if(!(self.personality===5&&isBehind(self,opp))){
           if(self===A){
@@ -4122,6 +4313,7 @@
             });
           }else{
             hearSound(A,self.x,self.y,1,self.color);
+            if(opp!==A)opp.aggroTarget=self,opp.aggroUntil=now+4;
           }
         }
       }
@@ -4143,6 +4335,8 @@
         }
         stallTimer=0;
         def.hp=Math.max(0,def.hp-damage);
+        if(def.hp<=0)def.killedBy=atk;
+        if(def.side===1&&atk.side===1){def.aggroTarget=atk;def.aggroUntil=now+4;}
         fxOnHit(def,atk,damage,true,null);
         def.invuln=0.55;
         atk.meleeHits++;
@@ -4582,6 +4776,7 @@
       else{x=WORLD_W-inset;y=along;}
       if(pointInObstacle(x,y,75))continue;
       if(len(x-PLAYER_SPAWN[0],y-PLAYER_SPAWN[1])<900)continue; // プレイヤー出現地点の近くは避ける
+      if(pointInRoom(x,y,60))continue;
       if(containers.some(function(c){return len(c.x-x,c.y-y)<130;}))continue;
       if(placed.some(function(e){return len(e.x-x,e.y-y)<2200;}))continue;
       placed.push({x:x,y:y});
@@ -4648,6 +4843,25 @@
   // それ以外は収納・死体を漁る。
   function interact(){
     if(!started||!running||prepOpen||portraitBlocked)return;
+    var doorRoom=nearestLockedDoor();
+    if(doorRoom){
+      var keyIdx=-1;
+      inventory.forEach(function(it,i){if(it.kind==='key'&&keyIdx<0)keyIdx=i;});
+      if(keyIdx>=0){
+        inventory.splice(keyIdx,1);
+        doorRoom.locked=false;
+        rebuildObstacles();
+        var dc=roomDoorCenter(doorRoom);
+        addFloater(dc[0],dc[1]-50,'鍵で開けた！','#fde68a',2);
+        sfxLoot();
+        setStatus('施錠部屋を開けた。中は高額ルートのはず。');
+        saveAccountRecord();
+      }else{
+        addFloater(A.x,A.y-64,'鍵が必要','#fca5a5',1.6);
+        setStatus('施錠されている。鍵は収納や敵から手に入る。');
+      }
+      return;
+    }
     var ex=nearExit();
     var target=nearestLootTarget();
     var exD=ex?len(ex.x-A.x,ex.y-A.y):1e18;
@@ -4686,15 +4900,15 @@
     var bossDead=dead.some(function(en){return en.isBoss;});
     dead.forEach(function(en){
       en.alive=false;
-      killsThisRound++;totalKills++;
-      questProgress('kill',1);
+      killsThisRound++; // 派閥同士の撃破も脱出口の条件には数える
+      if(en.killedBy===A){totalKills++;questProgress('kill',1);}
       en.finishTactic(-50);
-      if(en.isBoss){
+      if(en.isBoss&&en.killedBy===A){
         money+=800;lootStats.moneyEarned+=800;
         addFloater(en.x,en.y-en.r-52,'ボス撃破！ +$800','#c084fc',2.4);
         saveAccountRecord();
       }
-      addFloater(en.x,en.y-en.r-26,'撃破！','#facc15');
+      addFloater(en.x,en.y-en.r-26,en.killedBy===A?'撃破！':'敵同士で撃破','#facc15');
       fxOnKill(en);
       // 死体が残り、Eで漁ると残弾の一部とお金が手に入る
       // （防具Lvが自分より高ければ交換できる）
@@ -4707,6 +4921,7 @@
           money:randInt(8,20)*10+en.armorLevel*40,
           items:(function(){
             var drops=rollItemDrops(loadout.region,true);
+            if(rand()<0.20)drops.push({kind:'key'}); // 鍵は敵から20%
             if(en.isBoss){
               // ボスの死体には紫の貴重品・医療キット・高貫通弾パック・防具Lv3を必ず入れる。
               drops.push({kind:'valuable',rarity:3,
@@ -4764,6 +4979,29 @@
     }
     refreshRepresentative();
     return false;
+  }
+  // 派閥: 別派閥の敵とプレイヤーは全員敵対。視認した敵対者の中で
+  // 一番近い相手を狙う。誰も見えていなければプレイヤーを探す。
+  var FACTION_COLORS=['#f97316','#06b6d4','#c084fc'];
+  function chooseEnemyTarget(en){
+    var best=null,bestD=1e18;
+    var consider=function(t,seen){
+      if(!seen||!t.alive||t.hp<=0)return;
+      var d=len(t.x-en.x,t.y-en.y);
+      if(d<bestD){bestD=d;best=t;}
+    };
+    consider(A,en.visible);
+    aliveEnemies().forEach(function(other){
+      if(other===en||other.faction===en.faction)return;
+      var d=len(other.x-en.x,other.y-en.y);
+      var cosA=d>0.001?((other.x-en.x)/d)*en.facing[0]+((other.y-en.y)/d)*en.facing[1]:1;
+      var seen=(d<850&&(cosA>0.259||d<120)&&!lineBlocked(en.x,en.y,other.x,other.y))
+        ||(en.aggroTarget===other&&now<en.aggroUntil&&d<1000
+          &&!lineBlocked(en.x,en.y,other.x,other.y));
+      consider(other,seen);
+    });
+    en.targetSeen=!!best;
+    return best||A;
   }
   function update(dt){
     now+=dt;
@@ -4842,7 +5080,10 @@
     pStats.playTime+=dt;
     if(actorInGrass(A))pStats.grassTime+=dt;
     if(anyEnemyVisible())pStats.seenTime+=dt;
-    aliveEnemies().forEach(function(en){moveAgent(en,A,bulletsA,dt);});
+    aliveEnemies().forEach(function(en){
+      en.currentTarget=chooseEnemyTarget(en);
+      moveAgent(en,en.currentTarget,bulletsA.concat(bulletsB),dt);
+    });
     // 敵同士が重ならないよう押し離す
     var aliveNow=aliveEnemies();
     for(var i=0;i<aliveNow.length;i++){
@@ -4861,8 +5102,9 @@
     if(handleDeathsAndRoundEnd())return;
     aliveEnemies().forEach(function(en){
       var weapon=agentWeapon(en);
+      var target=en.currentTarget||A;
       // 見えていない間にマガジンが減っていたら、遮蔽の陰でリロードしておく
-      if(!en.visible&&en.reloading<=0){
+      if(!en.targetSeen&&en.reloading<=0){
         var wantType=chooseAmmo(en);
         if(wantType>=0&&en.mags[wantType]<=weapon.mag*0.4&&en.ammo[wantType]>0){
           en.currentAmmo=wantType;
@@ -4877,8 +5119,8 @@
         if(!startReload(en,false))en.fireTimer=0.4;
         return;
       }
-      if(en.visible&&!lineBlocked(en.x,en.y,A.x,A.y)){
-        shoot(en,A,bulletsB,ammoType);
+      if(en.targetSeen&&target.alive&&target.hp>0&&!lineBlocked(en.x,en.y,target.x,target.y)){
+        shoot(en,target,bulletsB,ammoType);
         en.mags[ammoType]--;
         if(en.burstLeft<=0)en.burstLeft=Math.max(1,randInt(weapon.burst[0],weapon.burst[1])+diffBurstBonus());
         en.burstLeft--;
@@ -4912,7 +5154,7 @@
     A.learner.updateTimers(dt,rep||A,now);
     brain.learner.updateTimers(dt,A,now);
     bulletsA=updateBullets(bulletsA,aliveEnemies(),dt);
-    bulletsB=updateBullets(bulletsB,[A],dt);
+    bulletsB=updateBullets(bulletsB,[A].concat(aliveEnemies()),dt);
     handleDeathsAndRoundEnd();
     updateLoot(dt); // 漁りの進行・中断（移動・被弾）判定
     updateHealing(dt); // 回復チャンネル（被弾で中断）
@@ -4932,7 +5174,7 @@
   // 肩と腕・ヘルメット・照準方向へ向いた銃。歩行で上下に揺れ、ローリングで回る。
   function drawFigure(ag,fa,baseAlpha){
     var isPlayer=ag.side===0;
-    var accent=isPlayer?'#7dd3fc':PERSONALITY_ACCENTS[ag.personality%6];
+    var accent=isPlayer?'#7dd3fc':(FACTION_COLORS[ag.faction]||PERSONALITY_ACCENTS[ag.personality%6]);
     var speed=len(ag.vx||0,ag.vy||0);
     var moving=speed>24&&ag.rollTimer<=0;
     var phase=(ag.x+ag.y)*0.09;
@@ -5326,6 +5568,11 @@
       ctx.fillText('潜伏中',ag.x,ag.y-ag.r-18);
       ctx.globalAlpha=0.35;
     }
+    if(ag.side===1){
+      // 派閥の輪（橙／水色、ボスは紫）。同じ色同士は撃ち合わない
+      ctx.beginPath();ctx.arc(ag.x,ag.y,ag.r+4,0,Math.PI*2);
+      ctx.strokeStyle=FACTION_COLORS[ag.faction]||'#fff';ctx.lineWidth=3;ctx.stroke();
+    }
     var figureAlpha=ctx.globalAlpha;
     drawFigure(ag,fa,figureAlpha);
     ctx.globalAlpha=1;
@@ -5659,7 +5906,7 @@
     var region=regionInfo(loadout.region);
     var sx=mw/WORLD_W,sy=mh/WORLD_H;
     // ミニマップの静的地形（床・草むら・障害物）はキャッシュして使い回す
-    var cacheKey=large?'':(loadout.region+'|'+mw+'x'+mh);
+    var cacheKey=large?'':(loadout.region+'|'+mw+'x'+mh+'|' +rooms.map(function(r){return r.locked?1:0;}).join(''));
     var useCache=!large&&cacheKey===mapCacheKey&&mapCacheCanvas.width===mw;
     ctx.save();
     ctx.beginPath();ctx.rect(mx,my,mw,mh);ctx.clip();
@@ -6382,6 +6629,7 @@
     drawGroundDetail();
     drawGrassPatches();
     drawObstacles();
+    drawRooms();
     drawLightFixtures();
     ctx.restore();
     drawFovMask(fa,fovPts);
@@ -6844,7 +7092,7 @@
         lootBtn.classList.toggle('cooling',!!stationOpen||!nearestStation());
       }else{
         if(lootBtn.textContent!=='調べる')lootBtn.textContent='調べる';
-        lootBtn.classList.toggle('cooling',!started||!running||(!nearestLootTarget()&&!nearExit()));
+        lootBtn.classList.toggle('cooling',!started||!running||(!nearestLootTarget()&&!nearExit()&&!nearestLockedDoor()));
       }
       reloadBtn.classList.toggle('cooling',!started||!running||A.reloading>0
         ||A.mags[playerAmmoType]>=WEAPONS[playerWeapon].mag||A.ammo[playerAmmoType]<=0);
@@ -7194,6 +7442,7 @@
       '中身は弾パックとお金。地域で傾向が変わる（廃墟はお金、森林は高火力弾パック、工場跡は高貫通弾パックが多め）。バッグがいっぱいだと地面に残る。',
       '<b>弾薬箱（弾）</b>は弾パック、<b>医療バッグ（医）</b>は回復、<b>工具箱（工）</b>は布・金属片が出やすい。欲しい物に合わせて探そう。',
       '防具は収納からも出る（金庫はLv2〜3、棚・木箱・ロッカーはLv1〜2）。拾った防具はバッグに入り、拠点のチェストにしまってクリックで装備できる。敵の防具が自分より高ければ、死体から交換もできる。',
+      'マップには<b>壁で囲まれた部屋</b>が4つある。うち1〜2部屋は<b>施錠</b>されていて、<b>鍵</b>（収納や敵から入手、1スロット）を持って扉の前で<b>E</b>を押すと開く。中は紫・青の貴重品や防具など高額ルート。',
       '<b>脱出口</b>は2か所。条件を満たすと開き、開いたら<b>E</b>で脱出して拠点へ戻る。',
       '全員倒しても即終了にはならない。自由に漁ってから脱出しよう。倒れたら敗北で拠点へ戻り、貴重品と所持金の<b>5%</b>を失う。'
     ]},
@@ -7215,6 +7464,7 @@
       '敵はあなたの<b>移動の癖・攻撃の間隔・フェイント・ローリングの方向</b>を学習する。学習は全敵で共有。',
       '同じ動き・同じ間隔で撃ち続けると、先回りされて当たらなくなる。',
       '敵は6つの性格（慎重・フェイント・連射・狙撃・接近・暗殺）で動きと武器が違う。性格と武器は出現時に決まり、途中で変わらない。',
+      '敵は<b>2つの派閥</b>（橙と水色の輪）に分かれていて、別派閥同士も撃ち合う。ボス（紫）は全員と敵対する。',
       '動き方を変えることが一番の対策。',
       'たまに<b>ボス</b>がいる。出撃時に「強い気配がする…」と出たら注意。倒すと<b>+$800</b>と良い戦利品（防具Lv3も必ず落とす）で、脱出口も開く。'
     ]}
