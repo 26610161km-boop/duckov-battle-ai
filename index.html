@@ -602,7 +602,11 @@
   var canvas=document.getElementById('va-canvas');
   var ctx=canvas.getContext('2d');
   var VIEW_W=1440,VIEW_H=880; // キャンバス内部解像度（画面）。表示はページ幅いっぱい・高さ85dvhまで
-  var WORLD_W=3600,WORLD_H=2400; // ワールド（マップ）サイズ
+  var WORLD_W=7200,WORLD_H=4800; // ワールド（マップ）サイズ（旧3600x2400の縦横2倍）
+  var TILE_W=3600,TILE_H=2400; // 地形レイアウトの基準タイル（4象限へ鏡像配置して広げる）
+  var PLAYER_SPAWN=[900,2400];
+  var ENEMY_SPAWN_POINTS=[[3600,900],[3600,3900],[4500,2400],[6300,900],[6300,3900]];
+  var BOSS_SPAWN_POINTS=[[6300,900],[6300,3900],[6300,2400],[4500,600],[4500,4200]];
   var W=WORLD_W,H=WORLD_H; // 既存ロジックの境界はワールド座標
   var camX=0,camY=0; // カメラ左上のワールド座標
   // スコープ（覗き込み式/ADS）: 右クリック長押しで銃を頬付けして構え、
@@ -681,9 +685,9 @@
   // BASE_CORE_END
   // 地域: 作戦ボードで選び、戦闘マップの地形（障害物・草むら）が変わる。
   // 障害物は視線と弾を遮り、草むらは潜伏場所（通り抜け・射撃はできる）。
-  // 出現地点（プレイヤー450,1200／敵3150,450・3150,1200・3150,1950・2475,1200・
-  // 2250,330・2250,2070／ウェーブ補充地点）と収納・脱出口の端寄り帯を塞がない配置。
-  // 障害物は草原30・廃墟45・森林16・工場跡42、草むらは草原16・廃墟8・森林28。
+  // 下の基準レイアウト（3600x2400）を4象限へ鏡像配置し、各要素は3象限分だけ
+  // 残して7200x4800へ広げる（障害物・草むら約3倍）。出現地点の周りは空ける。
+  // 障害物は草原86・廃墟133・森林48・工場跡130（出現地点の周りを除く）、草むらは草原48・廃墟24・森林84。
   // 収納の中身も地域で変わる（CONTAINER_LAYOUTS と rollContainerContents 参照）。
   var REGIONS=[
     {id:'grassland',name:'草原',desc:'標準の地形・屋外',
@@ -774,6 +778,43 @@
      ],
      grass:[]}
   ];
+  // 基準タイルの矩形を象限(qx,qy)へ鏡像配置する。鏡像にすることで
+  // 象限の継ぎ目でも壁や草むらが自然につながり、単なる引き伸ばしにならない。
+  function mirrorRectToQuadrant(r,qx,qy){
+    return {x:qx*TILE_W+(qx?TILE_W-r.x-r.w:r.x),
+            y:qy*TILE_H+(qy?TILE_H-r.y-r.h:r.y),w:r.w,h:r.h};
+  }
+  function mirrorPointToQuadrant(x,y,qx,qy){
+    return [qx*TILE_W+(qx?TILE_W-x:x),qy*TILE_H+(qy?TILE_H-y:y)];
+  }
+  function rectNearPoint(r,pt,pad){
+    var nx=Math.max(r.x,Math.min(r.x+r.w,pt[0]));
+    var ny=Math.max(r.y,Math.min(r.y+r.h,pt[1]));
+    var dx=pt[0]-nx,dy=pt[1]-ny;
+    return dx*dx+dy*dy<pad*pad;
+  }
+  var SPAWN_CLEAR_POINTS=[PLAYER_SPAWN].concat(ENEMY_SPAWN_POINTS,BOSS_SPAWN_POINTS,[[6300,2400]]);
+  REGIONS.forEach(function(region){
+    var expandRects=function(rects,omitOffset,keepWalls){
+      var out=[];
+      rects.forEach(function(r,i){
+        // 工場跡の長い壁は全象限に置く（区画の出入口が鏡像でそろい、密室にならない）。
+        // その分、壁以外の障害物は少し減らして全体で約3倍に収める。
+        var isWall=keepWalls&&((r.w<=54&&r.h>=300)||(r.h<=54&&r.w>=300));
+        var omit=(i+omitOffset)%4; // 1象限だけ抜いて約3倍の密度にする
+        var omit2=keepWalls&&!isWall&&i%2===0?(i+omitOffset+1)%4:-1;
+        for(var q=0;q<4;q++){
+          if(!isWall&&(q===omit||q===omit2))continue;
+          out.push(mirrorRectToQuadrant(r,q%2,Math.floor(q/2)));
+        }
+      });
+      return out;
+    };
+    region.grass=expandRects(region.grass,1,false);
+    region.obstacles=expandRects(region.obstacles,0,region.id==='factory').filter(function(r){
+      return !SPAWN_CLEAR_POINTS.some(function(pt){return rectNearPoint(r,pt,110);});
+    });
+  });
   function regionInfo(id){
     for(var i=0;i<REGIONS.length;i++)if(REGIONS[i].id===id)return REGIONS[i];
     return REGIONS[0];
@@ -807,6 +848,17 @@
     factory:[[720,480],[1800,480],[2880,480],[720,1170],[1800,1170],[2880,1170],
       [720,1980],[1800,1980],[2880,1980]]
   };
+  // 明かりは基準配置を対向する2象限へ置いて約2倍にし、全域へ散らす。
+  Object.keys(LIGHT_LAYOUTS).forEach(function(id){
+    var base=LIGHT_LAYOUTS[id],out=[];
+    base.forEach(function(pt,i){
+      [i%4,(i+2)%4].forEach(function(q){
+        var m=mirrorPointToQuadrant(pt[0],pt[1],q%2,Math.floor(q/2));
+        out.push(pt[2]?[m[0],m[1],pt[2]]:[m[0],m[1]]);
+      });
+    });
+    LIGHT_LAYOUTS[id]=out;
+  });
   var LIGHT_RADIUS={lamp:260,indoor:320,campfire:210,lantern:175};
   function spawnLights(){
     var layout=LIGHT_LAYOUTS[loadout.region]||LIGHT_LAYOUTS.grassland;
@@ -1192,7 +1244,7 @@
     medBag:{name:'医療バッグ',w:48,h:38,icon:'医'},
     toolBox:{name:'工具箱',w:50,h:38,icon:'工'}
   };
-  // 配置は障害物と重ならない位置（草原9・廃墟15・森林9・工場跡15）。
+  // 基準配置（草原9・廃墟15・森林9・工場跡15）を下で2倍に広げる。
   var CONTAINER_LAYOUTS={
     grassland:[
       [750,930,'shelf'],[1620,705,'crate'],[2280,720,'shelf'],
@@ -1215,6 +1267,23 @@
       [2850,1830,'safe'],[1330,1590,'safe'],[2520,870,'locker'],
       [1150,940,'shelf'],[330,960,'crate'],[2260,1650,'safe']]
   };
+  // 収納は基準配置を対向する2象限へ置いて約2倍にし、全域へ散らす。
+  // 鏡像配置なので対応する障害物とは重ならず、出現地点に近い物だけ少しずらす。
+  Object.keys(CONTAINER_LAYOUTS).forEach(function(id){
+    var base=CONTAINER_LAYOUTS[id],out=[];
+    base.forEach(function(c,i){
+      [i%4,(i+2)%4].forEach(function(q){
+        var m=mirrorPointToQuadrant(c[0],c[1],q%2,Math.floor(q/2));
+        SPAWN_CLEAR_POINTS.forEach(function(pt){
+          if(Math.abs(m[0]-pt[0])<170&&Math.abs(m[1]-pt[1])<170){
+            m[1]+=m[1]<WORLD_H/2?300:-300;
+          }
+        });
+        out.push([m[0],m[1],c[2]]);
+      });
+    });
+    CONTAINER_LAYOUTS[id]=out;
+  });
   var SHOP_ITEMS=[
     {item:'ammoNormal',price:60,label:'通常弾パック（120発）'},
     {item:'ammoAP',price:150,label:'高貫通弾パック（120発）'},
@@ -2813,15 +2882,15 @@
     this.reloads=0;this.burstLeft=0;this.bloom=0; // リロード回数は累積（敵は共有脳）
     this.ammoSwitches=0;this.armorAssigned=[0,0,0,0];this.armorLevelDowns=0;
     this.facing=side===0?[1,0]:[-1,0];
-    this.visible=false;this.detect=0;this.lastSeenX=1800;this.lastSeenY=1200;
-    this.trackX=1800;this.trackY=1200;
+    this.visible=false;this.detect=0;this.lastSeenX=WORLD_W/2;this.lastSeenY=WORLD_H/2;
+    this.trackX=WORLD_W/2;this.trackY=WORLD_H/2;
     this.lastSeenVx=0;this.lastSeenVy=0;this.lastSeenTime=0;
-    this.searchX=1800;this.searchY=1200;this.searchTimer=0;this.unseenTime=0;
+    this.searchX=WORLD_W/2;this.searchY=WORLD_H/2;this.searchTimer=0;this.unseenTime=0;
     this.heardCount=0;this.footstepTimer=0;
     this.strafe=side===0?1:-1;
     this.strafeTimer=2;
     this.alive=true;this.maxHp=100;this.shortName=name;this.meleeTarget=null;this.isBoss=false;
-    this.spawnX=3150;this.spawnY=1200;
+    this.spawnX=4500;this.spawnY=2400;
     this.handledFeintDodgeAt=-1;this.handledPredictedAttackAt=-1;
     this.resetPosition(false); // 生成時はまだラウンド開始ではない（防具の内訳に数えない）
   }
@@ -2838,7 +2907,7 @@
     this.pendingState=-1;this.pendingAction=-1;this.pendingReward=0;
   };
   Agent.prototype.resetPosition=function(countEquipment,preserveEstimate){
-    this.x=this.side===0?450:this.spawnX;this.y=this.side===0?1200:this.spawnY;
+    this.x=this.side===0?PLAYER_SPAWN[0]:this.spawnX;this.y=this.side===0?PLAYER_SPAWN[1]:this.spawnY;
     this.vx=0;this.vy=0;this.r=this.isBoss?24:17;
     this.maxHp=this.side===0?100:(this.isBoss?320:diffEnemyHp()-(this.personality===5?5:0));
     this.hp=this.maxHp;
@@ -2953,13 +3022,13 @@
     aliveEnemies().forEach(function(en){if(en.detect>m)m=en.detect;});
     return m;
   }
-  // 出現地点はプレイヤー（450,1200）から離れたマップ各所。障害物と重ならない。
-  var ENEMY_SPAWN_POINTS=[[3150,450],[3150,1200],[3150,1950],[2250,330],[2250,2070]];
+  // 出現地点はプレイヤー（900,2400）から1000px以上離れたマップ各所。
+  // 障害物は出現地点の周りを空けてある（SPAWN_CLEAR_POINTS）。
   function spawnPointsForCount(count){
-    if(count<=1)return [[3150,1200]];
-    if(count===2)return [[3150,450],[3150,1950]];
-    if(count===3)return [[3150,450],[3150,1950],[2475,1200]];
-    if(count===4)return [[3150,450],[3150,1200],[3150,1950],[2475,1200]];
+    if(count<=1)return [[4500,2400]];
+    if(count===2)return [[3600,900],[3600,3900]];
+    if(count===3)return [[3600,900],[3600,3900],[4500,2400]];
+    if(count===4)return [[3600,900],[3600,3900],[4500,2400],[6300,2400]];
     return ENEMY_SPAWN_POINTS.slice();
   }
   function createEnemy(point,countEquipment,preserveEstimate,isBoss){
@@ -2985,13 +3054,13 @@
   var bossPresent=false; // 今回の出撃にボスがいるか（表示は「強い気配」だけ）
   function bossSpawnPoint(){
     // プレイヤーから遠く、通常敵の出現地点と重ならない場所を選ぶ。
-    var candidates=ENEMY_SPAWN_POINTS.filter(function(pt){
-      return len(pt[0]-450,pt[1]-1200)>1800&&!enemies.some(function(en){
-        return len(en.x-pt[0],en.y-pt[1])<260;
+    var candidates=BOSS_SPAWN_POINTS.filter(function(pt){
+      return len(pt[0]-PLAYER_SPAWN[0],pt[1]-PLAYER_SPAWN[1])>1800&&!enemies.some(function(en){
+        return len(en.x-pt[0],en.y-pt[1])<400;
       });
     });
-    if(!candidates.length)candidates=ENEMY_SPAWN_POINTS.filter(function(pt){
-      return len(pt[0]-450,pt[1]-1200)>1800;
+    if(!candidates.length)candidates=BOSS_SPAWN_POINTS.filter(function(pt){
+      return len(pt[0]-PLAYER_SPAWN[0],pt[1]-PLAYER_SPAWN[1])>1800;
     });
     return candidates[Math.floor(rand()*candidates.length)];
   }
@@ -3383,7 +3452,7 @@
     });
     refreshRepresentative();
   }
-  // 現在の地域の地形。地域の定義は REGIONS（3600x2400、障害物・草むら多め）。
+  // 現在の地域の地形。地域の定義は REGIONS（7200x4800へ鏡像配置で拡大済み）。
   // 出撃時（resetRound）に applyRegion で選んだ地域へ切り替える。
   var OBSTACLES=regionInfo(loadout.region).obstacles;
   var GRASS=regionInfo(loadout.region).grass;
@@ -3399,12 +3468,31 @@
       return x>r.x-pad&&x<r.x+r.w+pad&&y>r.y-pad&&y<r.y+r.h+pad;
     });
   }
+  // 線分と障害物矩形の交差判定（スラブ法）。マップが広く距離が長くなっても
+  // 障害物数に比例するだけで済む（旧方式の距離/8点サンプリング×全障害物を回避）。
   function lineBlocked(x1,y1,x2,y2){
-    var dist=len(x2-x1,y2-y1);
-    var steps=Math.max(1,Math.floor(dist/8));
-    for(var i=1;i<steps;i++){
-      var t=i/steps;
-      if(pointInObstacle(x1+(x2-x1)*t,y1+(y2-y1)*t))return true;
+    var dx=x2-x1,dy=y2-y1;
+    for(var i=0;i<OBSTACLES.length;i++){
+      var r=OBSTACLES[i],t0=0,t1=1;
+      if(Math.abs(dx)<1e-9){
+        if(x1<=r.x||x1>=r.x+r.w)continue;
+      }else{
+        var ta=(r.x-x1)/dx,tb=(r.x+r.w-x1)/dx;
+        if(ta>tb){var tmp=ta;ta=tb;tb=tmp;}
+        if(ta>t0)t0=ta;
+        if(tb<t1)t1=tb;
+        if(t0>=t1)continue;
+      }
+      if(Math.abs(dy)<1e-9){
+        if(y1<=r.y||y1>=r.y+r.h)continue;
+      }else{
+        var tc=(r.y-y1)/dy,td=(r.y+r.h-y1)/dy;
+        if(tc>td){var tmp2=tc;tc=td;td=tmp2;}
+        if(tc>t0)t0=tc;
+        if(td<t1)t1=td;
+        if(t0>=t1)continue;
+      }
+      if(t1>0&&t0<1)return true;
     }
     return false;
   }
@@ -3851,7 +3939,7 @@
       if(len(bestGrass[0]-self.x,bestGrass[1]-self.y)<12){
         vx=0;vy=0;ambushStopped=true;
         // 狙撃型はステージ中央、暗殺型・接近型は知覚している相手位置を向いて待つ。
-        ambushFacing=self.personality===3?[1800,1200]:pp;
+        ambushFacing=self.personality===3?[WORLD_W/2,WORLD_H/2]:pp;
       }else{
         var gu=norm(bestGrass[0]-self.x,bestGrass[1]-self.y);
         vx=gu[0]*165;vy=gu[1]*165;
@@ -4493,12 +4581,12 @@
       else if(side===2){x=inset;y=along;}
       else{x=WORLD_W-inset;y=along;}
       if(pointInObstacle(x,y,75))continue;
-      if(len(x-450,y-1200)<700)continue; // プレイヤー出現地点の近くは避ける
+      if(len(x-PLAYER_SPAWN[0],y-PLAYER_SPAWN[1])<900)continue; // プレイヤー出現地点の近くは避ける
       if(containers.some(function(c){return len(c.x-x,c.y-y)<130;}))continue;
-      if(placed.some(function(e){return len(e.x-x,e.y-y)<1100;}))continue;
+      if(placed.some(function(e){return len(e.x-x,e.y-y)<2200;}))continue;
       placed.push({x:x,y:y});
     }
-    while(placed.length<2)placed.push({x:placed.length?3375:225,y:placed.length?2175:225});
+    while(placed.length<2)placed.push({x:placed.length?WORLD_W-225:225,y:placed.length?WORLD_H-225:225});
     return placed;
   }
   function escapeConditionText(){
@@ -4979,7 +5067,7 @@
       ctx.strokeStyle='rgba(250,204,21,.20)';ctx.lineWidth=7;ctx.setLineDash([46,30]);
       ctx.beginPath();ctx.moveTo(0,WORLD_H/2);ctx.lineTo(WORLD_W,WORLD_H/2);ctx.stroke();
       ctx.setLineDash([]);
-      for(var i=0;i<58;i++){
+      for(var i=0;i<160;i++){
         var px2=fxHash(i,7)*WORLD_W,py2=fxHash(3,i)*WORLD_H;
         if(px2<camX-90||px2>camX+vw+90||py2<camY-60||py2>camY+vh+60)continue;
         var pud=ctx.createRadialGradient(px2,py2,2,px2,py2,54);
@@ -4991,7 +5079,7 @@
     }else if(region==='ruins'){
       // ひび割れと瓦礫
       ctx.strokeStyle='rgba(0,0,0,.4)';ctx.lineWidth=1.6;
-      for(var i2=0;i2<90;i2++){
+      for(var i2=0;i2<250;i2++){
         var rx=fxHash(i2,11)*WORLD_W,ry=fxHash(13,i2)*WORLD_H;
         if(rx<camX-80||rx>camX+vw+80||ry<camY-80||ry>camY+vh+80)continue;
         ctx.beginPath();ctx.moveTo(rx,ry);
@@ -4999,7 +5087,7 @@
         for(var sg=0;sg<seg;sg++){rx+=(fxHash(i2,sg)-0.3)*46;ry+=(fxHash(sg,i2)-0.5)*36;ctx.lineTo(rx,ry);}
         ctx.stroke();
       }
-      for(var j=0;j<158;j++){
+      for(var j=0;j<440;j++){
         var bx=fxHash(j,21)*WORLD_W,by=fxHash(23,j)*WORLD_H;
         if(bx<camX-40||bx>camX+vw+40||by<camY-40||by>camY+vh+40)continue;
         var bs=4+fxHash(j,j)*11;
@@ -5012,7 +5100,7 @@
     }else{
       // 土のむら・小石・草の房（森林は濃く）
       var dense=region==='forest'?2:1;
-      for(var k=0;k<200*dense;k++){
+      for(var k=0;k<550*dense;k++){
         var dx=fxHash(k,31)*WORLD_W,dy=fxHash(37,k)*WORLD_H;
         if(dx<camX-70||dx>camX+vw+70||dy<camY-50||dy>camY+vh+50)continue;
         ctx.fillStyle=fxHash(k,3)>0.45?'rgba(0,0,0,.16)':'rgba(120,90,50,.13)';
@@ -5024,7 +5112,7 @@
       ctx.strokeStyle=region==='forest'?'rgba(74,222,128,.34)':'rgba(134,239,172,.30)';
       ctx.beginPath();
       var flowerPts=[];
-      for(var t=0;t<338*dense;t++){
+      for(var t=0;t<920*dense;t++){
         var tx=fxHash(t,41)*WORLD_W,ty=fxHash(43,t)*WORLD_H;
         if(tx<camX-20||tx>camX+vw+20||ty<camY-20||ty>camY+vh+20)continue;
         var sway=Math.sin(now*1.8+tx*0.05+ty*0.03)*2.4;
@@ -5046,7 +5134,7 @@
       }
       if(region==='forest'){
         // 木の影と樹冠（半透明。視界は遮らない見た目だけ）
-        for(var tr=0;tr<76;tr++){
+        for(var tr=0;tr<210;tr++){
           var trx=fxHash(tr,61)*WORLD_W,try2=fxHash(67,tr)*WORLD_H;
           if(trx<camX-130||trx>camX+vw+130||try2<camY-130||try2>camY+vh+130)continue;
           if(pointInObstacle(trx,try2,26))continue;
@@ -7066,7 +7154,7 @@
       '<b>右クリック長押し</b> 覗き込みスコープ（銃を構えてカメラが照準方向へ寄り、前方が広く見える。ブレが減り、距離も表示される）',
       '<b>Shift</b> ローリング / <b>F</b> 近接 / <b>R</b> リロード',
       '<b>E</b> 漁る・拾う・脱出 / <b>1・2・3</b> 弾切り替え / <b>4・5・6</b> 回復 / <b>Tab・I</b> バッグ / <b>Esc</b> ポーズ',
-      '<b>M</b> マップ拡大（もう一度<b>M</b>か<b>Esc</b>で閉じる。開いている間もゲームは進む）。右上のミニマップには地形と脱出口が出る（敵・収納・アイテムは出ない）。',
+      '<b>M</b> マップ拡大（もう一度<b>M</b>か<b>Esc</b>で閉じる。開いている間もゲームは進む）。マップは縦横2倍に広い。右上のミニマップには地形と脱出口が出る（敵・収納・アイテムは出ない）。',
       'スマホは横画面で、スティックとボタン操作。スコープボタンで覗き込みのON/OFF、ミニマップのタップでマップ拡大。'
     ]},
     {title:'拠点での準備',items:[
